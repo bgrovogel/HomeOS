@@ -2,7 +2,7 @@ import {tmpdir} from 'node:os'
 import {chromium} from 'playwright-core'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
-import {mkdtempSync} from 'node:fs'
+import {mkdtempSync,readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import assert from 'node:assert/strict'
 const dir=mkdtempSync(resolve(tmpdir(),'homeos-calendar-')),url='http://127.0.0.1:4199'
@@ -13,7 +13,7 @@ try{
 const p=await b.newPage()
 const errors=[]
 p.setDefaultTimeout(8000);p.on('pageerror',e=>errors.push(e.message))
-await p.goto(url)
+await p.goto(url+'/?launch='+readFileSync(resolve(dir,'launch-token'),'utf8'))
 await p.waitForSelector('#week button',{state:'attached'})
 await p.click('#routes a[href="#family"]')
 async function date(key){await p.fill('#date',key);await p.locator('#date').dispatchEvent('change')}
