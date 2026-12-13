@@ -11,15 +11,20 @@ test("preview, accessibility and recovery on a narrow display", async ({
 	await page.getByLabel("Reference date").fill("2028-02-29");
 	const button = page.getByRole("button", { name: "Preview dates" });
 	await button.click();
-	await expect(page.getByRole("status")).toHaveText(
-		"Feb 22, 2028 – May 31, 2028",
-	);
+	await expect(
+		page.getByRole("status"),
+		"Import preview should show the inclusive leap-day date window",
+	).toHaveText("Feb 22, 2028 – May 31, 2028");
 	expect(
 		await page.evaluate(
 			() => document.documentElement.scrollWidth <= innerWidth,
 		),
+		"The preview should fit the phone without horizontal scrolling",
 	).toBe(true);
-	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+	expect(
+		(await new AxeBuilder({ page }).analyze()).violations,
+		"The phone preview should pass the automated accessibility scan",
+	).toEqual([]);
 	await page.route(
 		"**/api/v1/calendar/window?*",
 		(route) => route.fulfill({ status: 503 }),
@@ -28,9 +33,15 @@ test("preview, accessibility and recovery on a narrow display", async ({
 		},
 	);
 	await button.click();
-	await expect(page.getByRole("status")).toContainText("try again");
+	await expect(
+		page.getByRole("status"),
+		"An unavailable calendar window request should offer a retry",
+	).toContainText("try again");
 	await button.click();
-	await expect(page.getByRole("status")).toContainText("May 31");
+	await expect(
+		page.getByRole("status"),
+		"Retrying the calendar window request should show the recovered date",
+	).toContainText("May 31");
 });
 
 for (const [width, height] of [
@@ -56,15 +67,30 @@ for (const [width, height] of [
 			// Act
 			await button.tap();
 			// Assert
-			await expect(page.getByRole("status")).toContainText("try again");
+			await expect(
+				page.getByRole("status"),
+				"A malformed calendar response should offer retry on the kiosk",
+			).toContainText("try again");
 			for (const control of [button, date]) {
-				await expect(control).toBeInViewport({ ratio: 1 });
+				await expect(
+					control,
+					"The control should be entirely inside the kiosk viewport",
+				).toBeInViewport({ ratio: 1 });
 				const box = await control.boundingBox();
-				expect(box?.height).toBeGreaterThanOrEqual(44);
-				expect(box?.width).toBeGreaterThanOrEqual(44);
+				expect(
+					box?.height,
+					"Kiosk controls should be at least 44 CSS pixels tall",
+				).toBeGreaterThanOrEqual(44);
+				expect(
+					box?.width,
+					"Kiosk controls should be at least 44 CSS pixels wide",
+				).toBeGreaterThanOrEqual(44);
 			}
 			await button.tap();
-			await expect(page.getByRole("status")).toContainText("May 31");
+			await expect(
+				page.getByRole("status"),
+				"The kiosk should show the date range after retry",
+			).toContainText("May 31");
 		});
 	});
 }
@@ -77,8 +103,14 @@ test("agenda matches legacy filtering, ordering and recurrence on synthetic even
 	const html = readFileSync("../Household.html", "utf8");
 	const start = html.indexOf("function repeatsOn(");
 	const end = html.indexOf("function calendarMode(", start);
-	expect(start).toBeGreaterThan(0);
-	expect(end).toBeGreaterThan(start);
+	expect(
+		start,
+		"The legacy fixture should contain the start of the calendar helper",
+	).toBeGreaterThan(0);
+	expect(
+		end,
+		"The legacy calendar helper should end after its start marker",
+	).toBeGreaterThan(start);
 	await page.addScriptTag({
 		content: `
  const db={events:[
@@ -105,8 +137,14 @@ test("agenda matches legacy filtering, ordering and recurrence on synthetic even
 			params: { owner, day: "2028-02-28", days: 3 },
 		});
 		// Assert
-		expect(response.ok()).toBe(true);
-		expect(parseAgenda(await response.json())).toEqual(expected);
+		expect(
+			response.ok(),
+			"The agenda endpoint should accept each synthetic day and owner combination",
+		).toBe(true);
+		expect(
+			parseAgenda(await response.json()),
+			"The new agenda should match legacy filtering, recurrence, and ordering",
+		).toEqual(expected);
 	}
 });
 
@@ -128,24 +166,54 @@ test.describe("calendar navigation", () => {
 		await selected.fill("2028-01-31");
 		await calendar.getByRole("button", { name: "Next period" }).press("Enter");
 		// Assert
-		await expect(selected).toHaveValue("2028-02-29");
-		await expect(calendar.locator("[data-date]")).toHaveCount(42);
-		await expect(calendar.getByText("Lesson", { exact: true })).toBeVisible();
+		await expect(
+			selected,
+			"Advancing one month from January 31 should select leap day",
+		).toHaveValue("2028-02-29");
+		await expect(
+			calendar.locator("[data-date]"),
+			"Month view should render six full weeks",
+		).toHaveCount(42);
+		await expect(
+			calendar.getByText("Lesson", { exact: true }),
+			"The unfiltered month should show the lesson",
+		).toBeVisible();
 		await calendar.getByLabel("Profile").selectOption("Alex");
-		await expect(calendar.getByText("Lesson", { exact: true })).toHaveCount(0);
-		await expect(calendar.getByText("Holiday", { exact: true })).toBeVisible();
+		await expect(
+			calendar.getByText("Lesson", { exact: true }),
+			"The Alex filter should hide the other profile's lesson",
+		).toHaveCount(0);
+		await expect(
+			calendar.getByText("Holiday", { exact: true }),
+			"The Alex filter should retain the shared holiday",
+		).toBeVisible();
 		await calendar.getByLabel("Start on Monday").check();
-		await expect(calendar.locator("[data-date]").first()).toHaveAttribute(
-			"data-date",
-			"2028-01-31",
-		);
+		await expect(
+			calendar.locator("[data-date]").first(),
+			"Monday-first month view should start its grid on January 31",
+		).toHaveAttribute("data-date", "2028-01-31");
 		await page.reload();
-		await expect(calendar.getByLabel("Profile")).toHaveValue("Alex");
-		await expect(calendar.getByLabel("Start on Monday")).toBeChecked();
-		await expect(calendar.locator("[data-date]")).toHaveCount(42);
+		await expect(
+			calendar.getByLabel("Profile"),
+			"The chosen owner should survive reload",
+		).toHaveValue("Alex");
+		await expect(
+			calendar.getByLabel("Start on Monday"),
+			"The Monday-first preference should survive reload",
+		).toBeChecked();
+		await expect(
+			calendar.locator("[data-date]"),
+			"The restored month view should retain its six-week grid",
+		).toHaveCount(42);
 		await calendar.getByRole("button", { name: "Day", exact: true }).tap();
-		await expect(calendar.locator("[data-date]")).toHaveCount(1);
-		await expect(calendar.getByText("Holiday", { exact: true })).toBeVisible();
+		await expect(
+			calendar.locator("[data-date]"),
+			"Day view should show only the selected date",
+		).toHaveCount(1);
+		await expect(
+			calendar.getByText("Holiday", { exact: true }),
+			"The shared holiday should be visible in day view",
+		).toBeVisible();
 	});
 });
 
@@ -163,9 +231,13 @@ test("agenda shows the weekday and recovers after a failed request", async ({
 	const calendar = page.getByRole("region", { name: "Family calendar" });
 	await calendar.getByRole("button", { name: "Retry calendar" }).click();
 	// Assert
-	await expect(calendar.getByText("Holiday", { exact: true })).toBeVisible();
+	await expect(
+		calendar.getByText("Holiday", { exact: true }),
+		"The agenda should recover the holiday after the failed request",
+	).toBeVisible();
 	await expect(
 		calendar.locator("[data-date]").first().locator("time"),
+		"The first day of the week should show the weekday and full date",
 	).toHaveText("Sun, Feb 27, 2028", { timeout: 1500 });
 });
 
@@ -186,20 +258,30 @@ test("edits one occurrence independently and rejects stale saves", async ({
 	await dialog.getByLabel("Through").fill("2028-03-01");
 	await dialog.getByRole("button", { name: "Save" }).click();
 	// Assert
-	await expect(edit).toHaveCount(2);
+	await expect(
+		edit,
+		"The recurring reading appointment should initially have two visible occurrences",
+	).toHaveCount(2);
 	await expect(
 		calendar
 			.locator('[data-date="2028-02-29"]')
 			.getByRole("button", { name: "Edit Reading" }),
+		"February 29 should show the detached occurrence under its new title",
 	).toBeVisible();
 	await edit.first().click();
 	await dialog.getByLabel("Event name").fill("Story time");
 	await dialog.getByRole("button", { name: "Save" }).click();
-	await expect(edit).toHaveCount(1);
+	await expect(
+		edit,
+		"Removing the detached occurrence should leave the original series occurrence",
+	).toHaveCount(1);
 	await edit.click();
 	await dialog.getByLabel("Apply to").selectOption("series");
 	await dialog.getByRole("button", { name: "Delete" }).click();
-	await expect(edit).toHaveCount(0);
+	await expect(
+		edit,
+		"Removing the series should clear the remaining reading occurrence",
+	).toHaveCount(0);
 	const detached = calendar.getByRole("button", { name: "Edit Story time" });
 	await detached.click();
 	const agenda = await request.get("/api/v1/calendar/agenda?day=2028-02-29");
@@ -212,9 +294,15 @@ test("edits one occurrence independently and rejects stale saves", async ({
 		headers: { "If-Match": current.headers().etag ?? "" },
 		data: { ...(await current.json()), name: "Updated elsewhere" },
 	});
-	expect(other.ok()).toBe(true);
+	expect(
+		other.ok(),
+		"The simulated concurrent update should reach the server",
+	).toBe(true);
 	await dialog.getByRole("button", { name: "Save" }).click();
-	await expect(dialog.getByRole("alert")).toContainText("changed");
+	await expect(
+		dialog.getByRole("alert"),
+		"The editor should explain that the displayed appointment version has changed",
+	).toContainText("changed");
 	await dialog.getByRole("button", { name: "Cancel" }).click();
 	await calendar
 		.getByRole("button", { name: "Edit Updated elsewhere" })
@@ -222,6 +310,7 @@ test("edits one occurrence independently and rejects stale saves", async ({
 	await dialog.getByRole("button", { name: "Delete" }).click();
 	await expect(
 		calendar.getByText("Updated elsewhere", { exact: true }),
+		"The attempt to overwrite a concurrent change should leave the current calendar view intact",
 	).toHaveCount(0);
 });
 
@@ -241,16 +330,27 @@ for (const profile of ["Cloud", "Local", "Hybrid"]) {
 		// Assert
 		await expect(
 			page.getByText(profile + " mode", { exact: true }),
+			"The preview should show the selected hosting profile",
 		).toBeVisible();
-		await expect(page.getByText(/Sample events/)).toHaveCount(0);
+		await expect(
+			page.getByText(/Sample events/),
+			"Non-development profiles should hide demo-event messaging",
+		).toHaveCount(0);
 		if (profile === "Cloud") {
 			await expect(
 				page.getByRole("region", { name: "Family calendar" }),
+				"The stateless Cloud profile should hide the family calendar",
 			).toHaveCount(0);
 		} else {
 			await page.getByRole("button", { name: "New event" }).click();
-			await expect(page.getByRole("dialog")).toContainText("stored locally");
-			await expect(page.getByRole("option", { name: "Alex" })).toHaveCount(0);
+			await expect(
+				page.getByRole("dialog"),
+				"The appointment editor should explain where records are stored",
+			).toContainText("stored locally");
+			await expect(
+				page.getByRole("option", { name: "Alex" }),
+				"A persistent profile should exclude synthetic people",
+			).toHaveCount(0);
 		}
 	});
 }
@@ -267,8 +367,12 @@ test("shows a stale feed warning without hiding cached events", async ({
 	// Assert
 	await expect(
 		page.getByText("Family calendar may be out of date."),
+		"A failed refresh should mark the cached family calendar stale",
 	).toBeVisible({ timeout: 1800 });
-	await expect(page.getByText("Holiday", { exact: true })).toBeVisible();
+	await expect(
+		page.getByText("Holiday", { exact: true }),
+		"A stale calendar should retain its last successful events",
+	).toBeVisible();
 });
 
 test("links a read-only sample calendar and removes only that connection", async ({
@@ -285,24 +389,46 @@ test("links a read-only sample calendar and removes only that connection", async
 	await page.getByLabel("Calendar owner").fill("Jordan");
 	await page.getByRole("button", { name: "Link sample calendar" }).click();
 	// Assert
-	await expect(appointment).toBeVisible();
+	await expect(
+		appointment,
+		"The linked feed should show its imported appointment",
+	).toBeVisible();
 	await expect(
 		calendar.getByRole("button", { name: /Edit Sample appointment/ }),
+		"Imported feed appointments should have no edit button",
 	).toHaveCount(0);
 	await calendar.getByLabel("Profile").selectOption("Sam");
-	await expect(appointment).toHaveCount(0);
+	await expect(
+		appointment,
+		"The imported appointment should respect the owner filter",
+	).toHaveCount(0);
 	await calendar.getByLabel("Profile").selectOption("Jordan");
-	await expect(appointment).toBeVisible();
+	await expect(
+		appointment,
+		"Returning to the linked owner should restore the appointment",
+	).toBeVisible();
 	page.once("dialog", (d) => d.accept());
 	await page.reload();
-	await expect(calendar.getByLabel("Profile")).toHaveValue("Jordan", {
+	await expect(
+		calendar.getByLabel("Profile"),
+		"The selected feed owner should remain active after link creation",
+	).toHaveValue("Jordan", {
 		timeout: 1500,
 	});
 	await page.getByText("Calendar subscriptions", { exact: true }).click();
 	await page.getByRole("button", { name: "Remove Google for Jordan" }).click();
-	await expect(calendar.getByLabel("Profile")).toHaveValue("Everyone");
-	await expect(appointment).toHaveCount(0);
-	await expect(calendar.getByText("Holiday", { exact: true })).toBeVisible();
+	await expect(
+		calendar.getByLabel("Profile"),
+		"Removing the selected feed owner should fall back to Everyone",
+	).toHaveValue("Everyone");
+	await expect(
+		appointment,
+		"Removing the feed should clear its imported appointment",
+	).toHaveCount(0);
+	await expect(
+		calendar.getByText("Holiday", { exact: true }),
+		"Unlinking one feed should leave unrelated holidays visible",
+	).toBeVisible();
 });
 
 test("date input and navigation stay in sync within a single render", async ({
@@ -312,7 +438,10 @@ test("date input and navigation stay in sync within a single render", async ({
 	await page.goto("/");
 	const calendar = page.getByRole("region", { name: "Family calendar" });
 	await calendar.getByRole("button", { name: "Month", exact: true }).click();
-	await expect(calendar.locator("[data-date]")).toHaveCount(42);
+	await expect(
+		calendar.locator("[data-date]"),
+		"The month grid should render before testing same-frame updates",
+	).toHaveCount(42);
 	const selected = calendar.getByLabel("Selected date");
 	// Act
 	await selected.evaluate((element) => {
@@ -325,7 +454,10 @@ test("date input and navigation stay in sync within a single render", async ({
 			?.click();
 	});
 	// Assert
-	await expect(selected).toHaveValue("2028-02-29", { timeout: 1500 });
+	await expect(
+		selected,
+		"A date input change followed by navigation should use the changed date",
+	).toHaveValue("2028-02-29", { timeout: 1500 });
 });
 
 test("local calendar uses staged household names in filters and editing", async ({
@@ -341,13 +473,17 @@ test("local calendar uses staged household names in filters and editing", async 
 	await page.goto("/");
 	const calendar = page.getByRole("region", { name: "Family calendar" });
 	// Assert
-	await expect(calendar).toBeVisible({ timeout: 2000 });
+	await expect(
+		calendar,
+		"The local staged preview should expose the calendar",
+	).toBeVisible({ timeout: 2000 });
 	await calendar.getByLabel("Profile").selectOption("Chris");
 	await calendar.getByRole("button", { name: "New event" }).click();
 	await expect(
 		page
 			.getByRole("dialog")
 			.getByRole("combobox", { name: "For", exact: true }),
+		"The appointment owner picker should use the staged person",
 	).toHaveValue("Chris");
 });
 test("screen order survives reload and keeps the date draft", async ({
@@ -361,18 +497,24 @@ test("screen order survives reload and keeps the date draft", async ({
 	// Act
 	await move.press("Enter", { timeout: 3000 });
 	// Assert
-	await expect(input).toHaveValue("2028-02-29");
-	await expect(page.locator("main > article").first()).toHaveAccessibleName(
-		"Calendar",
-	);
+	await expect(
+		input,
+		"Changing panel order should preserve the unfinished date",
+	).toHaveValue("2028-02-29");
+	await expect(
+		page.locator("main > article").first(),
+		"Choosing Calendar first should place its panel at the top",
+	).toHaveAccessibleName("Calendar");
 	await page.reload();
-	await expect(page.locator("main > article").first()).toHaveAccessibleName(
-		"Calendar",
-	);
+	await expect(
+		page.locator("main > article").first(),
+		"Calendar should remain the first panel after reload",
+	).toHaveAccessibleName("Calendar");
 	await page.getByRole("button", { name: "Import preview first" }).click();
-	await expect(page.locator("main > article").first()).toHaveAccessibleName(
-		"Import preview",
-	);
+	await expect(
+		page.locator("main > article").first(),
+		"Choosing Import preview first should restore its top position",
+	).toHaveAccessibleName("Import preview");
 });
 
 test("screen display settings survive reload and stay usable on a narrow display", async ({
@@ -392,24 +534,41 @@ test("screen display settings survive reload and stay usable on a narrow display
 	await page.getByLabel("Calendar width").selectOption("compact");
 	await page.reload();
 	// Assert
-	await expect(page.locator("main")).toHaveAttribute("data-theme", "light");
-	await expect(page.getByLabel("Calendar width")).toHaveValue("compact");
-	expect((await calendar.boundingBox())?.width).toBeLessThan(originalWidth);
+	await expect(
+		page.locator("main"),
+		"Light theme should survive reload",
+	).toHaveAttribute("data-theme", "light");
+	await expect(
+		page.getByLabel("Calendar width"),
+		"Compact calendar width should survive reload",
+	).toHaveValue("compact");
+	expect(
+		(await calendar.boundingBox())?.width,
+		"Compact width should reduce the calendar panel width on a kiosk",
+	).toBeLessThan(originalWidth);
 	await page.setViewportSize({ width: 375, height: 740 });
 	expect(
 		await page.evaluate(
 			() => document.documentElement.scrollWidth <= innerWidth,
 		),
+		"Compact layout should still fit a phone without horizontal scrolling",
 	).toBe(true);
-	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+	expect(
+		(await new AxeBuilder({ page }).analyze()).violations,
+		"The compact light layout should pass the automated accessibility scan",
+	).toEqual([]);
 	const otherScreen = await browser.newContext();
 	try {
 		const otherPage = await otherScreen.newPage();
 		await otherPage.goto(page.url());
-		await expect(otherPage.getByLabel("Theme", { exact: true })).toHaveValue(
-			"dark",
-		);
-		await expect(otherPage.getByLabel("Calendar width")).toHaveValue("full");
+		await expect(
+			otherPage.getByLabel("Theme", { exact: true }),
+			"A separate browser profile should start in dark mode",
+		).toHaveValue("dark");
+		await expect(
+			otherPage.getByLabel("Calendar width"),
+			"A separate browser profile should start with full-width panels",
+		).toHaveValue("full");
 	} finally {
 		await otherScreen.close();
 	}
@@ -431,9 +590,13 @@ test("display settings remain usable when browser storage is blocked", async ({
 	await page.getByText("Display settings", { exact: true }).press("Enter");
 	await page.getByLabel("Theme", { exact: true }).selectOption("light");
 	// Assert
-	await expect(page.locator("main")).toHaveAttribute("data-theme", "light");
+	await expect(
+		page.locator("main"),
+		"Light theme should apply for the current session with storage blocked",
+	).toHaveAttribute("data-theme", "light");
 	await expect(
 		page.getByText("Display settings apply until reload."),
+		"The preview should tell the household that settings are temporary",
 	).toBeVisible();
 });
 
@@ -450,15 +613,26 @@ test("dashboard navigation supports deep links, history and preserved drafts", a
 		.getByRole("link", { name: "Calendar", exact: true })
 		.click({ timeout: 3000 });
 	// Assert
-	await expect(page).toHaveURL(/#calendar$/);
+	await expect(
+		page,
+		"Choosing Calendar should update the URL for direct links",
+	).toHaveURL(/#calendar$/);
 	await expect(
 		navigation.getByRole("link", { name: "Calendar", exact: true }),
+		"The active calendar route should be announced in dashboard navigation",
 	).toHaveAttribute("aria-current", "page");
-	await expect(date).toBeHidden();
+	await expect(
+		date,
+		"The import date input should be hidden on the Calendar view",
+	).toBeHidden();
 	await page.goBack();
-	await expect(date).toHaveValue("2028-02-29");
+	await expect(
+		date,
+		"Browser Back should show the unfinished date again",
+	).toHaveValue("2028-02-29");
 	await page.goto("/#settings");
 	await expect(
 		page.getByText("Display settings", { exact: true }),
+		"The Settings link should open display controls directly",
 	).toBeVisible();
 });

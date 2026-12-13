@@ -36,7 +36,85 @@ function fixtureIssues(source: string, path: string): string[] {
 	return issues;
 }
 
+function assertionMessageIssues(source: string, path: string): string[] {
+	const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true);
+	const issues: string[] = [];
+	const assertionHelpers = new Set<string>();
+	for (const statement of file.statements) {
+		if (
+			!ts.isImportDeclaration(statement) ||
+			!ts.isStringLiteral(statement.moduleSpecifier)
+		)
+			continue;
+		const moduleName = statement.moduleSpecifier.text;
+		if (!moduleName.endsWith("/e2e/fixtures") && moduleName !== "./fixtures")
+			continue;
+		const bindings = statement.importClause?.namedBindings;
+		if (!bindings || !ts.isNamedImports(bindings)) continue;
+		for (const entry of bindings.elements) {
+			if ((entry.propertyName ?? entry.name).text === "expect")
+				assertionHelpers.add(entry.name.text);
+		}
+	}
+	function visit(node: ts.Node): void {
+		if (ts.isCallExpression(node)) {
+			const target =
+				ts.isPropertyAccessExpression(node.expression) &&
+				["poll", "soft"].includes(node.expression.name.text)
+					? node.expression.expression
+					: node.expression;
+			if (ts.isIdentifier(target) && assertionHelpers.has(target.text)) {
+				const options = node.arguments[1];
+				const message =
+					options && ts.isObjectLiteralExpression(options)
+						? options.properties.find(
+								(property) =>
+									ts.isPropertyAssignment(property) &&
+									property.name.getText(file) === "message",
+							)
+						: options;
+				const value =
+					message && ts.isPropertyAssignment(message)
+						? message.initializer
+						: message;
+				if (
+					!value ||
+					!(
+						ts.isTemplateExpression(value) ||
+						(ts.isStringLiteralLike(value) && value.text.trim())
+					)
+				) {
+					const line =
+						file.getLineAndCharacterOfPosition(node.getStart()).line + 1;
+					issues.push(
+						`${path}:${line} give this browser assertion a failure message`,
+					);
+				}
+			}
+		}
+		ts.forEachChild(node, visit);
+	}
+	visit(file);
+	return issues;
+}
+
 describe("Playwright conventions", () => {
+	it("requires meaningful assertion messages even when expect is aliased", () => {
+		// Arrange
+		const path = "example.spec.ts";
+		const source =
+			'import { expect as check } from "./e2e/fixtures";\ncheck(result).toBe(false);\ncheck.soft(label, "The tile should keep its label.").toBe("Calendar");';
+		// Act
+		const issues = assertionMessageIssues(source, path);
+		// Assert
+		expect(
+			issues,
+			"Only the aliased assertion without a message should fail",
+		).toEqual([
+			"example.spec.ts:2 give this browser assertion a failure message",
+		]);
+	});
+
 	it("finds a direct import and accepts the shared fixture", () => {
 		// Arrange
 		const path = "example.spec.ts";
@@ -58,9 +136,13 @@ describe("Playwright conventions", () => {
 		// Arrange
 		const paths = globSync(["*.spec.ts", "e2e/**/*.spec.ts"]);
 		// Act
-		const issues = paths.flatMap((path) =>
-			fixtureIssues(readFileSync(path, "utf8"), path),
-		);
+		const issues = paths.flatMap((path) => {
+			const source = readFileSync(path, "utf8");
+			return [
+				...fixtureIssues(source, path),
+				...assertionMessageIssues(source, path),
+			];
+		});
 		// Assert
 		expect(
 			paths,

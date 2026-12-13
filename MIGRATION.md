@@ -14,7 +14,8 @@ For each slice record the source behavior, write and run a failing test, impleme
 - [x] QA-01 Document HomeOS conventions, enforce production XML docs, and verify the shared Playwright fixture and preview framing policy.
 - [x] QA-02 Added generated OpenAPI and Swagger UI for the isolated Development preview. Tests verify the calendar contract includes C# XML documentation and both routes are disabled in Cloud and Production.
 - [x] QA-03a Added Roslyn constraint-model test with passing and failing syntax fixtures and enabled the NSubstitute analyzer.
-- [ ] QA-03 Enforce assertion messages, grouped independent NUnit assertions, naming and type rules.
+- [x] QA-03b Playwright assertions include failure messages. The TypeScript source check reports missing messages by file and line and tests aliased helpers.
+- [ ] QA-03 Enforce NUnit assertion messages, grouped independent assertions, naming and type rules.
 - [x] QA-04a Every registered dashboard route gets an axe scan and primary-heading check at phone width. Fixed headings for the Calendar and Settings direct links.
 - [x] QA-04b Angular build enforces initial, individual script and component stylesheet budgets. Verified an intentionally undersized script budget fails the production build.
 - [ ] QA-04 Add tracked checks for layering, suppressions, structured logging, documentation and complexity.
