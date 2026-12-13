@@ -19,7 +19,7 @@
 <p>Choose a family member and paste their ICS subscription link. Read-only, refreshed every 10 minutes. Anyone using this dashboard can see imported events.</p>
 <form id=feed><select id=owner required aria-label="Calendar owner"></select><select name=provider><option>Google</option><option>Apple</option><option>Outlook</option></select><input type=password name=url placeholder="ICS subscription URL" required autocomplete=off><button>Connect</button></form><div id=feeds></div>
 <details><summary>Where to find the link</summary><p>Google Calendar → calendar settings → Integrate calendar → Secret address in iCal format. Outlook → Settings → Calendar → Shared calendars → Publish → ICS. Apple Calendar → iCloud calendar sharing → Public Calendar → Copy Link. Publishing may expose events to anyone with the link. Only use a calendar you are comfortable sharing. Keep links private.</p></details></article>
-<article id=smart><small>SMART HOME</small><h2>Home Assistant</h2><nav id=haButtons hidden><a id=openha class=pill target="_blank" rel="noreferrer">Open Home Assistant</a><button id=signin class=primary>Link account</button><a id=integrations class=pill target="_blank" rel="noreferrer">Devices &amp; services ↗</a></nav><p id=authResult></p><p id=ha></p><input type=search id=findDevice placeholder="Filter by name or state" aria-label="Filter entities"><p id=matches></p><div id=devices></div>
+<article id=smart><small>SMART HOME</small><h2>Home Assistant</h2><nav id=haButtons hidden><a id=openha class=pill target="_blank" rel="noreferrer">Open Home Assistant</a><button id=signin class=primary>Link account</button><a id=integrations class=pill target="_blank" rel="noreferrer">Devices &amp; services ↗</a></nav><p id=authResult></p><p id=ha></p><input type=search id=findDevice placeholder="Filter by name or state" aria-label="Filter entities"><select id=category aria-label="Entity category"></select><p id=matches></p><div id=devices></div>
 <details><summary>Manual token or disconnect</summary><p>Use a dedicated non-admin account. Enter the trusted server address and long-lived access token locally. Prefer HTTPS. Credentials are saved in a local plaintext file outside Git.</p><form id=connect><input name=url required type=url placeholder="https://home.example"><input name=token required type=password autocomplete=off placeholder="Access token"><button>Connect</button></form><button id=disconnect>Disconnect</button><p>To revoke access, also remove the HomeOS session in your Home Assistant security profile.</p></details></article></main>
 <p>Local to this PC · Shared family view · The 3D controls remain simulated.</p>
 <script>
@@ -44,10 +44,16 @@ function drawDevices(){
  document.getElementById("matches").hidden=info.ha==="Disconnected"
  document.getElementById("findDevice").hidden=info.ha==="Disconnected"
  const query=$('findDevice').value.toLowerCase().trim()
- const devices=info.devices.filter(x=>(x.name+' '+x.value).toLowerCase().includes(query))
+ const sel=$('category'),old=sel.value
+ const names=[...new Set(info.devices.map(x=>x.group||'Other'))]
+ sel.hidden=info.ha==='Disconnected'
+ sel.replaceChildren(new Option('All categories',''),...names.map(n=>new Option(n+' · '+info.devices.filter(x=>(x.group||'Other')===n).length,n)))
+ if(names.includes(old))sel.value=old
+ const devices=info.devices.filter(x=>(!sel.value||sel.value===(x.group||'Other'))&&(x.name+' '+x.value+' '+x.group).toLowerCase().includes(query))
  $('matches').textContent=devices.length+' of '+info.devices.length+' entities'
- rows('devices',devices,x=>'<span>'+esc(x.name)+'</span>'+esc(x.value))
+ rows('devices',devices,x=>'<span><small>'+esc(x.group||'Other')+'</small><br>'+esc(x.name)+'</span>'+esc(x.value))
 }
+$('category').onchange=drawDevices
 $('findDevice').oninput=()=>{if(info)drawDevices()}
 function render(){
  $('haButtons').style.display=info.haUrl?'flex':'none'
@@ -145,5 +151,3 @@ document.addEventListener('click',e=>{
 })
 sync();setInterval(()=>{if(!document.hidden&&!$('editor').open)sync()},10000)
 </script></html>
-
-
