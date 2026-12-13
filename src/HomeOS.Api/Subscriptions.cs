@@ -11,10 +11,22 @@ internal sealed class Subscriptions(HostingProfile profile, TimeProvider clock, 
     private readonly SemaphoreSlim changes = new(1, 1);
     private volatile SubscriptionLink[] links = [];
 
-    public IEnumerable<ImportedEvent> Events => links.SelectMany(link => link.Cache.Current.Events
-        .Select(item => item with { Id = $"{link.Id:N}-{item.Id}" }));
+    public IEnumerable<ImportedEvent> Events(CalendarDatabase store) =>
+        CurrentLinks(store).SelectMany(link => link.Cache.Current.Events.Select(item => item with
+        {
+            Id = $"{link.Id:N}-{item.Id}",
+            Person = link.Owner,
+        }));
 
-    public IEnumerable<SubscriptionInfo> Status => links.Select(Describe);
+    public IEnumerable<SubscriptionInfo> Status(CalendarDatabase store) => CurrentLinks(store).Select(Describe);
+
+    private SubscriptionLink[] CurrentLinks(CalendarDatabase store)
+    {
+        SubscriptionLink[] snapshot = links;
+        if (snapshot.Length == 0) return [];
+        Dictionary<Guid, string> owners = store.FeedLinks.AsNoTracking().ToDictionary(row => row.Id, row => row.Owner);
+        return snapshot.Where(link => owners.ContainsKey(link.Id)).Select(link => link with { Owner = owners[link.Id] }).ToArray();
+    }
 
     private static SubscriptionInfo Describe(SubscriptionLink link) =>
         new(link.Id, link.Provider, link.Owner, link.Cache.Current.Stale);

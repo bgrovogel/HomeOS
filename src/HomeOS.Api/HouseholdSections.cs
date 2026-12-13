@@ -110,7 +110,7 @@ internal sealed class HouseholdSections(SqliteConnection connection, Guid househ
 
     internal void SaveProfileSection(string name, string payload, SqliteTransaction transaction)
     {
-        if (name is not ("people" or "profiles")) throw new ArgumentException("Expected a profile section.", nameof(name));
+        if (name is not ("people" or "profiles" or "events" or "chores" or "ledger" or "feedOwners" or "profileColors")) throw new ArgumentException("Expected a profile section.", nameof(name));
         using SqliteCommand command = Statement(name, transaction);
         command.CommandText = """
             INSERT INTO Sections (Household, Name, Payload, Revision, Contract)

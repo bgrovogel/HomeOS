@@ -46,6 +46,56 @@ public sealed class HouseholdImportTests
         }
     }
 
+    [TestCase("[{\"name\":\"Chris\",\"color\":\"#336699\"}]")]
+    [TestCase("{\"Chris\":\"#336699\"}")]
+    public void RenamingAndRemovingAProfilePreserveStagedOwnership(string colors)
+    {
+        // Arrange
+        DirectoryInfo folder = Directory.CreateTempSubdirectory("homeos-profile-transfer-");
+        string source = Path.Combine(folder.FullName, "legacy.json");
+        string database = Path.Combine(folder.FullName, "staged.db");
+        string snapshot = Sample.Replace("\"ledger\":[],\"chores\":[]",
+            "\"ledger\":[{\"person\":\"Chris\",\"points\":2}],\"chores\":[{\"person\":\"Chris\",\"title\":\"Dishes\"}]", StringComparison.Ordinal);
+        snapshot = snapshot.TrimEnd()[..^1] + ",\"profileColors\":" + colors + ",\"feedOwners\":{\"work\":\"Chris\"}}";
+        File.WriteAllText(source, snapshot);
+
+        try
+        {
+            HouseholdSections.Stage(source, database, Household);
+            var catalog = new ProfileCatalog(new HostingProfile("Local", Household, $"Data Source={database};Pooling=False"));
+            using var connection = new SqliteConnection($"Data Source={database};Pooling=False");
+            connection.Open();
+            var sections = new HouseholdSections(connection, Household);
+
+            // Act
+            ProfileChange renamed = catalog.ChangeName("abc", "Sky");
+            string? renamedColor = sections.Read("profileColors")?.Payload;
+            string? renamedChore = sections.Read("chores")?.Payload;
+            ProfileChange removed = catalog.ChangeName("abc", null);
+            string? remainingChores = sections.Read("chores")?.Payload;
+            string? remainingLedger = sections.Read("ledger")?.Payload;
+            string? remainingFeeds = sections.Read("feedOwners")?.Payload;
+            string? remainingColors = sections.Read("profileColors")?.Payload;
+
+            // Assert
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(renamed, Is.EqualTo(ProfileChange.Saved), "The profile should remain addressable by its original staged key.");
+                Assert.That(renamedColor, Does.Contain("Sky").And.Contain("#336699"), "Renaming should preserve the existing color under the new name.");
+                Assert.That(renamedChore, Does.Contain("Sky").And.Contain("Dishes"), "Renaming should preserve the staged chore.");
+                Assert.That(removed, Is.EqualTo(ProfileChange.Saved), "The same key should be removable after a rename.");
+                Assert.That(remainingChores, Does.Contain("Family").And.Contain("Dishes"), "Profile removal must transfer chores without deleting them.");
+                Assert.That(remainingLedger, Does.Contain("Family").And.Contain("points"), "Profile removal must retain reward history.");
+                Assert.That(remainingFeeds, Does.Contain("Family").And.Contain("work"), "Profile removal must preserve staged feed ownership.");
+                Assert.That(remainingColors, Does.Not.Contain("Sky"), "Removing a profile must clear its personal color.");
+            }
+        }
+        finally
+        {
+            folder.Delete(true);
+        }
+    }
+
     [Test]
     public void ImportPreservesSourceAndRepeatedRunsLeaveNewerChangesAlone()
     {

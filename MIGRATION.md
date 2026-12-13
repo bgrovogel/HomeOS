@@ -60,6 +60,7 @@ Apply feature-level diagnostics as each migration slice lands. The diagnostics v
 - [x] MIG-11c Add a Profiles screen for listing and creating profiles. New names become available to the calendar and appointment editor during the same session.
 - [x] MIG-11d Save, retrieve and clear profile photos by stable ID. The API accepts bounded JPEG data, sends private photos with no-store, and rejects unsupported or malformed inputs.
 - [x] MIG-11e Upload, crop and remove profile photos in Angular. Verified a synthetic PNG becomes a 160 pixel square JPEG, survives reload and can be cleared without removing the profile.
+- [x] MIG-11f Rename and remove profiles by stable ID through the API. Ownership transfers atomically in saved appointments, linked-calendar metadata and staged chores and reward history. Verified Family protection and reassigned cached occurrences.
 - [ ] MIG-11 Port profile editing, photos, chores, rewards and overview cards.
 - [ ] MIG-12 Port groceries, bulk paste, edit, hide, clear, undo and redo.
 - [ ] MIG-13 Port recipes, images, portions, favorites, meal planning and shopping review.

@@ -94,3 +94,7 @@ See the [preview documentation guard](src/HomeOS.Api/Program.cs#L20) for the exa
 Matched versioned API routes emit the `homeos.api.requests` counter and the `homeos.api.duration` histogram in milliseconds through the `HomeOS.Api` meter. Labels are the application route template, bounded HTTP method and response code. Routine outcomes are logged at Debug, with server failures at Warning. The default host suppresses routine framework request messages that can include query strings.
 
 For an isolated troubleshooting run, set the `Logging:LogLevel:HomeOS.Api.RequestTelemetry` configuration key to `Debug`. The API publishes metrics in process for a local listener. Persistent storage, a viewer and external export are separate configuration work. Household usage analytics remain a separate feature.
+
+### Profile ownership
+
+Within a local HomeOS process, profile and calendar writes are serialized. Renaming a profile retains its ID and transfers named references in one SQLite transaction. Removing a profile transfers those references to Family. Existing appointment editors receive a new version tag when an appointment owner changes. The built-in Family profile can have a photo but keeps its name and membership.

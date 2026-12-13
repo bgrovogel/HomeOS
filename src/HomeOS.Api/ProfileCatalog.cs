@@ -46,6 +46,55 @@ internal sealed class ProfileCatalog(HostingProfile profile)
         return member;
     }
 
+    internal ProfileChange ChangeName(string id, string? replacement)
+    {
+        using SqliteConnection connection = Open();
+        using SqliteTransaction transaction = connection.BeginTransaction();
+        var sections = new HouseholdSections(connection, profile.Household);
+        ProfileSummary? member = Read(sections, transaction).FirstOrDefault(candidate => candidate.Id == id);
+        if (member is null) return ProfileChange.Missing;
+        if (!member.CanRemove) return ProfileChange.Protected;
+        if (replacement == member.Name) return ProfileChange.Saved;
+
+        string[] names = ReadNames(sections.Read("people", transaction)?.Payload, profile.Samples);
+        if (replacement is not null && names.Contains(replacement, StringComparer.OrdinalIgnoreCase)
+            && !member.Name.Equals(replacement, StringComparison.OrdinalIgnoreCase)) return ProfileChange.Duplicate;
+
+        SaveName(sections, transaction, names, member, replacement);
+        string next = replacement ?? "Family";
+        CalendarOwnership.Transfer(connection, transaction, profile.Household, member.Name, next);
+        StagedProfileReferences.Transfer(sections, transaction, member.Name, next, replacement is null);
+        transaction.Commit();
+        return ProfileChange.Saved;
+    }
+
+    private static void SaveName(HouseholdSections sections, SqliteTransaction transaction, string[] names, ProfileSummary member, string? replacement)
+    {
+        IEnumerable<string> changed = replacement is null
+            ? names.Where(name => name != member.Name)
+            : names.Select(name => name == member.Name ? replacement : name);
+        JsonArray records = ReadRecords(sections, transaction);
+        JsonObject? record = Record(records, member.Name);
+        if (replacement is null)
+        {
+            if (record is not null) records.Remove(record);
+        }
+        else
+        {
+            if (record is null)
+            {
+                record = new JsonObject();
+                records.Add(record);
+            }
+
+            record["key"] = member.Id;
+            record["name"] = replacement;
+        }
+
+        sections.SaveProfileSection("people", JsonSerializer.Serialize(changed), transaction);
+        sections.SaveProfileSection("profiles", records.ToJsonString(), transaction);
+    }
+
     internal byte[]? Photo(string id)
     {
         using SqliteConnection connection = Open();
@@ -95,14 +144,15 @@ internal sealed class ProfileCatalog(HostingProfile profile)
 
     private string Key(JsonArray records, string name)
     {
-        string? key = records.OfType<JsonObject>()
-            .Where(record => Text(record["name"]) == name)
-            .Select(record => Text(record["key"]))
-            .FirstOrDefault();
-        if (!string.IsNullOrEmpty(key) && key.Length <= 80 && key.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_'))
-            return key;
+        string? key = Text(Record(records, name)?["key"]);
+        if (IsLegacyKey(key) && records.OfType<JsonObject>().Count(record => Text(record["key"]) == key) == 1)
+            return key!;
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{profile.Household:D}:{name}")))[..32].ToLowerInvariant();
     }
+
+    private static bool IsLegacyKey(string? key) =>
+        key is { Length: > 0 and <= 80 } && !key.Equals("family", StringComparison.OrdinalIgnoreCase)
+        && key.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_');
 
     private static string? Text(JsonNode? node) =>
         node is JsonValue value && value.TryGetValue(out string? text) ? text : null;

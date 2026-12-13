@@ -27,7 +27,7 @@ internal static class PreviewAgenda
         }
 
         Appointment[] local = store.Snapshot();
-        ImportedEvent[] external = feed.Events.Concat(subscriptions.Events).ToArray();
+        ImportedEvent[] external = feed.Events.Concat(subscriptions.Events(store)).ToArray();
         return Results.Ok(Enumerable.Range(0, count)
             .SelectMany(offset => DailyAgenda.ForDay(first.AddDays(offset), owner, local, external)));
     }
