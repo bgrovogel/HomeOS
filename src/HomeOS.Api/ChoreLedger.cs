@@ -37,4 +37,27 @@ internal sealed class ChoreLedger(HostingProfile profile, TimeProvider clock)
         transaction.Commit();
         return ChoreCompletionResult.Completed;
     }
+    internal ChoreCompletionResult Undo(string id, DateOnly day)
+    {
+        using var connection = new SqliteConnection(profile.Connection);
+        connection.Open();
+        using SqliteTransaction transaction = connection.BeginTransaction();
+        var sections = new HouseholdSections(connection, profile.Household);
+        Section? ledger = sections.Read("ledger", transaction);
+        ChoreCompletion[] entries = ChoreAgenda.Read<ChoreCompletion>(ledger);
+        int index = Array.FindIndex(entries, entry => entry.Job == id && entry.Day == day);
+        if (index < 0) return ChoreCompletionResult.Completed;
+
+        ChoreCompletion completed = entries[index];
+        if (Balance(entries, completed.Person) < completed.Points) return ChoreCompletionResult.Spent;
+
+        JsonArray records = JsonNode.Parse(ledger!.Payload)!.AsArray();
+        records.RemoveAt(index);
+        sections.SaveOwnedSection("ledger", records.ToJsonString(), transaction);
+        transaction.Commit();
+        return ChoreCompletionResult.Completed;
+    }
+
+    internal static long Balance(ChoreCompletion[] entries, string? owner) =>
+        entries.Where(entry => entry.Person == owner).Sum(entry => (long)entry.Points);
 }

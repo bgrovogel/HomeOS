@@ -181,6 +181,53 @@ public sealed class ChoreApiTests
         }
     }
 
+    [TestCase(false, HttpStatusCode.NoContent, 0)]
+    [TestCase(true, HttpStatusCode.Conflict, 2)]
+    public async Task UndoKeepsPointsAlreadySpentOnRewards(bool spent, HttpStatusCode expected, int entriesLeft)
+    {
+        // Arrange
+        DirectoryInfo folder = Directory.CreateTempSubdirectory("homeos-undo-");
+        string source = Path.Combine(folder.FullName, "legacy.json");
+        string database = Path.Combine(folder.FullName, "staged.db");
+        var household = Guid.NewGuid();
+        const string earned = """{"id":"earned","job":"dishes","name":"Dishes","person":"Sky","day":"2020-01-01","points":5}""";
+        const string reward = """{"id":"reward","name":"Movie","person":"Sky","day":"2020-01-01","points":-4}""";
+        string ledger = spent ? $"{earned},{reward}" : earned;
+        await File.WriteAllTextAsync(source, $$"""
+            {"rev":1,"items":[],"recipes":[],"meals":{},"events":[],"people":["Sky"],"ledger":[{{ledger}}]}
+            """);
+        HouseholdSections.Stage(source, database, household);
+
+        try
+        {
+            await using IsolatedHost host = new("Local", database, household.ToString());
+            using HttpClient client = host.CreateClient();
+            Uri path = new("/api/v1/household/chores/dishes/complete?day=2020-01-01", UriKind.Relative);
+
+            // Act
+            using HttpResponseMessage response = await client.DeleteAsync(path);
+            using HttpResponseMessage duplicate = await client.DeleteAsync(path);
+            using HttpResponseMessage invalid = await client.DeleteAsync(new Uri("/api/v1/household/chores/dishes/complete?day=invalid", UriKind.Relative));
+            using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={database};Pooling=False");
+            connection.Open();
+            var sections = new HouseholdSections(connection, household);
+            using var after = JsonDocument.Parse(sections.Read("ledger")!.Payload);
+
+            // Assert
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(response.StatusCode, Is.EqualTo(expected), "Undo must respect points already redeemed.");
+                Assert.That(duplicate.StatusCode, Is.EqualTo(expected), "Repeating an undo must keep the same state.");
+                Assert.That(invalid.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), "Undo requires a valid local date.");
+                Assert.That(after.RootElement.GetArrayLength(), Is.EqualTo(entriesLeft), "A rejected undo must preserve the completion and the reward.");
+            }
+        }
+        finally
+        {
+            folder.Delete(true);
+        }
+    }
+
     [Test]
     public async Task InvalidChoreDayReturnsProblemDetails()
     {
