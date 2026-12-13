@@ -1,0 +1,237 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Providence • HomeOS</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10181c;color:#f6f5ee;font:15px 'Segoe UI',sans-serif}main{display:grid;grid-template-columns:1fr 310px;height:100dvh}section{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#405258,#152126 75%)}canvas{display:block;touch-action:none;cursor:grab}aside{padding:24px;overflow:auto;border-left:1px solid #334348}header,footer,nav{display:flex;gap:7px;align-items:center;flex-wrap:wrap}header,footer{position:absolute;left:4%;right:4%;pointer-events:none;justify-content:space-between}header{top:20px}footer{bottom:18px}nav,button{pointer-events:auto}button,select{border:1px solid #ffffff19;background:#202e33eb;color:inherit;border-radius:13px;padding:12px 14px;font:inherit;cursor:pointer;min-height:46px}button:hover,button.on{background:#b6efd9;color:#12332e}h1{font-size:26px;letter-spacing:-1px;font-weight:500;margin:2px 0}small{font-size:11px;letter-spacing:2px;color:#a6dfcc;font-weight:600}p,summary,a{color:#a7b9bb;line-height:1.5}summary{cursor:pointer}select,input{width:100%;margin:14px 0}input{accent-color:#ffd08a;height:30px}hr{border:0;border-top:1px solid #ffffff18;margin:22px 0}strong{font-size:23px;font-weight:500}#tags{position:absolute;inset:0;pointer-events:none}#tags button{position:absolute;transform:translate(-50%,-50%);padding:5px 9px;font-size:12px;min-height:28px;background:#102026e6;color:white;white-space:nowrap;border-radius:20px}#tags button.on{background:#ffe0a4;color:#3c2d1a}#tags button:hover{outline:2px solid white}#status{background:#132024dc;padding:10px;border-radius:12px;font-size:13px} @media(max-width:850px){main{display:block;height:auto}section{height:66dvh}aside{padding:15px}header{top:8px}footer{bottom:6px}h1{font-size:19px}button{padding:9px}#status{display:none}header small{display:none}}
+#sceneTools{display:flex;flex-direction:column;gap:16px}
+#sceneTools .moves{display:flex;gap:4px;margin-bottom:12px}
+#sceneTools .moves button{flex:1;padding:6px}
+#sceneTools .target{outline:2px dashed #a6e7ce}
+#sceneTools>div[draggable=true]{border:1px dashed #67c1ad;border-radius:12px;padding:10px}
+#sceneTools>div[draggable=true]>:not(.moves){pointer-events:none}
+</style>
+<main><section id=view><div id=tags></div>
+<header><div><small>HOMEOS &nbsp; / &nbsp; SIMULATION</small><h1>Providence</h1></div><nav><button id=home>Overview</button><button id=plan>Top view</button><button id=walk>Walk</button><button id=tour>▶ Tour</button></nav></header>
+<footer><nav><button id=left aria-label="Rotate left">↶</button><button id=right aria-label="Rotate right">↷</button><button id=minus>−</button><button id=plus>+</button><button id=labels>Labels</button></nav><span id=status>Drag to orbit · Scroll to zoom</span></footer></section>
+<aside><nav id=steps style="margin-bottom:18px;justify-content:space-between"><button id=prev aria-label="Previous view">‹</button><b id=place></b><button id=next aria-label="Next view">›</button></nav><div id="sceneTools"><div id="lightsPanel" data-label="Room controls"><small>ROOM CONTROL</small>
+<select id=room aria-label="Select room"></select><nav><button id=light>Light</button><button id=focusRoom>Close-up</button><strong id=pct></strong></nav>
+<input type=range min=0 max=100 id=dim aria-label=Brightness>
+</div><div id="actionsPanel" data-label="Fan and shades"><nav><a id=back target="_top" hidden href="/">Household</a><button id=shades>Lower shades</button><button id=fan>Fan</button><button id=door>Garage</button></nav>
+</div><div id="scenesPanel" data-label="Scenes"><hr><small>WHOLE HOME</small><p id=count></p><nav><button id=day>Day</button><button id=dusk>Evening</button><button id=off>All lights off</button></nav>
+</div><div id="tempPanel" data-label="Climate"><hr><small>CLIMATE &nbsp; / &nbsp; ECOBEE</small><p><nav><button id=cold>−</button><strong id=temp>72°F</strong><button id=hot>+</button></nav>
+</div></div><hr><a id=gallery target="_top" href="/#cameras">Open camera wall ↗</a>
+<p>Offline demo · All controls simulated. Layout and finishes are approximate.</p><a href="Home.html" target="_top">Open lightweight plan</a></aside></main>
+<script src="three.min.js"></script><script>
+const $=id=>document.getElementById(id),T=THREE,V=T.Vector3,scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,500),r=new T.WebGLRenderer({alpha:true,antialias:true}),view=$('view')
+view.append(r.domElement);r.setPixelRatio(Math.min(devicePixelRatio,1.6));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap
+const sun=new T.DirectionalLight(0xffecd3,2),sky=new T.HemisphereLight(0xfffafa,0x99b8cc,1.8)
+sun.position.set(-5,70,60);sun.target.position.set(32,0,26);sun.castShadow=true
+Object.assign(sun.shadow.camera,{left:-48,right:48,top:48,bottom:-48,near:1,far:155});sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.035;scene.add(sun,sky,sun.target)
+const cube=new T.BoxGeometry(),cyl=new T.CylinderGeometry(.5,.5,1,24),mats={},batches=new Map(),o=new T.Object3D()
+function box(x,z,w,d,h,c,y=0,g=cube,parent=null,rot=0){
+let m=mats[c]??=new T.MeshStandardMaterial({color:c,roughness:.82})
+o.position.set(x,y+h/2,z);o.scale.set(w,h,d);o.rotation.set(0,rot,0);o.updateMatrix()
+if(parent){let a=new T.Mesh(g,m);a.applyMatrix4(o.matrix);parent.add(a);return a}
+let key=c+g.id;if(!batches.has(key))batches.set(key,{g,m,arr:[]});batches.get(key).arr.push(o.matrix.clone())}
+const cream=0xf7eedc,oak=0xb77d50,walnut=0x694733,stone=0xd5c8b8,coal=0x27373e,green=0x44736b
+// A fictional demonstration footprint shared with the Angular preview.
+const rooms=[["Primary",35,16,16,12],["Patio",35,0,15,16],["Dining",18,0,17,16],["Ensuite",51,16,7,12],["Closet",58,16,6,12],["Family",0,16,23,20],["Kitchen",0,0,18,16],["Bedroom 2",35,28,14,12],["Laundry",18,36,8,8],["Storage",18,44,8,8],["Flex",50,0,14,16],["Bedroom 3",49,28,15,12],["Bath 2",34,40,7,12],["Garage",0,36,18,16],["Foyer",23,16,12,20],["Bath 3",41,40,9,12],["Bedroom 4",50,40,14,12],["Porch",26,44,8,8],["Pantry",26,36,9,8]]
+const centre=([,x,z,w,d])=>[x+w/2,z+d/2]
+box(32,26,65,53,1.1,coal,-1.25);box(32,26,64,52,.2,oak,-.2)
+let selected=5,lit=[],pools=[],tags=[],night=0,fanOn=true,opened=false
+let canvas=document.createElement('canvas');canvas.width=canvas.height=128;let ctx=canvas.getContext('2d'),grad=ctx.createRadialGradient(64,64,0,64,64,64);grad.addColorStop(0,'#fff');grad.addColorStop(1,'#fff0');ctx.fillStyle=grad;ctx.fillRect(0,0,128,128)
+const tex=new T.CanvasTexture(canvas)
+rooms.forEach(([name,x,z,w,d],j)=>{
+let tile=[1,3,8,12,13,15,17].includes(j)
+box(x+w/2,z+d/2,w,d,.04,tile?0xaaa9a1:0xc49a73)
+for(let k=1;k<w;k+=tile?3:1)box(x+k,z+d/2,.022,d,.01,tile?stone:oak,.04)
+if(tile)for(let k=1;k<d;k+=3)box(x+w/2,z+k,w,.025,.01,stone,.04)
+let pool=new T.Mesh(new T.PlaneGeometry(w*1.35,d*1.32),new T.MeshBasicMaterial({map:tex,color:0xffad44,transparent:true,depthWrite:false,opacity:0,blending:T.AdditiveBlending}))
+pool.rotation.x=-Math.PI/2;pool.position.set(x+w/2,.09,z+d/2);scene.add(pool);pools.push(pool)
+let b=document.createElement('button');b.textContent=name;b.onclick=()=>choose(j);$('tags').append(b);tags.push(b);$('room').add(new Option(name,j))
+})
+function wall(x,z,X,Z,h=3.3){let a=(x+X)/2,b=(z+Z)/2,w=Math.abs(X-x)+.34,d=Math.abs(Z-z)+.34;box(a,b,w,d,h,cream);box(a,b,w+.04,d+.04,.1,stone,h)}
+wall(0,0,0,52,2.5);wall(64,0,64,52,2.5);wall(0,0,64,0,2.5)
+for(const [name,x,z,w,d] of rooms){
+  if(name==='Patio'||name==='Porch')continue
+  wall(x,z,x+w,z,.75);wall(x,z,x,z+d,.75)
+}
+for(const index of [0,7,11,16]){
+  const [x,z]=centre(rooms[index])
+  box(x,z,6,7,1,walnut);box(x,z,6,7,.8,cream,1)
+  box(x,z+1,6.1,4.8,.22,green,1.8);box(x,z-3.6,6.5,.35,3,walnut)
+}
+for(const index of [1,2]){
+  const [x,z]=centre(rooms[index])
+  box(x,z,7,3.6,.24,oak,2.5)
+  for(const a of [-1,1])for(const b of [-1,1])box(x+2.7*a,z+b,.25,.25,2.5,coal)
+  for(const a of [-1,0,1])for(const b of [-1,1])box(x+2.4*a,z+2.7*b,1.55,1.5,1.55,green)
+}
+const [livingX,livingZ]=centre(rooms[5]),[kitchenX,kitchenZ]=centre(rooms[6])
+box(livingX,livingZ,12,10,.06,stone,.04)
+box(livingX+5,livingZ,3,9,1.55,green);box(livingX+6.2,livingZ,.65,9,2.8,green)
+box(livingX,livingZ,4.5,3.5,1.5,oak,0,cyl)
+box(livingX-8,livingZ,1.5,8,1.5,walnut);box(livingX-8,livingZ,.23,6,3.6,coal,1.5)
+box(kitchenX,kitchenZ,6,3,2.85,walnut);box(kitchenX,kitchenZ,6.4,3.4,.22,cream,2.85)
+box(kitchenX,1.6,15,2.8,3,oak);box(kitchenX,1.6,15,3,.22,cream,3)
+const fan=new T.Group(),garage=new T.Group();scene.add(fan,garage);fan.position.set(livingX,7,livingZ);garage.position.set(9,6,51.85)
+for(let a=0;a<6;a++)box(3*Math.cos(a*Math.PI/3),-3*Math.sin(a*Math.PI/3),6,.76,.15,walnut,0,cube,fan,a*Math.PI/3)
+box(0,0,1.5,1.5,.75,coal,-.25,cyl,fan)
+for(let k=0;k<6;k++)box(0,0,16,.18,.94,0x859399,-6+k,cube,garage)
+for(let {g,m,arr} of batches.values()){let mesh=new T.InstancedMesh(g,m,arr.length);arr.forEach((a,i)=>mesh.setMatrixAt(i,a));mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh)}
+const init={x:32,z:26,yaw:.47,e:1.04,size:96},goal={...init},now={...init,yaw:-.1,size:115}
+let touring=false,step=0,next=0,show=true,temp=72
+// Eye-level cutaway. Stay in the clear aisle between the sofa and island.
+const eye=new T.PerspectiveCamera(72,1,.06,145)
+const shell=new T.Group()
+scene.add(shell)
+function panel(x,z,w,d,h,c,y=0){
+  return box(x,z,w,d,h,c,y,cube,shell)
+}
+for(const index of [5,6,2]){
+  const room=rooms[index],[,x,z,w,d]=room,[a,b]=centre(room)
+  panel(a,b,w,d,.18,cream,10)
+  panel(x,b,.28,d,9,cream)
+  panel(a,z,w,.24,1.6,cream)
+  panel(a,z,w,.24,2.1,cream,7.9)
+  panel(a,z+.03,w*.7,.12,6.3,0xa2cad8,1.6)
+}
+// Generate a seamless grain pattern locally, with a fixed seed.
+const grain=document.createElement('canvas')
+grain.width=512;grain.height=512
+const pen=grain.getContext('2d')
+pen.fillStyle='#fff';pen.fillRect(0,0,512,512)
+let seed=237
+function rand(){seed=(seed*16807)%2147483647;return seed/2147483647}
+for(let n=0;n<830;n++){
+ let x=rand()*512
+ pen.strokeStyle='rgba(102,67,34,'+(rand()*.32)+')'
+ pen.beginPath()
+ for(let y=0;y<=512;y+=4)pen.lineTo(x+Math.sin(y*Math.PI/128+x*.03)*3+rand()*1.2,y)
+ pen.stroke()
+}
+const woodMap=new T.CanvasTexture(grain)
+woodMap.colorSpace=T.SRGBColorSpace
+woodMap.wrapS=woodMap.wrapT=T.RepeatWrapping
+woodMap.repeat.set(2,1)
+for(let key of [oak,walnut,0xc49a73])mats[key].map=woodMap
+const shade=new T.Group()
+shell.add(shade)
+shade.position.set(livingX,8,16.28)
+for(let n=0;n<4;n++)box(-6.6+4.4*n,0,4.32,.08,6.8,stone,-6.8,cube,shade)
+let closed=false
+shade.scale.y=.045
+$('shades').onclick=()=>{
+ closed=!closed
+ $('shades').textContent=closed?'Raise shades':'Lower shades'
+ if(!walking)visit(0)
+ aim=0.43;pitch=-.08
+}
+if(location.protocol==='file:')$('gallery').hidden=true
+if(location.protocol!=='file:'&&window===top)$('back').hidden=false
+const lamps=[5,6,2].map(j=>{
+  const light=new T.PointLight(0xffbd70,0,22,1.65)
+  const [x,z]=centre(rooms[j])
+  light.position.set(x,6,z)
+  scene.add(light)
+  return {j,light}
+})
+const stops=[["Family room",5,12,30,0],["Kitchen",6,13,12,0.75],["Island",6,4,11,-0.9],["Dining",2,28,13,0],["Media wall",5,16,22,1.55]]
+let walking=false,index=0,heading=0,aim=0,pitch=0,eyeX=32,eyeZ=26
+function leave(){
+  walking=shell.visible=false
+  $('steps').hidden=false
+  $('steps').style.display='none'
+  $('walk').className=''
+  $('status').textContent='Drag to orbit · Scroll to zoom'
+  $('labels').hidden=false
+}
+function visit(n){
+  stop()
+  index=(n+stops.length)%stops.length
+  const [name,j,x,z,a]=stops[index]
+  if(!walking){heading=a;eyeX=x;eyeZ=z;eye.fov=72}
+  aim=heading+Math.atan2(Math.sin(a-heading),Math.cos(a-heading))
+  pitch=-.19
+  walking=shell.visible=true
+  selected=j;ui()
+  $('steps').style.display='flex'
+  $('place').textContent=name
+  $('walk').className='on'
+  $('status').textContent='Drag to look around'
+  $('labels').hidden=true
+}
+$('walk').onclick=()=>walking?leave():visit(selected===6?1:selected===2?3:0)
+$('prev').onclick=()=>visit(index-1)
+$('next').onclick=()=>visit(index+1)
+window.addEventListener('keydown',e=>{
+  if(!walking||['SELECT','INPUT'].includes(e.target.tagName))return
+  if(e.key==='Escape')leave()
+  if(e.key==='ArrowRight')visit(index+1)
+  if(e.key==='ArrowLeft')visit(index-1)
+})
+leave()
+function walkFrame(k){
+  for(let {j,light} of lamps)light.intensity+=(lit[j]*.55-light.intensity)*k
+  if(!walking)return cam
+  heading+=(aim-heading)*k*.6
+  eyeX+=(stops[index][2]-eyeX)*k*.6
+  eyeZ+=(stops[index][3]-eyeZ)*k*.6
+  eye.position.set(eyeX,5.15,eyeZ)
+  eye.rotation.set(pitch,heading,0,'YXZ')
+  eye.aspect=W/H;eye.updateProjectionMatrix()
+  return eye
+}
+function stop(){touring=false;$('tour').textContent='▶ Tour'}
+function ui(){
+$('room').value=selected;$('dim').value=lit[selected];$('pct').textContent=lit[selected]+'%';$('count').textContent=lit.filter(Boolean).length+' of 19 lights on'
+$('light').className=lit[selected]?'on':'';$('fan').className=fanOn?'on':'';$('door').textContent=opened?'Close garage':'Open garage'
+tags.forEach((b,j)=>b.className=lit[j]?'on':'')
+}
+function choose(j,auto=false){if(!auto){leave();stop()};selected=j;let [,x,z,w,d]=rooms[j];Object.assign(goal,{x:x+w/2,z:z+d/2,size:Math.max(w,d)*1.7+6,e:.78,yaw:j===5?-.95:.48});ui()}
+$('room').onchange=e=>choose(+e.target.value)
+$('focusRoom').onclick=()=>choose(selected)
+$('home').onclick=()=>{leave();stop();Object.assign(goal,init)}
+$('plan').onclick=()=>{leave();stop();Object.assign(goal,init,{yaw:0,e:1.5707,size:86})}
+$('tour').onclick=()=>{leave();if(touring)return stop();touring=true;next=step=0;$('tour').textContent='Ⅱ Stop'}
+$('labels').onclick=()=>show=!show
+$('dim').oninput=e=>{lit[selected]=+e.target.value;ui()}
+$('light').onclick=()=>{lit[selected]=lit[selected]?0:95;ui()}
+$('fan').onclick=()=>{fanOn=!fanOn;ui()}
+$('door').onclick=()=>{opened=!opened;ui()}
+function preset(n){night=n;lit=rooms.map((_,j)=>n&&[1,2,5,6,14,17].includes(j)?88:0);ui()}
+$('day').onclick=()=>preset(0);$('dusk').onclick=()=>preset(1);$('off').onclick=()=>{lit.fill(0);ui()}
+$('cold').onclick=()=>$('temp').textContent=(temp=Math.max(58,temp-1))+'°F'
+$('hot').onclick=()=>$('temp').textContent=(temp=Math.min(85,temp+1))+'°F'
+$('left').onclick=()=>{stop();if(walking)aim+=.6;else goal.yaw-=.6};$('right').onclick=()=>{stop();if(walking)aim-=.6;else goal.yaw+=.6}
+function zoom(f){stop();if(walking){eye.fov=T.MathUtils.clamp(eye.fov*f,36,100);return}goal.size=T.MathUtils.clamp(goal.size*f,15,155)}
+$('plus').onclick=()=>zoom(.8);$('minus').onclick=()=>zoom(1.25)
+const el=r.domElement
+el.onwheel=e=>{e.preventDefault();zoom(Math.exp(.001*e.deltaY))}
+let drag
+el.onpointerdown=e=>{stop();el.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,0]}
+el.onpointermove=e=>{if(!drag)return;let dx=e.clientX-drag[0],dy=e.clientY-drag[1];drag=[e.clientX,e.clientY,drag[2]+Math.abs(dx)+Math.abs(dy)];if(walking){aim+=dx*.006;pitch=T.MathUtils.clamp(pitch+dy*.006,-1.3,.9);return}goal.yaw-=dx*.008;goal.e=T.MathUtils.clamp(goal.e+dy*.007,.29,1.5707)}
+el.onpointercancel=()=>drag=null
+el.onpointerup=e=>{if(!walking&&drag&&drag[2]<6){let a=el.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera({x:(e.clientX-a.left)*2/a.width-1,y:1-(e.clientY-a.top)*2/a.height},cam);let p=ray.ray.intersectPlane(new T.Plane(new V(0,1,0),0),new V());let j=rooms.findIndex(([,x,z,w,d])=>p.x>=x&&p.x<x+w&&p.z>=z&&p.z<z+d);if(j>=0)choose(j)}drag=null}
+let W,H,last=0
+function resize(){W=view.clientWidth;H=view.clientHeight;r.setSize(W,H)}
+resize();window.onresize=resize;preset(0)
+function frame(ms){
+let dt=Math.min(.09,(ms-last)/1000);last=ms
+if(touring){if(ms>=next){choose([5,6,2,1,0,10,13,14][step++%8],true);next=ms+4600}goal.yaw+=dt*.14}
+let k=1-Math.exp(-dt*(touring?2:5))
+for(let a in now)now[a]+=(goal[a]-now[a])*k
+let {x,z,yaw,e,size}=now,L=size/2*Math.max(1,.9*H/W)
+cam.top=L;cam.bottom=-L;cam.right=L*W/H;cam.left=-cam.right;cam.updateProjectionMatrix()
+cam.position.set(x+160*Math.cos(e)*Math.sin(yaw),160*Math.sin(e),z+160*Math.cos(e)*Math.cos(yaw));cam.lookAt(x,1,z);cam.updateMatrixWorld()
+shade.scale.y+=((closed?1:.045)-shade.scale.y)*k*.45; if(fanOn)fan.rotation.y+=dt*2
+garage.rotation.x+=((opened?1.57:0)-garage.rotation.x)*k*.65
+sky.intensity+=((night?.56:1.8)-sky.intensity)*k;sun.intensity+=((night?.34:2)-sun.intensity)*k
+let used=[]
+rooms.forEach(([,a,b,w,d],j)=>{
+let m=pools[j].material;m.opacity+=(lit[j]/85-m.opacity)*k
+let p=new V(a+w/2,2,b+d/2).project(cam),u=(1+p.x)*W/2,v=(1-p.y)*H/2,B=tags[j]
+let visible=!walking&&show&&size>65&&u>42&&u<W-42&&v>75&&v<H-65&&![3,4,8,9,12,15,17,18].includes(j)&&!used.some(([a,b])=>Math.abs(a-u)<82&&Math.abs(b-v)<31)
+B.hidden=!visible;if(visible){used.push([u,v]);B.style.left=u+'px';B.style.top=v+'px'}
+})
+r.render(scene,walkFrame(k));requestAnimationFrame(frame)}
+requestAnimationFrame(frame)
+</script></html>
