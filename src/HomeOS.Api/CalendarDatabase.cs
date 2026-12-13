@@ -37,6 +37,17 @@ internal sealed class CalendarDatabase(DbContextOptions<CalendarDatabase> option
         entity.Property(row => row.Tag).IsConcurrencyToken();
     }
 
+    public string[] Owners()
+    {
+        if (profile.Samples) return ["Alex", "Sam"];
+        var payload = Database.SqlQuery<string>($"SELECT Payload AS Value FROM Sections WHERE Household={Household} AND Name='people' AND Contract=1").SingleOrDefault();
+        var owners = payload == null ? [] : JsonSerializer.Deserialize<string[]>(payload) ?? [];
+        if (owners.Any(name => string.IsNullOrWhiteSpace(name) || name.Length > 80 || name is "Family" or "Everyone")
+            || owners.Distinct(StringComparer.OrdinalIgnoreCase).Count() != owners.Length)
+            throw new InvalidDataException("Invalid household profiles.");
+        return owners;
+    }
+
     public void Seed()
     {
         foreach (var item in PreviewAgenda.Seed)

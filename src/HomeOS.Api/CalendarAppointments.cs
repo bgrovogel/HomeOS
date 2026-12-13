@@ -7,7 +7,7 @@ internal sealed record AppointmentDraft(string Name, string Person, DateOnly Day
 {
     internal Appointment? Build(string id, IReadOnlySet<DateOnly>? skipped = null)
     {
-        if (string.IsNullOrWhiteSpace(Name) || Name.Length > 200 || Person is not ("Alex" or "Sam" or "Family")
+        if (string.IsNullOrWhiteSpace(Name) || Name.Length > 200 || string.IsNullOrWhiteSpace(Person)
             || Day.Year is 1 or 9999 || Until < Day || End.HasValue && (!Time.HasValue || End <= Time)
             || Location?.Length > 250 || Notes?.Length > 4000 || Time?.Ticks % TimeSpan.TicksPerMinute > 0
             || End?.Ticks % TimeSpan.TicksPerMinute > 0
@@ -23,7 +23,7 @@ internal sealed record AppointmentDraft(string Name, string Person, DateOnly Day
     }
 }
 
-internal sealed class CalendarAppointments(CalendarDatabase db, HostingProfile profile)
+internal sealed class CalendarAppointments(CalendarDatabase db)
 {
     private const string Path = "/api/v1/calendar/appointments";
 
@@ -52,7 +52,7 @@ internal sealed class CalendarAppointments(CalendarDatabase db, HostingProfile p
 
     private IResult Create(AppointmentDraft draft, HttpResponse response)
     {
-        if (!profile.Samples && draft.Person != "Family") return Invalid();
+        if (draft.Person != "Family" && !db.Owners().Contains(draft.Person, StringComparer.Ordinal)) return Invalid();
         var item = draft.Build(Guid.NewGuid().ToString("N"));
         return item is null ? Invalid() : Add(item, draft, response);
     }
@@ -73,7 +73,7 @@ internal sealed class CalendarAppointments(CalendarDatabase db, HostingProfile p
         if (tag.Length == 0) return Results.StatusCode(428);
         if (tag != row.Tag) return Results.StatusCode(412);
 
-        if (!profile.Samples && draft is not null && draft.Person != "Family") return Invalid();
+        if (draft is not null && draft.Person != "Family" && !db.Owners().Contains(draft.Person, StringComparer.Ordinal)) return Invalid();
         var current = CalendarDatabase.Decode(row);
         var original = current.Restore(id);
         var schedule = original.Schedule;

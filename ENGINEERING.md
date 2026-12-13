@@ -43,7 +43,7 @@ For a Local pilot run the following in a separate PowerShell terminal from the r
     $env:HomeOS__Database = Join-Path $env:LOCALAPPDATA "HomeOS-pilot.db"
     dotnet run --project src/HomeOS.Api --urls http://127.0.0.1:5187
 
-Launch the web preview as above. For Hybrid use the same household ID and database path. Persistent profiles support the shared Family owner only until the profile migration. Never put the SQLite file, sidecars or configuration secrets in source control.
+Launch the web preview as above. For Hybrid use the same household ID and database path. Persistent profiles support Family and owners from a staged people section. Never put the SQLite file, sidecars or configuration secrets in source control.
 
 Scope is fixed by server configuration. Every row uses a household and appointment composite key. A database concurrency token enforces stale-write rejection and detached dates use a single SaveChanges transaction. This boundary assumes one trusted installation per host. It is not authentication. Keep all deployments on loopback. The pilot uses SQLite schema version 2. Remaining record migration and live rehearsal are tracked separately.
 
@@ -81,4 +81,4 @@ Use synthetic fixtures only until the owner approves a live rehearsal. Supply ab
 
 The importer validates top-level record groups, stages recognized sections in one in-memory SQLite transaction and makes a checked copy into a new file. It rejects unknown groups, duplicate keys and invalid container types. A household-specific source fingerprint protects against accidental reimport of different data and section revision numbers guard against stale writes. The command never overwrites an existing file.
 
-This is staging only. Module-specific conversion and reconciliation still have to run before using the data in the new interface. Do not import connections.json, account secrets, camera credentials or browser-local settings into Sections. Treat the resulting database and its backups as private.
+Staging converts local appointments and household names for the pilot. It checks event counts, names, dates, times, repetition and skipped dates before creating the target. Other sections still need module-specific conversion and reconciliation. Do not import connections.json, account secrets, camera credentials or browser-local settings into Sections. Treat the resulting database and its backups as private.

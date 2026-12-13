@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+using System.Net.Http.Json;
 using HomeOS.Api;
 using Microsoft.Data.Sqlite;
 using System.Text.Json;
@@ -150,5 +152,98 @@ public sealed class HouseholdImportTests
             Assert.That(new HouseholdSections(db, Household).Read("recipes")!.Payload, Does.Contain("Soup"));
         }
         finally { root.Delete(true); }
+    }
+
+    [Test]
+    public async Task StagedCalendarExposesTypedEventsAndRealOwnerNames()
+    {
+        // Arrange
+        var root = Directory.CreateTempSubdirectory("homeos-typed-");
+        try
+        {
+            var source = Path.Combine(root.FullName, "synthetic.json");
+            var target = Path.Combine(root.FullName, "new.db");
+            await File.WriteAllTextAsync(source, Sample);
+            HouseholdSections.Stage(source, target, Household);
+            await using var app = new IsolatedHost("Local", target, Household.ToString());
+            using var client = app.CreateClient();
+
+            // Act
+            using var result = await client.GetFromJsonAsync<JsonDocument>(
+                new Uri("/api/v1/calendar/agenda?owner=Chris&day=2028-02-28&days=3", UriKind.Relative));
+            using var settings = await client.GetFromJsonAsync<JsonDocument>(
+                new Uri("/api/v1/capabilities", UriKind.Relative));
+
+            // Assert
+            var entries = result!.RootElement.EnumerateArray().ToArray();
+            Assert.That(entries, Has.Length.EqualTo(2));
+            Assert.That(entries[0].GetProperty("time").GetString(), Is.EqualTo("08:15:00"));
+            Assert.That(entries[1].GetProperty("occurrence").GetString(), Is.EqualTo("2028-03-01"));
+            Assert.That(entries[0].GetProperty("id").GetString(), Is.EqualTo(entries[1].GetProperty("id").GetString()));
+            Assert.That(settings!.RootElement.GetProperty("owners")[0].GetString(), Is.EqualTo("Chris"));
+        }
+        finally { root.Delete(true); }
+    }
+
+    [TestCase("2028-02-28", "not-a-date")]
+    [TestCase("08:15", "27:00")]
+    [TestCase("daily", "unsupported")]
+    [TestCase("2028-02-29", "bad-day")]
+    public void InvalidEventsPreventPublishingStagedDatabase(string before, string after)
+    {
+        // Arrange
+        var root = Directory.CreateTempSubdirectory("homeos-rejected-");
+        try
+        {
+            var source = Path.Combine(root.FullName, "synthetic.json");
+            var target = Path.Combine(root.FullName, "new.db");
+            File.WriteAllText(source, Sample.Replace(before, after, StringComparison.Ordinal));
+
+            // Act
+            void Stage() => HouseholdSections.Stage(source, target, Household);
+
+            // Assert
+            Assert.That(Stage, Throws.TypeOf<InvalidDataException>());
+            Assert.That(File.Exists(target), Is.False);
+        }
+        finally { root.Delete(true); }
+    }
+
+    [TestCase("[]", "{}")]
+    [TestCase("[null]", "{}")]
+    [TestCase("[]", "{\"name\":\"School\",\"person\":\"Missing\",\"day\":\"2028-02-29\"}")]
+    [TestCase("[\"Case\",\"case\"]", "{}")]
+    [TestCase("[\"Family\"]", "{}")]
+    public void InvalidOwnersAndNamesCannotEnterTypedStore(string people, string entry)
+    {
+        // Arrange
+        using var db = Open();
+        var sections = new HouseholdSections(db, Household);
+        sections.Import($$"""{"rev":0,"items":[],"meals":{},"recipes":[],"people":{{people}},"events":[{{entry}}]}""");
+        var options = new DbContextOptionsBuilder<CalendarDatabase>().UseSqlite(db).Options;
+        using var calendar = new CalendarDatabase(options, new HostingProfile("Local", Household, db.ConnectionString));
+
+        // Act
+        void Convert() => LegacyCalendar.ConvertEvents(calendar, sections.Read("events")!.Payload);
+
+        // Assert
+        Assert.That(Convert, Throws.TypeOf<InvalidDataException>());
+    }
+
+    [Test]
+    public void MinimalAllDayEventDefaultsToFamily()
+    {
+        // Arrange
+        using var db = Open();
+        var options = new DbContextOptionsBuilder<CalendarDatabase>().UseSqlite(db).Options;
+        using var calendar = new CalendarDatabase(options, new HostingProfile("Local", Household, db.ConnectionString));
+
+        // Act
+        LegacyCalendar.ConvertEvents(calendar, """[{"name":"Trip","day":"2028-02-29","time":""}]""");
+
+        // Assert
+        var item = calendar.Snapshot().Single();
+        Assert.That(item.Person, Is.EqualTo("Family"));
+        Assert.That(item.Time, Is.Null);
     }
 }

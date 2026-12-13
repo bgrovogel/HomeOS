@@ -327,3 +327,26 @@ test("date input and navigation stay in sync within a single render", async ({
 	// Assert
 	await expect(selected).toHaveValue("2028-02-29", { timeout: 1500 });
 });
+
+test("local calendar uses staged household names in filters and editing", async ({
+	page,
+}) => {
+	// Arrange
+	await page.route("**/api/v1/capabilities", (route) =>
+		route.fulfill({
+			json: { profile: "Local", calendar: true, owners: ["Chris"] },
+		}),
+	);
+	// Act
+	await page.goto("/");
+	const calendar = page.getByRole("region", { name: "Family calendar" });
+	// Assert
+	await expect(calendar).toBeVisible({ timeout: 2000 });
+	await calendar.getByLabel("Profile").selectOption("Chris");
+	await calendar.getByRole("button", { name: "New event" }).click();
+	await expect(
+		page
+			.getByRole("dialog")
+			.getByRole("combobox", { name: "For", exact: true }),
+	).toHaveValue("Chris");
+});

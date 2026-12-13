@@ -62,8 +62,13 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
 
     public void Map(WebApplication app)
     {
-        app.MapGet("/api/v1/capabilities", () => new { profile = Name, calendar = Calendar });
-        if (!Calendar) return;
+        if (!Calendar)
+        {
+            app.MapGet("/api/v1/capabilities", () => new { profile = Name, calendar = false });
+            return;
+        }
+        app.MapGet("/api/v1/capabilities", (CalendarDatabase calendar) =>
+            new { profile = Name, calendar = true, owners = calendar.Owners() });
         if (Samples) app.Services.GetRequiredService<SqliteConnection>().Open();
         using var scope = app.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<CalendarDatabase>();

@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Data.Sqlite;
 using System.Security.Cryptography;
 using System.Text;
@@ -26,7 +27,11 @@ internal sealed class HouseholdSections(SqliteConnection db, Guid household)
         using var staging = new SqliteConnection("Data Source=:memory:");
         staging.Open();
         Schema.Upgrade(staging);
-        new HouseholdSections(staging, household).Import(File.ReadAllText(source));
+        var sections = new HouseholdSections(staging, household);
+        sections.Import(File.ReadAllText(source));
+        var options = new DbContextOptionsBuilder<CalendarDatabase>().UseSqlite(staging).Options;
+        using var db = new CalendarDatabase(options, new HostingProfile("Local", household, staging.ConnectionString));
+        LegacyCalendar.ConvertEvents(db, sections.Read("events")!.Payload);
         Schema.Copy(staging, target);
     }
 
