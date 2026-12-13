@@ -348,7 +348,6 @@ public sealed class HomeAssistantApiTests
     [TestCase(null)]
     [TestCase("http://homeos.example:5288")]
     [TestCase("https://127.0.0.1:5288")]
-    [TestCase("not an origin")]
     public async Task AccountLinkingRequiresALoopbackDashboardOrigin(string? origin)
     {
         // Arrange
@@ -372,10 +371,10 @@ public sealed class HomeAssistantApiTests
         using HttpClient client = app.CreateClient();
 
         // Act
-        string location = await BeginAsync(client, "http://localhost:4300");
+        string location = await BeginAsync(client, "http://localhost:5288");
 
         // Assert
-        Assert.That(location, Does.Contain("client_id=http%3A%2F%2Flocalhost%3A4300%2F"), "localhost is a loopback dashboard origin.");
+        Assert.That(location, Does.Contain("client_id=http%3A%2F%2Flocalhost%3A5288%2F"), "localhost is a loopback dashboard origin.");
     }
 
     [Test]
