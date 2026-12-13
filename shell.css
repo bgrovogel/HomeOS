@@ -77,3 +77,9 @@ dialog{width:min(96vw,1100px)}dialog::backdrop{background:#070b10e8}#big{width:1
 #palette button{height:44px;width:44px;padding:0;border-radius:50%;color:#112425;font-size:20px}
 #profileName{max-width:115px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:760px){#profileName{display:none}#switchProfile{padding:5px}.top nav{gap:6px}}
+#personEditor{width:min(96vw,460px)}
+#previewPerson{border-radius:50%;width:80px;height:80px;display:grid;place-items:center;color:#122132;font-size:27px}
+#previewPerson img,#avatar img,.person strong img{height:100%;width:100%;border-radius:50%;object-fit:cover}
+#profileFile{flex-basis:100%}#removePerson{color:#ffaea8;background:#412c36}
+.profileCard{display:flex;gap:4px;min-width:0}.profileCard .person{flex:1;min-width:0}.profileCard>button:last-child{font-size:13px;padding:8px}
+@media(max-width:540px){#profiles{grid-template-columns:1fr}}

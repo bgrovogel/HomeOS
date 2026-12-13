@@ -66,7 +66,17 @@
 <section data-view=cameras><header><p id=camNote></p><button id=reload>Refresh snapshots</button></header><div id=wall class=arrange></div></section>
 <dialog id=mealPlanner style="max-width:min(96vw,540px)"><header><h2 id=mealHeading></h2><button id=closeMeal>Close ×</button></header><form id=planForm><input name=dish list=dishes required aria-label="Dinner" placeholder="Recipe or dinner"><button class=primary>Save</button></form><button id=unplan>Remove dinner</button><p id=planStatus role=status></p></dialog>
 <dialog id=shoppingReview style="max-width:min(96vw,570px)"><header><h2>Shop for the week</h2><button id=closeReview>Close ×</button></header><p id=reviewNotes></p><div id=shoppingChecks></div><button id=acceptWeek class=primary>Add selected items</button><p id=reviewStatus role=status></p></dialog>
-<dialog id=renameItem style="max-width:min(96vw,470px)"><h2>Edit grocery</h2><form id=renameForm><input name=label required aria-label="Grocery name"><button class=primary>Save</button><button type=button id=cancelRename>Cancel</button></form><p id=editNote role=status></p></dialog><dialog id=profilePanel><header><h2>Who’s home?</h2><button id=closeProfile>Close ×</button></header>
+<dialog id=renameItem style="max-width:min(96vw,470px)"><h2>Edit grocery</h2><form id=renameForm><input name=label required aria-label="Grocery name"><button class=primary>Save</button><button type=button id=cancelRename>Cancel</button></form><p id=editNote role=status></p></dialog><dialog id=personEditor>
+<header><h2>Edit profile</h2><button id=cancelPerson>Close ×</button></header>
+<form id=personForm>
+<strong id=previewPerson></strong>
+<input id=editName required maxlength=35 aria-label="Display name">
+<input id=profileFile aria-label="Choose picture" type=file accept="image/png,image/webp,image/jpeg">
+<button type=button id=removePicture>Remove picture</button>
+<p>Photos are cropped to a square and saved locally. Everyone using this HomeOS can see them.</p>
+<button id=savePerson class=primary>Save profile</button><button id=removePerson type=button>Remove profile</button>
+</form><p id=personStatus role=status></p></dialog>
+<dialog id=profilePanel><header><h2>Who’s home?</h2><button id=closeProfile>Close ×</button></header>
 <p>Choose your view. These are shared household profiles, not private accounts.</p>
 <div id=profiles></div>
 <p>Accent for this profile</p><nav id=palette></nav>
@@ -135,7 +145,8 @@ function render(){
   if(opts.includes(value))$(id).value=value
  }
  profileUI()
- rows('members',db.people,n=>esc(n))
+ rows('members',db.people,(n,i)=>'<span>'+esc(n)+'</span><button type=button data-person-index='+i+'>Edit</button>')
+ $('members').onclick=e=>{const n=db.people[e.target.dataset.personIndex];if(n)editPerson(n)}
  $('week').innerHTML=Array.from({length:7},(_,i)=>'<button data-act="day" data-i="'+(i-1)+'" class="'+(i===1?'primary':'')+'">'+offset(i-1).toLocaleDateString('en-US',{weekday:'short'})+'<br>'+offset(i-1).getDate()+'</button>').join('')
  let events=[...db.events.map((e,i)=>({...e,i})),...info.external].filter(e=>e.day===day&&(['Everyone',e.person].includes($('filter').value)||e.person==='Family')).sort((a,b)=>a.time.localeCompare(b.time))
  rows('agenda',events,e=>'<b>'+esc(e.time||'ALL DAY')+'</b><span>'+esc(e.name)+'<br><small>'+esc(e.person)+'</small></span>'+(e.remote?'↻':button('Edit','editEvent',e.i)+button('×','event',e.i)))
@@ -299,7 +310,7 @@ function form(id,fn){$(id).onsubmit=async e=>{
 }}
 form('add',v=>change(d=>add(d,v.name)))
 form('event',v=>change(d=>d.events.push({...v,person:$('who').value,day})))
-form('family',v=>change(d=>{if(!['Family','Everyone',...d.people].includes(v.name))d.people.push(v.name)}))
+form('family',v=>change(d=>addPerson(d,v.name)))
 form('meal',v=>change(d=>{d.meals[day]=v.name}))
 form('recipe',v=>change(d=>{
  if(d.recipes.some((x,i)=>i!==editing&&x.name===v.name)){alert('Choose a different recipe name.');return false}
