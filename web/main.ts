@@ -77,12 +77,12 @@ const panelRoutes: Record<Panel, string> = {
  </main>`,
 })
 class CalendarPreview {
-	readonly host = inject(hosting);
-	readonly panelRoutes = panelRoutes;
-	readonly navigation = routes.filter(
+	protected readonly host = inject(hosting);
+	protected readonly panelRoutes = panelRoutes;
+	protected readonly navigation = routes.filter(
 		(item) => item.id !== "calendar" || this.host?.calendar,
 	);
-	readonly route = signal(this.currentRoute());
+	protected readonly route = signal(this.currentRoute());
 
 	private currentRoute() {
 		return (
@@ -91,16 +91,16 @@ class CalendarPreview {
 		);
 	}
 
-	updateRoute() {
+	protected updateRoute() {
 		this.route.set(this.currentRoute());
 	}
-	readonly choices = ["Import preview", "Calendar"] as const;
-	readonly temporary = signal(false);
-	readonly panels = signal(this.initialOrder());
-	readonly theme = signal(
+	protected readonly choices = ["Import preview", "Calendar"] as const;
+	protected readonly temporary = signal(false);
+	protected readonly panels = signal(this.initialOrder());
+	protected readonly theme = signal(
 		this.readSetting("theme") === "light" ? "light" : "dark",
 	);
-	readonly widths = signal<Record<Panel, PanelWidth>>({
+	protected readonly widths = signal<Record<Panel, PanelWidth>>({
 		"Import preview": this.readWidth("Import preview"),
 		Calendar: this.readWidth("Calendar"),
 	});
@@ -128,13 +128,13 @@ class CalendarPreview {
 			: "full";
 	}
 
-	setWidth(panel: Panel, value: string) {
+	protected setWidth(panel: Panel, value: string) {
 		if (value !== "compact" && value !== "full") return;
 		this.widths.update((widths) => ({ ...widths, [panel]: value }));
 		this.saveSetting(`width.${panel}`, value);
 	}
 
-	setTheme(value: string) {
+	protected setTheme(value: string) {
 		if (value !== "dark" && value !== "light") return;
 		this.theme.set(value);
 		this.saveSetting("theme", value);
@@ -147,14 +147,14 @@ class CalendarPreview {
 			: [...this.choices];
 	}
 
-	placeFirst(name: Panel) {
+	protected placeFirst(name: Panel) {
 		if (this.panels()[0] === name) return;
 		this.panels.update((order) => [...order].reverse());
 		this.saveSetting("firstPanel", name);
 	}
-	readonly message = signal("Choose a date to see the import range.");
-	readonly busy = signal(false);
-	async preview(day: string) {
+	protected readonly message = signal("Choose a date to see the import range.");
+	protected readonly busy = signal(false);
+	protected async preview(day: string) {
 		if (this.busy() || !day) return;
 		this.busy.set(true);
 		this.message.set("Checking dates…");
