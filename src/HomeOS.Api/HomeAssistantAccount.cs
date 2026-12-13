@@ -10,6 +10,7 @@ internal sealed class HomeAssistantAccount : IDisposable
     internal const string CallbackPath = "api/v1/devices/account/callback";
     private static readonly TimeSpan PendingLifetime = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan RefreshMargin = TimeSpan.FromSeconds(60);
+    private const double MaximumLifetimeSeconds = 86_400;
     private readonly Dictionary<string, PendingSignIn> pending = new(StringComparer.Ordinal);
     private readonly Lock sync = new();
     private readonly HttpClient client;
@@ -120,6 +121,8 @@ internal sealed class HomeAssistantAccount : IDisposable
         if (!response.IsSuccessStatusCode) throw new HttpRequestException("Home Assistant refused the token request.", null, response.StatusCode);
         TokenGrant? grant = await response.Content.ReadFromJsonAsync<TokenGrant>(token);
         if (string.IsNullOrEmpty(grant?.AccessToken)) throw new InvalidDataException("Home Assistant returned no access token.");
+        if (grant.ExpiresIn is not (>= 0 and <= MaximumLifetimeSeconds))
+            throw new InvalidDataException("Home Assistant returned an access token lifetime outside 0 to 24 hours.");
         return grant;
     }
 }

@@ -15,6 +15,7 @@ internal sealed class FakeHomeAssistant : HttpMessageHandler
     public bool RejectCodes { get; set; }
     public bool OmitRefreshToken { get; set; }
     public int ExpiresIn { get; set; } = 1800;
+    public string? RawExpiresIn { get; set; }
     public ConcurrentQueue<string> Requests { get; } = new();
     public ConcurrentQueue<string> TokenForms { get; } = new();
 
@@ -46,7 +47,7 @@ internal sealed class FakeHomeAssistant : HttpMessageHandler
         if (!code && !refresh) return new HttpResponseMessage(HttpStatusCode.BadRequest);
         string access = refresh && Interlocked.Increment(ref refreshes) > 0 ? HomeAssistantFixtures.SecondAccessToken : HomeAssistantFixtures.FirstAccessToken;
         string refreshField = code && !OmitRefreshToken ? $",\"refresh_token\":\"{HomeAssistantFixtures.RefreshToken}\"" : "";
-        string body = $"{{\"access_token\":\"{access}\",\"token_type\":\"Bearer\",\"expires_in\":{ExpiresIn}{refreshField}}}";
+        string body = $"{{\"access_token\":\"{access}\",\"token_type\":\"Bearer\",\"expires_in\":{RawExpiresIn ?? ExpiresIn.ToString(System.Globalization.CultureInfo.InvariantCulture)}{refreshField}}}";
         return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
     }
 }
