@@ -4,8 +4,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HomeOS.Api;
 
-internal sealed class Subscriptions(HostingProfile profile, TimeProvider clock, IFeedReader reader,
-    IDataProtectionProvider protection, IServiceScopeFactory scopes) : BackgroundService
+internal sealed partial class Subscriptions(HostingProfile profile, TimeProvider clock, IFeedReader reader,
+    IDataProtectionProvider protection, IServiceScopeFactory scopes, ILogger<Subscriptions> logger) : BackgroundService
 {
     private readonly IDataProtector protector = protection.CreateProtector("HomeOS.ICS.v1", profile.Household.ToString("N"));
     private readonly SemaphoreSlim changes = new(1, 1);
@@ -41,7 +41,8 @@ internal sealed class Subscriptions(HostingProfile profile, TimeProvider clock, 
     {
         try
         {
-            Uri? uri = new LinkRequest(link.Provider, link.Owner, protector.Unprotect(link.ProtectedUrl)).Address();
+            string? url = Reveal(link);
+            Uri? uri = url is null ? null : new LinkRequest(link.Provider, link.Owner, url).Address();
             if (uri is null) { link.Cache.MarkStale(); return; }
             string content = await reader.ReadAsync(uri, token);
             DateOnly today = profile.Samples ? new DateOnly(2028, 2, 29) : DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
@@ -53,6 +54,21 @@ internal sealed class Subscriptions(HostingProfile profile, TimeProvider clock, 
             link.Cache.MarkStale();
         }
     }
+
+    private string? Reveal(SubscriptionLink link)
+    {
+        try { return protector.Unprotect(link.ProtectedUrl); }
+        catch (System.Security.Cryptography.CryptographicException)
+        {
+            // The keys that sealed this link are gone; report only that, never the URL, payload or exception text.
+            LogUndecryptable(logger, "refresh", profile.Household);
+            return null;
+        }
+    }
+
+    [LoggerMessage(EventId = 2001, Level = LogLevel.Warning,
+        Message = "A saved calendar link could not be decrypted during {Operation} for household {HouseholdId}; remove it and link the calendar again.")]
+    private static partial void LogUndecryptable(ILogger logger, string operation, Guid householdId);
 
     private bool Matches(SubscriptionLink link, Uri address)
     {
