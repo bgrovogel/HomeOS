@@ -19,7 +19,7 @@ public sealed class SchemaTests
 
     private static object? Sql(SqliteConnection db, string sql)
     {
-        using var command = db.CreateCommand();
+        using SqliteCommand command = db.CreateCommand();
         command.CommandText = sql;
         return command.ExecuteScalar();
     }
@@ -35,12 +35,12 @@ public sealed class SchemaTests
              Tag TEXT NOT NULL, PRIMARY KEY(Household,Id));
             INSERT INTO Rows VALUES ('sample','one','original','version');
             """);
-        var recovered = Path.Combine(root.FullName, "recovered.db");
+        string recovered = Path.Combine(root.FullName, "recovered.db");
 
         // Act
-        var backup = Schema.Upgrade(db);
-        var repeated = Schema.Upgrade(db);
-        var original = Sql(db, "SELECT Payload FROM Rows");
+        string? backup = Schema.Upgrade(db);
+        string? repeated = Schema.Upgrade(db);
+        object? original = Sql(db, "SELECT Payload FROM Rows");
         Sql(db, "UPDATE Rows SET Payload='updated'");
         Schema.RestoreCopy(backup!, recovered);
 
@@ -66,7 +66,7 @@ public sealed class SchemaTests
         using var db = new SqliteConnection(Connection);
         db.Open();
         Sql(db, setup);
-        var before = Sql(db, "PRAGMA schema_version");
+        object? before = Sql(db, "PRAGMA schema_version");
 
         // Act
         void Upgrade() => Schema.Upgrade(db);
@@ -81,14 +81,14 @@ public sealed class SchemaTests
     public void AdoptsTheOriginalEntityFrameworkSchema()
     {
         // Arrange
-        var options = new DbContextOptionsBuilder<CalendarDatabase>().UseSqlite(Connection).Options;
+        DbContextOptions<CalendarDatabase> options = new DbContextOptionsBuilder<CalendarDatabase>().UseSqlite(Connection).Options;
         using var store = new CalendarDatabase(options, new HostingProfile("Local", Guid.NewGuid(), Connection));
         store.Database.EnsureCreated();
         using var db = new SqliteConnection(Connection);
         db.Open();
 
         // Act
-        var backup = Schema.Upgrade(db);
+        string? backup = Schema.Upgrade(db);
 
         // Assert
         Assert.That(File.Exists(backup), Is.True);

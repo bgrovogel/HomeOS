@@ -1,4 +1,5 @@
 using HomeOS.Api;
+using HomeOS.Core;
 using Microsoft.Extensions.Time.Testing;
 
 namespace HomeOS.Tests;
@@ -19,11 +20,11 @@ public sealed class FeedRefreshTests
     {
         // Arrange
         var clock = new FakeTimeProvider(new DateTimeOffset(2028, 2, 29, 12, 0, 0, TimeSpan.Zero));
-        var root = Directory.CreateTempSubdirectory("homeos-calendar-");
+        DirectoryInfo root = Directory.CreateTempSubdirectory("homeos-calendar-");
         var id = Guid.NewGuid();
-        var database = Path.Combine(root.FullName, "pilot.db");
-        var folder = Directory.CreateDirectory(Path.Combine(database + ".feeds", id.ToString("N")));
-        var source = Path.Combine(folder.FullName, "Family.ics");
+        string database = Path.Combine(root.FullName, "pilot.db");
+        DirectoryInfo folder = Directory.CreateDirectory(Path.Combine(database + ".feeds", id.ToString("N")));
+        string source = Path.Combine(folder.FullName, "Family.ics");
         var profile = new HostingProfile("Local", id, new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = database }.ToString());
         using var feed = new CalendarFeed(profile, clock);
         const string content = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:a\r\nDTSTART;VALUE=DATE:20280229\r\nSUMMARY:Trip\r\nEND:VEVENT\r\nEND:VCALENDAR";
@@ -35,10 +36,10 @@ public sealed class FeedRefreshTests
 
             // Act
             clock.Advance(TimeSpan.FromMinutes(9));
-            var early = feed.Status.Single();
+            FeedHealth early = feed.Status.Single();
             clock.Advance(TimeSpan.FromMinutes(1));
             await AwaitStatusAsync(feed, true);
-            var retained = feed.Events.Single();
+            ImportedEvent retained = feed.Events.Single();
             await File.WriteAllTextAsync(source, content.Replace("Trip", "Picnic", StringComparison.Ordinal));
             clock.Advance(TimeSpan.FromMinutes(10));
 

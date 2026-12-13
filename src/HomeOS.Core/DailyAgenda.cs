@@ -33,10 +33,10 @@ public static class DailyAgenda
         // Input must already be authorized. This is the legacy display filter only.
         bool Visible(string person) => owner == "Everyone" || person == "Family" || person == owner;
 
-        var local = appointments
+        IEnumerable<AgendaItem> local = appointments
             .Where(item => Visible(item.Person) && item.Schedule.OccursOn(day))
             .Select(item => new AgendaItem(item.Id, item.Name, item.Person, item.Time, day, false));
-        var external = imports
+        IEnumerable<AgendaItem> external = imports
             .Where(item => item.Day == day && Visible(item.Person))
             .Select(item => new AgendaItem(item.Id, item.Name, item.Person, item.Time, day, true));
 

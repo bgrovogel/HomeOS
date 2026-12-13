@@ -32,9 +32,9 @@ public sealed class ProviderTests
     public async Task LocalSubscriptionsAreProtectedReloadedAndHouseholdScoped()
     {
         // Arrange
-        var root = Directory.CreateTempSubdirectory("homeos-feed-");
-        var database = Path.Combine(root.FullName, "calendar.db");
-        var household = Guid.NewGuid().ToString();
+        DirectoryInfo root = Directory.CreateTempSubdirectory("homeos-feed-");
+        string database = Path.Combine(root.FullName, "calendar.db");
+        string household = Guid.NewGuid().ToString();
         using var first = new FakeTransport();
         using var second = new FakeTransport();
         var keys = new EphemeralDataProtectionProvider();
@@ -42,20 +42,20 @@ public sealed class ProviderTests
         {
             await using (var app = new IsolatedHost("Local", database, household, first, keys))
             {
-                using var client = app.CreateClient();
-                using var response = await client.PostAsJsonAsync(Route, Request);
+                using HttpClient client = app.CreateClient();
+                using HttpResponseMessage response = await client.PostAsJsonAsync(Route, Request);
                 Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created));
             }
 
             // Act
-            var bytes = await File.ReadAllBytesAsync(database);
+            byte[] bytes = await File.ReadAllBytesAsync(database);
             await using var reopened = new IsolatedHost("Local", database, household, second, keys);
-            using var reader = reopened.CreateClient();
-            var address = await second.Contacted.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            var listing = await reader.GetStringAsync(Route);
+            using HttpClient reader = reopened.CreateClient();
+            Uri address = await second.Contacted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            string listing = await reader.GetStringAsync(Route);
             await using var other = new IsolatedHost("Local", database, Guid.NewGuid().ToString(), second, keys);
-            using var outsider = other.CreateClient();
-            var hidden = await outsider.GetStringAsync(Route);
+            using HttpClient outsider = other.CreateClient();
+            string hidden = await outsider.GetStringAsync(Route);
 
             // Assert
             Assert.That(Encoding.UTF8.GetString(bytes), Does.Not.Contain(Secret));
@@ -70,17 +70,17 @@ public sealed class ProviderTests
     public async Task FailedFirstDownloadDoesNotRegisterOrEchoLink()
     {
         // Arrange
-        var root = Directory.CreateTempSubdirectory("homeos-failed-feed-");
+        DirectoryInfo root = Directory.CreateTempSubdirectory("homeos-failed-feed-");
         using var handler = new FakeTransport { Status = HttpStatusCode.ServiceUnavailable };
         try
         {
             await using var app = new IsolatedHost("Hybrid", Path.Combine(root.FullName, "test.db"), Guid.NewGuid().ToString(), handler);
-            using var client = app.CreateClient();
+            using HttpClient client = app.CreateClient();
 
             // Act
-            using var response = await client.PostAsJsonAsync(Route, Request);
-            var body = await response.Content.ReadAsStringAsync();
-            var listing = await client.GetStringAsync(Route);
+            using HttpResponseMessage response = await client.PostAsJsonAsync(Route, Request);
+            string body = await response.Content.ReadAsStringAsync();
+            string listing = await client.GetStringAsync(Route);
 
             // Assert
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadGateway));

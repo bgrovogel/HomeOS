@@ -15,7 +15,7 @@ internal sealed class HouseholdSections(SqliteConnection db, Guid household)
 
     private static bool Valid(string name, JsonElement value) => name switch
     {
-        "rev" => value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var rev) && rev >= 0,
+        "rev" => value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out long rev) && rev >= 0,
         "meals" or "portions" or "profileColors" or "feedOwners" => value.ValueKind == JsonValueKind.Object,
         "items" or "recipes" or "events" or "people" or "profiles" or "chores" or "ledger" or "rewards"
             => value.ValueKind == JsonValueKind.Array,
@@ -29,7 +29,7 @@ internal sealed class HouseholdSections(SqliteConnection db, Guid household)
         Schema.Upgrade(staging);
         var sections = new HouseholdSections(staging, household);
         sections.Import(File.ReadAllText(source));
-        var options = new DbContextOptionsBuilder<CalendarDatabase>().UseSqlite(staging).Options;
+        DbContextOptions<CalendarDatabase> options = new DbContextOptionsBuilder<CalendarDatabase>().UseSqlite(staging).Options;
         using var db = new CalendarDatabase(options, new HostingProfile("Local", household, staging.ConnectionString));
         LegacyCalendar.ConvertEvents(db, sections.Read("events")!.Payload);
         Schema.Copy(staging, target);
@@ -39,10 +39,10 @@ internal sealed class HouseholdSections(SqliteConnection db, Guid household)
     {
         if (household == Guid.Empty) throw new InvalidDataException("Household ID is required.");
         using var document = JsonDocument.Parse(text);
-        var root = document.RootElement;
+        JsonElement root = document.RootElement;
         if (root.ValueKind != JsonValueKind.Object) throw new InvalidDataException("Expected a household document.");
         var fields = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var entry in root.EnumerateObject())
+        foreach (JsonProperty entry in root.EnumerateObject())
         {
             if (!Valid(entry.Name, entry.Value) || !fields.TryAdd(entry.Name, entry.Value.GetRawText()))
                 throw new InvalidDataException("Unsupported, duplicate or malformed household section.");
@@ -51,9 +51,9 @@ internal sealed class HouseholdSections(SqliteConnection db, Guid household)
             || !fields.ContainsKey("meals") || !fields.ContainsKey("events"))
             throw new InvalidDataException("Missing required household section.");
 
-        var digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
-        using var transaction = db.BeginTransaction();
-        var existing = Read(Fingerprint, transaction);
+        string digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
+        using SqliteTransaction transaction = db.BeginTransaction();
+        Section? existing = Read(Fingerprint, transaction);
         if (existing is not null)
         {
             if (existing.Payload != digest)
@@ -62,9 +62,9 @@ internal sealed class HouseholdSections(SqliteConnection db, Guid household)
         }
 
         fields.Add(Fingerprint, digest);
-        foreach (var (name, payload) in fields)
+        foreach ((string? name, string? payload) in fields)
         {
-            using var command = Statement(name, transaction);
+            using SqliteCommand command = Statement(name, transaction);
             command.CommandText = """
                 INSERT INTO Sections (Household, Name, Payload, Revision, Contract)
                 VALUES ($household, $name, $payload, 1, 1)
@@ -77,9 +77,9 @@ internal sealed class HouseholdSections(SqliteConnection db, Guid household)
 
     public Section? Read(string name, SqliteTransaction? transaction = null)
     {
-        using var command = Statement(name, transaction);
+        using SqliteCommand command = Statement(name, transaction);
         command.CommandText = "SELECT Payload, Revision FROM Sections WHERE Household=$household AND Name=$name AND Contract=1";
-        using var result = command.ExecuteReader();
+        using SqliteDataReader result = command.ExecuteReader();
         return result.Read() ? new Section(result.GetString(0), result.GetInt64(1)) : null;
     }
 
@@ -87,7 +87,7 @@ internal sealed class HouseholdSections(SqliteConnection db, Guid household)
     {
         using var document = JsonDocument.Parse(payload);
         if (!Valid(name, document.RootElement)) throw new InvalidDataException("Invalid household data.");
-        using var command = Statement(name);
+        using SqliteCommand command = Statement(name);
         command.CommandText = """
             UPDATE Sections SET Payload=$payload, Revision=Revision+1
             WHERE Household=$household AND Name=$name AND Revision=$revision AND Contract=1
@@ -99,7 +99,7 @@ internal sealed class HouseholdSections(SqliteConnection db, Guid household)
 
     private SqliteCommand Statement(string name, SqliteTransaction? transaction = null)
     {
-        var command = db.CreateCommand();
+        SqliteCommand command = db.CreateCommand();
         command.Transaction = transaction;
         command.Parameters.AddWithValue("$household", household);
         command.Parameters.AddWithValue("$name", name);

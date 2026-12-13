@@ -10,13 +10,13 @@ internal sealed record LinkRequest(string Provider, string Owner, string Url)
     {
         if (string.IsNullOrWhiteSpace(Url) || Url.Length > 4096 || string.IsNullOrWhiteSpace(Owner)
             || Owner.Length > 80 || Owner.Trim() != Owner || Owner == "Everyone" || Owner.Any(char.IsControl)) return null;
-        var value = Url.Trim();
+        string value = Url.Trim();
         if (Provider == "Apple" && value.StartsWith("webcal://", StringComparison.OrdinalIgnoreCase))
             value = "https://" + value[9..];
-        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme != "https"
+        if (!Uri.TryCreate(value, UriKind.Absolute, out Uri? uri) || uri.Scheme != "https"
             || !uri.IsDefaultPort || uri.UserInfo.Length != 0 || uri.Fragment.Length != 0 || uri.AbsolutePath == "/") return null;
-        var host = uri.IdnHost;
-        var allowed = Provider switch
+        string host = uri.IdnHost;
+        bool allowed = Provider switch
         {
             "Google" => host == "calendar.google.com" && uri.AbsolutePath.StartsWith("/calendar/ical/", StringComparison.Ordinal),
             "Apple" => host == "icloud.com" || host.EndsWith(".icloud.com", StringComparison.Ordinal),
@@ -44,7 +44,7 @@ internal sealed class ProviderReader(HttpMessageHandler handler) : IFeedReader, 
 
     public async Task<string> ReadAsync(Uri address, CancellationToken token)
     {
-        using var result = await client.GetAsync(address, token);
+        using HttpResponseMessage result = await client.GetAsync(address, token);
         result.EnsureSuccessStatusCode();
         return await result.Content.ReadAsStringAsync(token);
     }
@@ -72,9 +72,9 @@ internal sealed class Subscriptions(HostingProfile profile, TimeProvider clock, 
 
     public override async Task StartAsync(CancellationToken cancellationToken)
     {
-        using var scope = scopes.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<CalendarDatabase>();
-        var rows = await db.FeedLinks.AsNoTracking().ToListAsync(cancellationToken);
+        using IServiceScope scope = scopes.CreateScope();
+        CalendarDatabase db = scope.ServiceProvider.GetRequiredService<CalendarDatabase>();
+        List<FeedLink> rows = await db.FeedLinks.AsNoTracking().ToListAsync(cancellationToken);
         links = rows.Select(r => new Link(r.Id, r.Provider, r.Owner, r.ProtectedUrl, new FeedCache())).ToArray();
         await base.StartAsync(cancellationToken);
     }
@@ -84,7 +84,7 @@ internal sealed class Subscriptions(HostingProfile profile, TimeProvider clock, 
         using var timer = new PeriodicTimer(TimeSpan.FromMinutes(10), clock);
         do
         {
-            foreach (var link in links) await RefreshAsync(link, stoppingToken);
+            foreach (Link link in links) await RefreshAsync(link, stoppingToken);
         } while (await timer.WaitForNextTickAsync(stoppingToken));
     }
 
@@ -92,10 +92,10 @@ internal sealed class Subscriptions(HostingProfile profile, TimeProvider clock, 
     {
         try
         {
-            var uri = new LinkRequest(link.Provider, link.Owner, protector.Unprotect(link.ProtectedUrl)).Address();
+            Uri? uri = new LinkRequest(link.Provider, link.Owner, protector.Unprotect(link.ProtectedUrl)).Address();
             if (uri is null) { link.Cache.MarkStale(); return; }
-            var content = await reader.ReadAsync(uri, token);
-            var today = profile.Samples ? new DateOnly(2028, 2, 29) : DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
+            string content = await reader.ReadAsync(uri, token);
+            DateOnly today = profile.Samples ? new DateOnly(2028, 2, 29) : DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
             link.Cache.Refresh(content, link.Owner, today, clock.LocalTimeZone);
         }
         catch (Exception error) when (!token.IsCancellationRequested && error is HttpRequestException
@@ -113,7 +113,7 @@ internal sealed class Subscriptions(HostingProfile profile, TimeProvider clock, 
 
     public async Task<IResult> AddAsync(LinkRequest body, CalendarDatabase db, CancellationToken token)
     {
-        var address = body.Address();
+        Uri? address = body.Address();
         if (address is null) return Results.BadRequest();
         await changes.WaitAsync(token);
         try
@@ -135,7 +135,7 @@ internal sealed class Subscriptions(HostingProfile profile, TimeProvider clock, 
         await changes.WaitAsync(token);
         try
         {
-            var removed = await db.FeedLinks.Where(link => link.Id == id).ExecuteDeleteAsync(token);
+            int removed = await db.FeedLinks.Where(link => link.Id == id).ExecuteDeleteAsync(token);
             links = links.Where(link => link.Id != id).ToArray();
             return removed == 0 ? Results.NotFound() : Results.NoContent();
         }

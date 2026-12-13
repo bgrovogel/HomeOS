@@ -25,10 +25,10 @@ public sealed class RecurrenceTests
         // Arrange
         var start = new DateOnly(2025, 1, 31);
         var schedule = new Recurrence(start, pattern);
-        var day = start.AddDays(offset);
+        DateOnly day = start.AddDays(offset);
 
         // Act
-        var actual = schedule.OccursOn(day);
+        bool actual = schedule.OccursOn(day);
 
         // Assert
         Assert.That(actual, Is.EqualTo(expected));
@@ -44,10 +44,10 @@ public sealed class RecurrenceTests
         var start = new DateOnly(2027, 3, 13);
         var schedule = new Recurrence(start, RepeatPattern.Daily, start.AddDays(2),
             new HashSet<DateOnly> { start.AddDays(1) });
-        var day = start.AddDays(offset);
+        DateOnly day = start.AddDays(offset);
 
         // Act
-        var actual = schedule.OccursOn(day);
+        bool actual = schedule.OccursOn(day);
 
         // Assert
         Assert.That(actual, Is.EqualTo(expected));

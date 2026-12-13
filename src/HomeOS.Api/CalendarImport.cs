@@ -14,26 +14,26 @@ internal static class CalendarImport
             || !text.Trim().EndsWith("END:VCALENDAR", StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Expected one complete calendar.");
 
-        var window = CalendarWindow.Around(today) ?? throw new ArgumentOutOfRangeException(nameof(today));
-        var calendar = Ical.Net.Calendar.Load(text) ?? throw new InvalidDataException("Missing calendar.");
+        CalendarWindow window = CalendarWindow.Around(today) ?? throw new ArgumentOutOfRangeException(nameof(today));
+        Ical.Net.Calendar calendar = Ical.Net.Calendar.Load(text) ?? throw new InvalidDataException("Missing calendar.");
         var first = new CalDateTime(window.Start.AddDays(-1).ToDateTime(TimeOnly.MinValue));
         var options = new EvaluationOptions { MaxUnmatchedIncrementsLimit = 50000 };
         var events = new List<ImportedEvent>();
-        var remaining = 50000;
-        foreach (var occurrence in calendar.GetOccurrences<CalendarEvent>(first, options))
+        int remaining = 50000;
+        foreach (Occurrence occurrence in calendar.GetOccurrences<CalendarEvent>(first, options))
         {
             if (--remaining < 0) throw new InvalidDataException("Calendar expansion exceeded its limit.");
-            var start = occurrence.Period.StartTime;
-            var local = start.IsFloating || !start.HasTime ? start.Value :
+            CalDateTime start = occurrence.Period.StartTime;
+            DateTime local = start.IsFloating || !start.HasTime ? start.Value :
                 TimeZoneInfo.ConvertTimeFromUtc(start.AsUtc, zone);
             var day = DateOnly.FromDateTime(local);
             if (day.DayNumber > window.End.DayNumber + 2) break;
             if (day < window.Start || day > window.End || occurrence.Source is not CalendarEvent item
                 || string.Equals(item.Status, "CANCELLED", StringComparison.OrdinalIgnoreCase)) continue;
             if (string.IsNullOrWhiteSpace(item.Uid)) throw new InvalidDataException("Calendar entry lacks UID.");
-            var stamp = start.Value.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture);
-            var id = item.RecurrenceRule is null && item.RecurrenceIdentifier is null && !item.Properties.ContainsKey("RDATE") ? item.Uid : $"{item.Uid}-{stamp}";
-            var title = string.IsNullOrWhiteSpace(item.Summary) ? "Busy" : item.Summary;
+            string stamp = start.Value.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture);
+            string id = item.RecurrenceRule is null && item.RecurrenceIdentifier is null && !item.Properties.ContainsKey("RDATE") ? item.Uid : $"{item.Uid}-{stamp}";
+            string title = string.IsNullOrWhiteSpace(item.Summary) ? "Busy" : item.Summary;
             events.Add(new ImportedEvent(id, title, owner, start.HasTime ? new TimeOnly(local.Hour, local.Minute) : null, day));
         }
         return events;

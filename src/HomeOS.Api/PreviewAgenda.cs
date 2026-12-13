@@ -18,16 +18,16 @@ internal static class PreviewAgenda
     public static IResult Get(CalendarDatabase store, CalendarFeed feed, Subscriptions subscriptions, string? day, string? days, string? owner)
     {
         owner ??= "Everyone";
-        if (!DateOnly.TryParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var first)
-            || !int.TryParse(days ?? "1", NumberStyles.None, CultureInfo.InvariantCulture, out var count)
+        if (!DateOnly.TryParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly first)
+            || !int.TryParse(days ?? "1", NumberStyles.None, CultureInfo.InvariantCulture, out int count)
             || count is < 1 or > 42 || first.DayNumber > DateOnly.MaxValue.DayNumber - (count - 1)
             || string.IsNullOrWhiteSpace(owner) || owner.Length > 100)
         {
             return Results.Problem(statusCode: 400, title: "Choose a valid start date, 1 to 42 days and a profile name of up to 100 characters.");
         }
 
-        var local = store.Snapshot();
-        var external = feed.Events.Concat(subscriptions.Events).ToArray();
+        Appointment[] local = store.Snapshot();
+        ImportedEvent[] external = feed.Events.Concat(subscriptions.Events).ToArray();
         return Results.Ok(Enumerable.Range(0, count)
             .SelectMany(offset => DailyAgenda.ForDay(first.AddDays(offset), owner, local, external)));
     }

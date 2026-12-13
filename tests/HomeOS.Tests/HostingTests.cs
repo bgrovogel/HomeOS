@@ -19,11 +19,11 @@ public sealed class HostingTests
     {
         // Arrange
         await using var app = new IsolatedHost(profile);
-        using var client = app.CreateClient();
+        using HttpClient client = app.CreateClient();
 
         // Act
-        using var response = await client.GetAsync(Agenda);
-        using var metadata = await client.GetFromJsonAsync<JsonDocument>(Capabilities);
+        using HttpResponseMessage response = await client.GetAsync(Agenda);
+        using JsonDocument? metadata = await client.GetFromJsonAsync<JsonDocument>(Capabilities);
 
         // Assert
         Assert.That(response.StatusCode, Is.EqualTo(available ? HttpStatusCode.OK : HttpStatusCode.NotFound));
@@ -36,17 +36,17 @@ public sealed class HostingTests
     public async Task DurableCalendarSurvivesRestartsAndIsolatesHouseholds(string profile)
     {
         // Arrange
-        var directory = Directory.CreateTempSubdirectory("homeos-db-");
-        var path = Path.Combine(directory.FullName, "test.db");
-        var household = Guid.NewGuid().ToString();
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("homeos-db-");
+        string path = Path.Combine(directory.FullName, "test.db");
+        string household = Guid.NewGuid().ToString();
         try
         {
             Uri location;
             string tag;
             await using (var first = new IsolatedHost(profile, path, household))
             {
-                using var client = first.CreateClient();
-                using var created = await client.PostAsJsonAsync(Events, new { name = "Breakfast", person = "Family", day = "2028-02-29", repeat = "Daily" });
+                using HttpClient client = first.CreateClient();
+                using HttpResponseMessage created = await client.PostAsJsonAsync(Events, new { name = "Breakfast", person = "Family", day = "2028-02-29", repeat = "Daily" });
                 Assert.That(created.StatusCode, Is.EqualTo(HttpStatusCode.Created));
                 location = created.Headers.Location!;
                 tag = created.Headers.ETag!.Tag;
@@ -55,12 +55,12 @@ public sealed class HostingTests
             // Act
             await using var reopened = new IsolatedHost(profile, path, household);
             await using var other = new IsolatedHost(profile, path, Guid.NewGuid().ToString());
-            using var reader = reopened.CreateClient();
-            using var outsider = other.CreateClient();
-            using var saved = await reader.GetAsync(location);
-            using var inaccessible = await outsider.GetAsync(location);
-            using var list = await reader.GetFromJsonAsync<JsonDocument>(Agenda);
-            using var empty = await outsider.GetFromJsonAsync<JsonDocument>(Agenda);
+            using HttpClient reader = reopened.CreateClient();
+            using HttpClient outsider = other.CreateClient();
+            using HttpResponseMessage saved = await reader.GetAsync(location);
+            using HttpResponseMessage inaccessible = await outsider.GetAsync(location);
+            using JsonDocument? list = await reader.GetFromJsonAsync<JsonDocument>(Agenda);
+            using JsonDocument? empty = await outsider.GetFromJsonAsync<JsonDocument>(Agenda);
 
             // Assert
             Assert.That(saved.StatusCode, Is.EqualTo(HttpStatusCode.OK));

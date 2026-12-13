@@ -28,7 +28,7 @@ public sealed class DailyAgendaTests
         ];
 
         // Act
-        var items = DailyAgenda.ForDay(Day, owner, local, imports);
+        IReadOnlyList<AgendaItem> items = DailyAgenda.ForDay(Day, owner, local, imports);
 
         // Assert
         Assert.That(items.Select(item => item.Name), Is.EqualTo(expected.Split(',')));
@@ -51,7 +51,7 @@ public sealed class DailyAgendaTests
         ];
 
         // Act
-        var items = DailyAgenda.ForDay(Day, "Alex", local, imports);
+        IReadOnlyList<AgendaItem> items = DailyAgenda.ForDay(Day, "Alex", local, imports);
 
         // Assert
         AgendaItem[] expected = [

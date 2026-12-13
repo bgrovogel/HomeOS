@@ -13,7 +13,7 @@ if (args is ["restore-copy", var source, var destination])
     return;
 }
 
-var builder = WebApplication.CreateBuilder(args);
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(server => server.AddServerHeader = false);
 var profile = HomeOS.Api.HostingProfile.Load(builder.Configuration);
 profile.Configure(builder.Services);
@@ -23,7 +23,7 @@ if (documentPreview)
     builder.Services.AddOpenApi();
 }
 
-var app = builder.Build();
+WebApplication app = builder.Build();
 if (documentPreview)
 {
     app.MapOpenApi();
@@ -34,7 +34,7 @@ profile.Map(app);
 app.MapGet("/api/v1/calendar/window", (string? day) =>
 {
     if (!DateOnly.TryParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture,
-            DateTimeStyles.None, out var date) || CalendarWindow.Around(date) is not { } window)
+            DateTimeStyles.None, out DateOnly date) || CalendarWindow.Around(date) is not { } window)
     {
         return Results.Problem(statusCode: 400, title: "Choose a valid calendar date within the supported range.");
     }

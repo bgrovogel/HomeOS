@@ -1,4 +1,5 @@
 using HomeOS.Api;
+using HomeOS.Core;
 using System.Net.Http.Json;
 using System.Text.Json;
 
@@ -19,11 +20,11 @@ public sealed class FeedTests
     public void ImportConvertsUtcAcrossDstAndPreservesFloatingDates()
     {
         // Arrange
-        var input = Calendar("UID:a\nDTSTART:20270313T140000Z\nRRULE:FREQ=DAILY;COUNT=2\nSUMMARY:Meeting",
+        string input = Calendar("UID:a\nDTSTART:20270313T140000Z\nRRULE:FREQ=DAILY;COUNT=2\nSUMMARY:Meeting",
             "UID:b\nDTSTART;VALUE=DATE:20270315", "UID:c\nDTSTART:20270316T080000\nSUMMARY:School");
 
         // Act
-        var events = CalendarImport.Parse(input, "Alex", Today, Chicago);
+        IReadOnlyList<ImportedEvent> events = CalendarImport.Parse(input, "Alex", Today, Chicago);
 
         // Assert
         Assert.That(events.Select(e => e.Time), Is.EqualTo(new TimeOnly?[] { new(8, 0), new(9, 0), null, new(8, 0) }));
@@ -37,13 +38,13 @@ public sealed class FeedTests
     public void MovedAndCancelledEventsDoNotHideLaterOccurrences()
     {
         // Arrange
-        var input = Calendar("UID:s\nDTSTART:20270311T140000Z\nRRULE:FREQ=DAILY;COUNT=5\nEXDATE:20270312T140000Z",
+        string input = Calendar("UID:s\nDTSTART:20270311T140000Z\nRRULE:FREQ=DAILY;COUNT=5\nEXDATE:20270312T140000Z",
             "UID:s\nRECURRENCE-ID:20270313T140000Z\nDTSTART:20271001T140000Z",
             "UID:s\nRECURRENCE-ID:20270314T140000Z\nDTSTART:20270314T140000Z\nSTATUS:CANCELLED",
             "UID:c\nDTSTART:20270316T140000Z\nSTATUS:CANCELLED");
 
         // Act
-        var events = CalendarImport.Parse(input, "Sam", Today, Chicago);
+        IReadOnlyList<ImportedEvent> events = CalendarImport.Parse(input, "Sam", Today, Chicago);
 
         // Assert
         Assert.That(events.Select(e => e.Day.Day), Is.EqualTo(new List<int> { 11, 15 }));
@@ -53,11 +54,11 @@ public sealed class FeedTests
     public void ImportKeepsBothEndsOfWindowAndConvertsNamedZones()
     {
         // Arrange
-        var input = Calendar("UID:a\nDTSTART;VALUE=DATE:20270306", "UID:b\nDTSTART;VALUE=DATE:20270307",
+        string input = Calendar("UID:a\nDTSTART;VALUE=DATE:20270306", "UID:b\nDTSTART;VALUE=DATE:20270307",
             "UID:c\nDTSTART;TZID=America/New_York:20270614T093000", "UID:d\nDTSTART;VALUE=DATE:20270615");
 
         // Act
-        var events = CalendarImport.Parse(input, "Family", Today, Chicago);
+        IReadOnlyList<ImportedEvent> events = CalendarImport.Parse(input, "Family", Today, Chicago);
 
         // Assert
         Assert.That(events.Select(e => e.Day), Is.EqualTo(new[] { Today.AddDays(-7), Today.AddDays(92) }));
@@ -69,12 +70,12 @@ public sealed class FeedTests
     {
         // Arrange
         var feed = new FeedCache();
-        var good = Calendar("UID:a\nDTSTART;VALUE=DATE:20270314");
+        string good = Calendar("UID:a\nDTSTART;VALUE=DATE:20270314");
         feed.Refresh(good, "Alex", Today, Chicago);
 
         // Act
         feed.Refresh("broken", "Alex", Today, Chicago);
-        var stale = feed.Current;
+        FeedSnapshot stale = feed.Current;
         feed.Refresh(Calendar(), "Alex", Today, Chicago);
 
         // Assert
@@ -89,13 +90,13 @@ public sealed class FeedTests
     {
         // Arrange
         await using var host = new IsolatedHost();
-        using var client = host.CreateClient();
+        using HttpClient client = host.CreateClient();
 
         // Act
-        using var result = await client.GetFromJsonAsync<JsonDocument>(new Uri("/api/v1/calendar/feeds", UriKind.Relative));
+        using JsonDocument? result = await client.GetFromJsonAsync<JsonDocument>(new Uri("/api/v1/calendar/feeds", UriKind.Relative));
 
         // Assert
-        var feed = result!.RootElement[0];
+        JsonElement feed = result!.RootElement[0];
         Assert.That(feed.GetProperty("owner").GetString(), Is.EqualTo("Family"));
         Assert.That(feed.GetProperty("stale").GetBoolean(), Is.False);
     }

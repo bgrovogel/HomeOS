@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using HomeOS.Api;
 using Microsoft.Data.Sqlite;
 using System.Text.Json;
+using HomeOS.Core;
 
 namespace HomeOS.Tests;
 
@@ -29,15 +30,15 @@ public sealed class HouseholdImportTests
     public void ImportPreservesSourceAndRepeatedRunsLeaveNewerChangesAlone()
     {
         // Arrange
-        using var db = Open();
+        using SqliteConnection db = Open();
         var sections = new HouseholdSections(db, Household);
 
         // Act
         sections.Import(Sample);
-        var original = sections.Read("items")!;
-        var saved = sections.Replace("items", "[]", original.Revision);
+        Section original = sections.Read("items")!;
+        bool saved = sections.Replace("items", "[]", original.Revision);
         sections.Import(Sample);
-        var after = sections.Read("items")!;
+        Section after = sections.Read("items")!;
 
         // Assert
         Assert.That(original.Payload, Does.Contain("Milk"));
@@ -53,15 +54,15 @@ public sealed class HouseholdImportTests
     public void RejectsConflictingWritesAndDoesNotLeakBetweenHouseholds()
     {
         // Arrange
-        using var db = Open();
+        using SqliteConnection db = Open();
         var first = new HouseholdSections(db, Household);
         var second = new HouseholdSections(db, Guid.NewGuid());
         first.Import(Sample);
-        var revision = first.Read("items")!.Revision;
+        long revision = first.Read("items")!.Revision;
 
         // Act
-        var cross = second.Replace("items", "[]", revision);
-        var stale = first.Replace("items", "[]", revision - 1);
+        bool cross = second.Replace("items", "[]", revision);
+        bool stale = first.Replace("items", "[]", revision - 1);
         void Overwrite() => first.Import(Sample.Replace("Milk", "Butter", StringComparison.Ordinal));
 
         // Assert
@@ -76,9 +77,9 @@ public sealed class HouseholdImportTests
     public void InvalidDataCannotLeavePartialRecords(string items, string events)
     {
         // Arrange
-        using var db = Open();
+        using SqliteConnection db = Open();
         var store = new HouseholdSections(db, Household);
-        var text = $$"""{"rev":3,"items":{{items}},"events":{{events}},"meals":{},"recipes":[]}""";
+        string text = $$"""{"rev":3,"items":{{items}},"events":{{events}},"meals":{},"recipes":[]}""";
 
         // Act
         void Import() => store.Import(text);
@@ -92,9 +93,9 @@ public sealed class HouseholdImportTests
     public void TransactionRollsBackIfALaterSectionFails()
     {
         // Arrange
-        using var db = Open();
+        using SqliteConnection db = Open();
         var store = new HouseholdSections(db, Household);
-        using var command = db.CreateCommand();
+        using SqliteCommand command = db.CreateCommand();
         command.CommandText = "CREATE TRIGGER reject_recipe BEFORE INSERT ON Sections WHEN NEW.Name='recipes' BEGIN SELECT RAISE(ABORT,'fixture'); END";
         command.ExecuteNonQuery();
 
@@ -119,7 +120,7 @@ public sealed class HouseholdImportTests
     public void IncompleteOrUnrecognizedInputIsRejected(string input)
     {
         // Arrange
-        using var db = Open();
+        using SqliteConnection db = Open();
         var sections = new HouseholdSections(db, Household);
 
         // Act
@@ -133,11 +134,11 @@ public sealed class HouseholdImportTests
     public void OfflineImportRefusesExistingDestination()
     {
         // Arrange
-        var root = Directory.CreateTempSubdirectory("homeos-stage-");
+        DirectoryInfo root = Directory.CreateTempSubdirectory("homeos-stage-");
         try
         {
-            var source = Path.Combine(root.FullName, "synthetic.json");
-            var target = Path.Combine(root.FullName, "new.db");
+            string source = Path.Combine(root.FullName, "synthetic.json");
+            string target = Path.Combine(root.FullName, "new.db");
             File.WriteAllText(source, Sample);
 
             // Act
@@ -158,24 +159,24 @@ public sealed class HouseholdImportTests
     public async Task StagedCalendarExposesTypedEventsAndRealOwnerNames()
     {
         // Arrange
-        var root = Directory.CreateTempSubdirectory("homeos-typed-");
+        DirectoryInfo root = Directory.CreateTempSubdirectory("homeos-typed-");
         try
         {
-            var source = Path.Combine(root.FullName, "synthetic.json");
-            var target = Path.Combine(root.FullName, "new.db");
+            string source = Path.Combine(root.FullName, "synthetic.json");
+            string target = Path.Combine(root.FullName, "new.db");
             await File.WriteAllTextAsync(source, Sample);
             HouseholdSections.Stage(source, target, Household);
             await using var app = new IsolatedHost("Local", target, Household.ToString());
-            using var client = app.CreateClient();
+            using HttpClient client = app.CreateClient();
 
             // Act
-            using var result = await client.GetFromJsonAsync<JsonDocument>(
+            using JsonDocument? result = await client.GetFromJsonAsync<JsonDocument>(
                 new Uri("/api/v1/calendar/agenda?owner=Chris&day=2028-02-28&days=3", UriKind.Relative));
-            using var settings = await client.GetFromJsonAsync<JsonDocument>(
+            using JsonDocument? settings = await client.GetFromJsonAsync<JsonDocument>(
                 new Uri("/api/v1/capabilities", UriKind.Relative));
 
             // Assert
-            var entries = result!.RootElement.EnumerateArray().ToArray();
+            JsonElement[] entries = result!.RootElement.EnumerateArray().ToArray();
             Assert.That(entries, Has.Length.EqualTo(2));
             Assert.That(entries[0].GetProperty("time").GetString(), Is.EqualTo("08:15:00"));
             Assert.That(entries[1].GetProperty("occurrence").GetString(), Is.EqualTo("2028-03-01"));
@@ -192,11 +193,11 @@ public sealed class HouseholdImportTests
     public void InvalidEventsPreventPublishingStagedDatabase(string before, string after)
     {
         // Arrange
-        var root = Directory.CreateTempSubdirectory("homeos-rejected-");
+        DirectoryInfo root = Directory.CreateTempSubdirectory("homeos-rejected-");
         try
         {
-            var source = Path.Combine(root.FullName, "synthetic.json");
-            var target = Path.Combine(root.FullName, "new.db");
+            string source = Path.Combine(root.FullName, "synthetic.json");
+            string target = Path.Combine(root.FullName, "new.db");
             File.WriteAllText(source, Sample.Replace(before, after, StringComparison.Ordinal));
 
             // Act
@@ -217,10 +218,10 @@ public sealed class HouseholdImportTests
     public void InvalidOwnersAndNamesCannotEnterTypedStore(string people, string entry)
     {
         // Arrange
-        using var db = Open();
+        using SqliteConnection db = Open();
         var sections = new HouseholdSections(db, Household);
         sections.Import($$"""{"rev":0,"items":[],"meals":{},"recipes":[],"people":{{people}},"events":[{{entry}}]}""");
-        var options = new DbContextOptionsBuilder<CalendarDatabase>().UseSqlite(db).Options;
+        DbContextOptions<CalendarDatabase> options = new DbContextOptionsBuilder<CalendarDatabase>().UseSqlite(db).Options;
         using var calendar = new CalendarDatabase(options, new HostingProfile("Local", Household, db.ConnectionString));
 
         // Act
@@ -234,15 +235,15 @@ public sealed class HouseholdImportTests
     public void MinimalAllDayEventDefaultsToFamily()
     {
         // Arrange
-        using var db = Open();
-        var options = new DbContextOptionsBuilder<CalendarDatabase>().UseSqlite(db).Options;
+        using SqliteConnection db = Open();
+        DbContextOptions<CalendarDatabase> options = new DbContextOptionsBuilder<CalendarDatabase>().UseSqlite(db).Options;
         using var calendar = new CalendarDatabase(options, new HostingProfile("Local", Household, db.ConnectionString));
 
         // Act
         LegacyCalendar.ConvertEvents(calendar, """[{"name":"Trip","day":"2028-02-29","time":""}]""");
 
         // Assert
-        var item = calendar.Snapshot().Single();
+        Appointment item = calendar.Snapshot().Single();
         Assert.That(item.Person, Is.EqualTo("Family"));
         Assert.That(item.Time, Is.Null);
     }
