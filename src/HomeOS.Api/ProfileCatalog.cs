@@ -1,0 +1,79 @@
+using Microsoft.Data.Sqlite;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace HomeOS.Api;
+
+internal sealed class ProfileCatalog(HostingProfile profile)
+{
+    public static string[] ReadNames(string? payload, bool samples)
+    {
+        if (payload is null) return samples ? ["Alex", "Sam"] : [];
+        string[] names = JsonSerializer.Deserialize<string[]>(payload) ?? [];
+        if (names.Any(name => string.IsNullOrWhiteSpace(name) || name.Length > 80 || Reserved(name))
+            || names.Distinct(StringComparer.OrdinalIgnoreCase).Count() != names.Length)
+            throw new InvalidDataException("Invalid household profiles.");
+        return names;
+    }
+
+    public static bool Reserved(string name) =>
+        name.Equals("Family", StringComparison.OrdinalIgnoreCase) || name.Equals("Everyone", StringComparison.OrdinalIgnoreCase);
+
+    internal ProfileSummary[] List()
+    {
+        using SqliteConnection connection = Open();
+        using SqliteTransaction transaction = connection.BeginTransaction(deferred: true);
+        var sections = new HouseholdSections(connection, profile.Household);
+        return Read(sections, transaction);
+    }
+
+    internal ProfileSummary? Add(string name)
+    {
+        using SqliteConnection connection = Open();
+        using SqliteTransaction transaction = connection.BeginTransaction();
+        var sections = new HouseholdSections(connection, profile.Household);
+        string[] names = ReadNames(sections.Read("people", transaction)?.Payload, profile.Samples);
+        if (names.Contains(name, StringComparer.OrdinalIgnoreCase)) return null;
+
+        JsonArray records = ReadRecords(sections, transaction);
+        var member = new ProfileSummary(Guid.NewGuid().ToString("N"), name, true);
+        records.Add(new JsonObject { ["key"] = member.Id, ["name"] = name });
+        sections.SaveProfileSection("people", JsonSerializer.Serialize(names.Append(name)), transaction);
+        sections.SaveProfileSection("profiles", records.ToJsonString(), transaction);
+        transaction.Commit();
+        return member;
+    }
+
+    private ProfileSummary[] Read(HouseholdSections sections, SqliteTransaction transaction)
+    {
+        string[] names = ReadNames(sections.Read("people", transaction)?.Payload, profile.Samples);
+        JsonArray records = ReadRecords(sections, transaction);
+        return [new("family", "Family", false), .. names.Select(name => new ProfileSummary(Key(records, name), name, true))];
+    }
+
+    private static JsonArray ReadRecords(HouseholdSections sections, SqliteTransaction transaction) =>
+        JsonNode.Parse(sections.Read("profiles", transaction)?.Payload ?? "[]")?.AsArray() ?? [];
+
+    private string Key(JsonArray records, string name)
+    {
+        string? key = records.OfType<JsonObject>()
+            .Where(record => Text(record["name"]) == name)
+            .Select(record => Text(record["key"]))
+            .FirstOrDefault();
+        if (!string.IsNullOrEmpty(key) && key.Length <= 80 && key.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_'))
+            return key;
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{profile.Household:D}:{name}")))[..32].ToLowerInvariant();
+    }
+
+    private static string? Text(JsonNode? node) =>
+        node is JsonValue value && value.TryGetValue(out string? text) ? text : null;
+
+    private SqliteConnection Open()
+    {
+        var connection = new SqliteConnection(profile.Connection);
+        try { connection.Open(); return connection; }
+        catch { connection.Dispose(); throw; }
+    }
+}

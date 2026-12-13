@@ -108,6 +108,19 @@ internal sealed class HouseholdSections(SqliteConnection connection, Guid househ
         return command.ExecuteNonQuery() == 1;
     }
 
+    internal void SaveProfileSection(string name, string payload, SqliteTransaction transaction)
+    {
+        if (name is not ("people" or "profiles")) throw new ArgumentException("Expected a profile section.", nameof(name));
+        using SqliteCommand command = Statement(name, transaction);
+        command.CommandText = """
+            INSERT INTO Sections (Household, Name, Payload, Revision, Contract)
+            VALUES ($household, $name, $payload, 1, 1)
+            ON CONFLICT (Household, Name) DO UPDATE SET Payload = excluded.Payload, Revision = Sections.Revision + 1
+            """;
+        command.Parameters.AddWithValue("$payload", payload);
+        command.ExecuteNonQuery();
+    }
+
     private SqliteCommand Statement(string name, SqliteTransaction? transaction = null)
     {
         SqliteCommand command = connection.CreateCommand();
