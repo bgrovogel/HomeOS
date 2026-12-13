@@ -55,7 +55,8 @@ Apply feature-level diagnostics as each migration slice lands. The diagnostics v
 - [x] MIG-10e Persist kiosk display scale and panel spacing per browser. Verified selected values after reload, layout reset and phone overflow at 125 percent.
 - [x] MIG-10f Navigation order is editable and resettable per browser. Verified direct-link state, persistence and isolation.
 - [x] MIG-10 Common dashboard layout and navigation controls migrated. Add widget-specific styling, sizing and layout parity as remaining modules introduce their panels.
-- [ ] MIG-11 Port profiles, photos, chores, rewards and overview cards.
+- [x] MIG-11a Stage legacy profile color overrides with their existing profile identifiers. Accept the legacy color array and retain support for previously accepted object snapshots.
+- [ ] MIG-11 Port profile editing, photos, chores, rewards and overview cards.
 - [ ] MIG-12 Port groceries, bulk paste, edit, hide, clear, undo and redo.
 - [ ] MIG-13 Port recipes, images, portions, favorites, meal planning and shopping review.
 - [ ] MIG-14 Port typed commands, local speech, timers and action review.
