@@ -37,3 +37,7 @@ Complete Home Assistant onboarding, then visit http://127.0.0.1:4177/#smart on t
 The private/ha-url.json file holds the VM origin as a quoted JSON string. If its IP changes, verify the address in the VM console before changing the file and restarting the dashboard. Prefer an address reservation and HTTPS. The current local HTTP connection is unencrypted. To avoid credential mixups, link again after an address change.
 
 Run node ha-auth.test.mjs on Windows to exercise credential protection and callback replay handling without a real account.
+
+## Unified dashboard
+
+Open http://127.0.0.1:4177/#smart. Household, Cameras, 3D house and Settings share one navigation bar. Smart home displays live states. The house is still a simulation. Camera entities appear after the next state refresh. Snapshot tiles refresh every 15 seconds while visible. Live view requests the Home Assistant multipart camera proxy. Individual entities may support snapshots only. Close the dialog to release the stream. HomeOS does not record or cache video. Anyone with access to the local dashboard can view connected cameras. Keep the service on loopback.
