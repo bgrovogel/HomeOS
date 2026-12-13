@@ -15,6 +15,8 @@ survey/
 *.png
 !docs/mig-13-grocery-list.png
 !docs/mig-13-meals.png
+!docs/mig-14-assistant-review.png
+!docs/mig-14-assistant-phone.png
 *.webp
 *.pdf
 .dotnet/
