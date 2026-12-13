@@ -6,7 +6,7 @@ namespace HomeOS.Api;
 internal static class PreviewAgenda
 {
     // Isolated fixtures for the migration preview. Never read the household store.
-    private static readonly Appointment[] Local =
+    internal static readonly Appointment[] Seed =
     [
         new("practice", "Practice", "Alex", new TimeOnly(16, 30),
             new Recurrence(new DateOnly(2028, 2, 28), RepeatPattern.Daily, new DateOnly(2028, 3, 1),
@@ -20,7 +20,7 @@ internal static class PreviewAgenda
         new("holiday", "Holiday", "Family", null, new DateOnly(2028, 2, 29))
     ];
 
-    public static IResult Get(string? day, string? days, string? owner)
+    public static IResult Get(PreviewAppointments store, string? day, string? days, string? owner)
     {
         owner ??= "Everyone";
         if (!DateOnly.TryParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var first)
@@ -31,7 +31,8 @@ internal static class PreviewAgenda
             return Results.Problem(statusCode: 400, title: "Choose a valid start date, 1 to 42 days and a profile name of up to 100 characters.");
         }
 
+        var local = store.Snapshot();
         return Results.Ok(Enumerable.Range(0, count)
-            .SelectMany(offset => DailyAgenda.ForDay(first.AddDays(offset), owner, Local, External)));
+            .SelectMany(offset => DailyAgenda.ForDay(first.AddDays(offset), owner, local, External)));
     }
 }

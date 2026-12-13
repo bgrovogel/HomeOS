@@ -21,16 +21,27 @@
  @if(message()==="Could not load the calendar."){
   <button type="button" (click)="reload.set(reload()+1)">Retry calendar</button>
  }
+ <homeos-editor #editor (changed)="reload.set(reload()+1)"/>
+ <div class="tools">
+ <button type="button" (click)="editor.open(day(),undefined,settings().owner)">New event</button>
+ </div>
  <div class="dates" [class.month]="settings().mode==='month'">
  @for(dateKey of dates();track dateKey){
-  <button type="button" [attr.data-date]="dateKey" [attr.aria-pressed]="dateKey===day()" (click)="select(dateKey)">
-   <time [attr.datetime]="dateKey">{{formatDay(dateKey)}}</time>
-   @for(event of entries();track $index){
-    @if(event.occurrence===dateKey){
-     <span [attr.data-owner]="event.person"><b>{{event.name}}</b> {{event.time?.slice(0,5) || 'All day'}} · {{event.person}}{{event.readOnly?' · Read only':''}}</span>
+  <div class="date-cell" [attr.data-date]="dateKey">
+   <button type="button" [attr.aria-pressed]="dateKey===day()" (click)="select(dateKey)">
+    <time [attr.datetime]="dateKey">{{formatDay(dateKey)}}</time>
+   </button>
+   @for(event of grouped().get(dateKey);track $index){
+    @if(event.readOnly){
+     <span class="entry"><b>{{event.name}}</b> {{event.time?.slice(0,5) || 'All day'}} · {{event.person}} · Read only</span>
+    }@else{
+     <button class="entry" type="button" [attr.data-owner]="event.person"
+       (click)="editor.open(dateKey,event.id)">
+      <span class="sr-only">Edit </span><b>{{event.name}}</b> {{event.time?.slice(0,5) || 'All day'}} · {{event.person}}<span class="sr-only"> · {{formatDay(dateKey)}}</span>
+     </button>
     }
    }
-  </button>
+  </div>
  }
  </div>
 </section>

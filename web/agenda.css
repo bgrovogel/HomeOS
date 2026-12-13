@@ -48,16 +48,23 @@ button[aria-pressed="false"] {
 	font-size: 1rem;
 	text-transform: none;
 }
-span {
+.date-cell {
+	display: grid;
+	min-width: 0;
+	gap: 0.25rem;
+	align-content: start;
+}
+.entry {
+	overflow-wrap: anywhere;
 	border-radius: 0.3rem;
 	padding: 0.25rem 0.4rem;
 	background: #ffe19d;
 	color: #152338;
 }
-span[data-owner="Alex"] {
+.entry[data-owner="Alex"] {
 	background: #a6dcff;
 }
-span[data-owner="Sam"] {
+.entry[data-owner="Sam"] {
 	background: #fac6e4;
 }
 @media (min-width: 760px) {
@@ -71,4 +78,12 @@ span[data-owner="Sam"] {
 		padding: 0.4rem;
 		font-size: 0.9rem;
 	}
+}
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
 }

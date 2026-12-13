@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { formatDay, parseAgenda, parseRange } from "./contract";
+import { formatDay, parseAgenda, parseDraft, parseRange } from "./contract";
 
 test("preserves the calendar day across time zones", () => {
 	// Arrange
@@ -54,4 +54,23 @@ test.each([
 	const act = () => parseAgenda(input);
 	// Assert
 	expect(act).toThrow();
+});
+
+test("checks editable appointments before populating the editor", () => {
+	// Arrange
+	const draft = {
+		name: "Reading",
+		person: "Sam",
+		day: "2028-02-29",
+		time: null,
+		end: null,
+		repeat: "Weekly",
+		until: null,
+		notes: null,
+		location: null,
+	};
+	// Act
+	const result = parseDraft(draft);
+	// Assert
+	expect(result).toEqual(draft);
 });

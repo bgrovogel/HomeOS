@@ -40,3 +40,29 @@ const agendaItem = v.strictObject({
 export function parseAgenda(input: unknown) {
 	return v.parse(v.array(agendaItem), input);
 }
+
+export const frequencies = [
+	"None",
+	"Daily",
+	"Weekdays",
+	"Weekly",
+	"Monthly",
+] as const;
+const clock = v.nullable(
+	v.pipe(v.string(), v.regex(/^(?:[01][0-9]|2[0-3]):[0-5][0-9]:00$/)),
+);
+const draftSchema = v.strictObject({
+	name: label,
+	person: v.picklist(["Family", "Alex", "Sam"]),
+	day,
+	time: clock,
+	end: clock,
+	repeat: v.picklist(frequencies),
+	until: v.nullable(day),
+	location: v.nullable(v.string()),
+	notes: v.nullable(v.string()),
+});
+export type Draft = v.InferOutput<typeof draftSchema>;
+export function parseDraft(input: unknown) {
+	return v.parse(draftSchema, input);
+}
