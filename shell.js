@@ -1,4 +1,9 @@
 const paths={
+ devices:'M3 4H21V16H3ZM7 20H17M12 16V20',
+ food:'M4 3V9Q4 12 8 12T12 9V3M8 3V21M20 3Q14 7 16 14H20M20 3V21',
+ Network:'M2 8Q12 0 22 8M5 12Q12 6 19 12M8 16Q12 13 16 16M12 20V19',
+ Switches:'M7 6H17A6 6 0 0 1 17 18H7A6 6 0 0 1 7 6ZM9 12A2 2 0 1 0 9 12.1',
+ Lights:'M9 20H15M9 17C9 13 5 13 5 8A7 7 0 0 1 19 8C19 13 15 13 15 17Z',
  house:'M3 10 12 2 21 10V21H15V14H9V21H3Z',
  smart:'M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z',
  family:'M3 5H21V21H3ZM3 10H21M8 3V7M16 3V7M8 14H10M14 14H16M8 17H10',
@@ -10,11 +15,12 @@ const paths={
  System:'M2 12H7L10 4 14 20 17 12H22'
 }
 function icon(key){return '<svg class=ico aria-hidden=true viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width="1.7" stroke-linecap=round stroke-linejoin=round><path d="'+(paths[key]||paths.System)+'"/></svg>'}
-const pages={smart:'Smart home',family:'Household',cameras:'Cameras',house:'3D house',settings:'Settings'}
+const pages={smart:'Overview',family:'Household',devices:'Devices',cameras:'Cameras',house:'3D house',settings:'Settings'}
 $('routes').innerHTML=Object.entries(pages).map(([id,title])=>'<a aria-label="'+title+'" href="#'+id+'">'+icon(id)+'<span>'+title+'</span></a>').join('')
 document.querySelectorAll('[data-icon]').forEach(n=>n.innerHTML=icon(n.dataset.icon))
 let page='',signature='',active=null
 function route(){
+ customizing=false;limit=36;
  let name=location.hash.slice(1)
  page=Object.hasOwn(pages,name)?name:name==='recipes'?'family':'smart'
  document.querySelectorAll('[data-view]').forEach(n=>n.hidden=n.dataset.view!==page)
@@ -25,7 +31,7 @@ function route(){
  else $('frame').removeAttribute('src')
  $('viewer').close()
  renderCameras(true)
- window.scrollTo(0,0)
+ tick();layout();window.scrollTo(0,0);if(name==='recipes')$('recipes').scrollIntoView({block:'start'})
 }
 function drawInventory(list){
  const healthy=info.ha.startsWith('Updated')
@@ -41,8 +47,26 @@ function drawInventory(list){
   b.textContent=opt.value||'All';b.className=opt.selected?'primary':''
   b.onclick=()=>{$('category').value=opt.value;drawDevices()};return b
  }))
- $('devices').innerHTML=list.map(x=>'<div class=entity>'+icon(x.camera?'cameras':x.group)+'<div>'+esc(x.name)+'<p>'+esc(x.value)+'</p></div></div>').join('')||'<p>No matching entities.</p>'
+ $('onlyStar').classList.toggle('primary',onlyStar)
+ $('onlyMissing').classList.toggle('primary',onlyMissing)
+ const selected=list.filter(d=>(!onlyStar||(prefs.stars||[]).includes(starKey(d)))&&(!onlyMissing||d.value.trim()==='unavailable'))
+ $('matches').textContent=selected.length+' of '+info.devices.length+' states'
+ $('more').hidden=selected.length<=limit
+ const ordered=ensure('devices').order
+ selected.sort((a,b)=>{const rank=d=>{let k=ordered.indexOf(starKey(d));return k<0?1e6:k};return rank(a)-rank(b)})
+ const cards=selected.slice(0,limit).map(d=>{
+  const n=document.createElement('article');n.className='entity';n.dataset.key=starKey(d);n.dataset.label=d.name
+  const on=(prefs.stars||[]).includes(starKey(d))
+  n.innerHTML='<header>'+icon(d.camera?'cameras':d.group)+'<small>'+esc(d.group)+'</small><button aria-label="Favorite '+esc(d.name)+'" aria-pressed="'+on+'">'+(on?'★':'☆')+'</button></header><div>'+esc(d.name)+'</div><p>'+esc(d.value)+'</p>'
+  n.querySelector('button').onclick=()=>toggleStar(d)
+  if(d.camera){const b=document.createElement('button');b.textContent='View camera';b.onclick=()=>openCam(d);n.append(b)}
+  return n
+ })
+ $('devices').replaceChildren(...cards)
+ if(!cards.length)$('devices').innerHTML='<p>No matching states. Try clearing a filter.</p>'
+ showBoard()
  renderCameras()
+ layout()
 }
 function feeds(){return info?.devices.filter(x=>x.camera)||[]}
 function picture(img,cam,mode,caption){
@@ -61,7 +85,7 @@ $('still').onclick=()=>show('snapshot')
 $('live').onclick=()=>show('stream')
 function renderCameras(force=false){
  const cams=feeds(),key=JSON.stringify(cams)
- if(page!=='cameras'||document.hidden){signature='';$('wall').replaceChildren();$('viewer').close();return}
+ if(page!=='cameras'||document.hidden){signature='';$('wall').replaceChildren();if(document.hidden)$('viewer').close();return}
  if(!info)return
  if(active&&!cams.some(c=>c.camera===active.camera))$('viewer').close()
  if(!force&&signature===key)return
@@ -74,15 +98,178 @@ function renderCameras(force=false){
  return
  }
  for(const cam of cams){
- const b=document.createElement('button'),img=new Image(),name=document.createElement('span'),stamp=document.createElement('span')
- b.className='tile';img.alt=cam.name;name.textContent=cam.name;stamp.className='stamp'
- b.append(img,name,stamp);$('wall').append(b)
- if(cam.value==='unavailable'){stamp.textContent='Unavailable';b.disabled=true;continue}
+ const b=document.createElement('article'),img=new Image(),name=document.createElement('span'),stamp=document.createElement('span')
+ b.dataset.key=cam.camera;b.dataset.label=cam.name;b.className='tile';img.alt=cam.name;name.textContent=cam.name;stamp.className='stamp'
+ const open=document.createElement('button');open.append(img,name,stamp);b.append(open);$('wall').append(b);if(ensure('wall').hidden.includes(cam.camera))continue
+ if(cam.value==='unavailable'){stamp.textContent='Unavailable';open.disabled=true;continue}
  stamp.textContent='Loading snapshot…';picture(img,cam,'snapshot',stamp)
- b.onclick=()=>{active=cam;$('camTitle').textContent=cam.name;$('viewer').showModal();show('snapshot')}
+ open.onclick=()=>openCam(cam)
  }
 }
-$('reload').onclick=()=>renderCameras(true)
-document.addEventListener('visibilitychange',()=>renderCameras(true))
-setInterval(()=>{if(page==='cameras'&&!active&&!document.hidden)renderCameras(true)},15000)
-window.addEventListener('hashchange',route);route()
+$('reload').onclick=()=>{renderCameras(true);layout()}
+document.addEventListener('visibilitychange',()=>{renderCameras(true);layout()})
+setInterval(()=>{if(page==='cameras'&&!active&&!document.hidden&&!customizing){renderCameras(true);layout()}},15000)
+const storageKey='homeos.layouts.v2'
+let prefs={}
+try{prefs=JSON.parse(localStorage.getItem(storageKey))||{}}catch{}
+let customizing=false,dragged=null
+const groups={smart:'board',family:'familyGrid',cameras:'wall',settings:'preferences',devices:'devices'}
+const titles={outlook:'House & weather',agendaCard:'Schedule',supper:'Dinner',basket:'Shopping',watch:'Camera wall',pinned:'Favorites',equipment:'Devices',planner:'Calendar',meals:'Meal plan',shopping:'Groceries',recipes:'Recipes',calendarSettings:'Calendar connections',connection:'Home Assistant'}
+function persist(){
+ try{localStorage.setItem(storageKey,JSON.stringify(prefs))}
+ catch{$('msg').textContent='This browser could not save the layout.'}
+}
+function ensure(id){return prefs[id]??={order:[],hidden:[],wide:[]}}
+function keyOf(n){return n.dataset.key||n.id}
+function titleOf(n){return n.dataset.label||titles[keyOf(n)]||keyOf(n)}
+function setupGrid(grid){
+ const state=ensure(grid.id)
+ const tiles=[...grid.children].filter(n=>keyOf(n))
+ const rank=n=>{const i=state.order.indexOf(keyOf(n));return i<0?1e6:i}
+ tiles.sort((a,b)=>rank(a)-rank(b))
+ tiles.forEach((n,i)=>{
+  const key=keyOf(n)
+  n.hidden=state.hidden.includes(key)
+  n.style.order=i
+  n.classList.toggle('wide',state.wide.includes(key))
+  n.draggable=customizing
+  n.querySelector(':scope > .moves')?.remove()
+  if(!customizing||n.hidden)return
+  const bar=document.createElement('nav');bar.className='moves'
+  const addControl=(label,text,fn)=>{
+   const b=document.createElement('button');b.type='button';b.title=label;b.setAttribute('aria-label',label+' '+titleOf(n));b.textContent=text;b.onclick=e=>{e.preventDefault();e.stopPropagation();fn()};bar.append(b)
+  }
+  const visible=tiles.filter(t=>!t.hidden)
+  for(const dir of [-1,1])addControl(dir<0?'Earlier':'Later',dir<0?'←':'→',()=>{
+   const other=visible[visible.indexOf(n)+dir];if(other)move(grid,n,other)
+  })
+  if(grid.id!=='routes'&&grid.id!=='sceneTools')addControl('Resize',n.classList.contains('wide')?'Narrow':'Wide',()=>{
+   state.wide=state.wide.includes(key)?state.wide.filter(x=>x!==key):[...state.wide,key];persist();layout()
+  })
+  addControl('Hide','Hide',()=>{state.hidden.push(key);persist();layout()})
+  n.prepend(bar)
+ })
+ if(!grid.dataset.listener){
+  grid.dataset.listener='yes'
+  const tile=e=>[...grid.children].find(n=>n.contains(e.target))
+  grid.addEventListener('dragstart',e=>{
+   if(!customizing)return
+   dragged=tile(e);if(!dragged)return
+   e.dataTransfer.setData('text/plain',keyOf(dragged));e.dataTransfer.effectAllowed='move'
+  })
+  grid.addEventListener('dragover',e=>{if(dragged?.parentNode===grid){e.preventDefault();let n=tile(e);for(let c of grid.children)c.classList.toggle('target',c===n)}})
+  grid.addEventListener('drop',e=>{if(dragged?.parentNode!==grid)return;e.preventDefault();const n=tile(e);if(n&&n!==dragged)move(grid,dragged,n);clearDrag()})
+  grid.addEventListener('dragend',clearDrag)
+ }
+}
+function clearDrag(){dragged?.parentNode?.querySelectorAll('.target').forEach(n=>n.classList.remove('target'));dragged=null;document.querySelectorAll('.target').forEach(n=>n.classList.remove('target'))}
+function move(grid,a,b){
+ const keys=[...grid.children].filter(keyOf).sort((x,y)=>Number(x.style.order)-Number(y.style.order)).map(keyOf)
+ const old=keys.indexOf(keyOf(a)),to=keys.indexOf(keyOf(b));keys.splice(old,1);keys.splice(to,0,keyOf(a))
+ const state=ensure(grid.id)
+ state.order=[...keys,...state.order.filter(k=>!keys.includes(k))]
+ persist();layout()
+}
+function layout(){
+ const grid=page==='house'?$('frame').contentDocument?.getElementById('sceneTools'):$(groups[page]);$('customize').hidden=!grid
+ $('editBar').hidden=!customizing
+ $('customize').textContent=customizing?'Done':'Customize'
+ document.body.classList.toggle('editing',customizing)
+ if(!grid)return
+ setupGrid(grid)
+ $('hiddenTiles').replaceChildren()
+ if(customizing)for(const t of grid.children)if(t.hidden){
+  const b=document.createElement('button');b.textContent=(t.dataset.camera?'+ Camera · ':'+ Restore ')+titleOf(t);b.onclick=()=>{
+   const state=ensure(grid.id);state.hidden=state.hidden.filter(k=>k!==keyOf(t));if(t.dataset.camera)prefs.added=[...new Set([...(prefs.added||[]),keyOf(t)])];persist();layout()
+  };$('hiddenTiles').append(b)
+ }
+}
+$('customize').onclick=()=>{
+ customizing=!customizing
+ if(page==='devices')limit=customizing?Infinity:36
+ if(page==='devices'&&info)drawDevices()
+ layout()
+ if(!customizing&&page==='cameras'){renderCameras(true);layout()}
+}
+$('done').onclick=()=>$('customize').click()
+$('resetLayout').onclick=()=>{if(confirm('Restore the default order, sizes and visibility for this view?')){delete prefs[page==='house'?'sceneTools':groups[page]];if(page==='smart'){prefs.added=[];showBoard()}persist();layout()}}
+function starKey(d){return JSON.stringify([d.group,d.name,d.camera||''])}
+function toggleStar(d){
+ let key=starKey(d),stars=prefs.stars||[]
+ prefs.stars=stars.includes(key)?stars.filter(x=>x!==key):[...stars,key]
+ persist();drawDevices()
+}
+function compactDevice(d){
+ const b=document.createElement('button');b.className='miniDevice'
+ b.innerHTML=icon(d.camera?'cameras':d.group)+'<span>'+esc(d.name)+'</span><b>'+esc(d.value)+'</b>'
+ b.onclick=()=>{if(d.camera)openCam(d);else{onlyStar=onlyMissing=false;$('findDevice').value=d.name;$('category').value='';location.hash='devices';drawDevices()}}
+ return b
+}
+function showBoard(){
+ if(!info)return
+ let today=iso(new Date()),now=new Date()
+ const entries=[...db.events,...info.external].filter(x=>x.day===today).sort((x,y)=>x.time.localeCompare(y.time))
+ $('schedule').innerHTML=entries.slice(0,3).map(e=>'<div class=line><b>'+esc(e.time||'All day')+'</b><span>'+esc(e.name)+'</span></div>').join('')||'<p>No events scheduled for today.</p>'
+ $('mealName').textContent=db.meals[today]||'Dinner is open'
+ $('mealLink').textContent=db.meals[today]?'View meal plan →':'Plan tonight’s meal →'
+ const items=db.items.filter(i=>!i.done)
+ $('leftCount').textContent=items.length
+ $('buy').textContent=items.slice(0,3).map(x=>x.name).join(' · ')||'Your list is clear.'
+ const missing=info.devices.filter(x=>x.value.trim().toLowerCase()==='unavailable').length
+ $('statesCount').textContent=info.devices.length
+ $('missing').textContent=missing?missing+' unavailable':'None marked unavailable'
+ $('pinList').replaceChildren(...(prefs.stars||[]).map(k=>info.devices.find(d=>starKey(d)===k)).filter(Boolean).map(compactDevice))
+ if(!$('pinList').children.length)$('pinList').innerHTML='<p>Star a device to keep its latest state here.</p>'
+ const cams=feeds()
+ for(const n of [...$('board').children])if(n.dataset.camera&&!cams.some(d=>d.camera===n.dataset.camera))n.remove()
+ cams.forEach(cam=>{
+  let card=$(cam.camera)
+  if(!card){
+   card=document.createElement('article');card.id=cam.camera;card.dataset.camera=cam.camera;card.dataset.label=cam.name
+   card.className='camQuick'
+   if(!(prefs.added||[]).includes(cam.camera)&&!ensure('board').hidden.includes(cam.camera))ensure('board').hidden.push(cam.camera)
+   $('board').append(card)
+  }
+  card.replaceChildren(compactDevice(cam))
+ })
+}
+function tick(){
+ const now=new Date()
+ $('clock').textContent=now.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})
+ $('eyebrow').textContent=now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})
+ if(page==='smart')$('heading').textContent=now.getHours()<12?'Good morning':now.getHours()<18?'Good afternoon':'Good evening'
+}
+let limit=36,onlyStar=false,onlyMissing=false
+$('onlyStar').onclick=()=>{onlyStar=!onlyStar;drawDevices()}
+$('onlyMissing').onclick=()=>{onlyMissing=!onlyMissing;drawDevices()}
+$('more').onclick=()=>{limit+=36;drawDevices()}
+$('fastAdd').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,v=f.elements.item.value.trim();if(v&&await change(d=>add(d,v)))f.reset()}
+$('prefLink').onclick=()=>{day=iso(new Date());render()}
+$('mealLink').onclick=()=>{day=iso(new Date());render()}
+function openCam(cam){
+ active=cam;$('camTitle').textContent=cam.name;$('viewer').showModal();show('snapshot')
+}
+function navigation(){
+ const order=[...new Set([...(prefs.navigation||[]),...Object.keys(pages)])].filter(k=>Object.hasOwn(pages,k))
+ $('navRows').replaceChildren()
+ order.forEach((id,i)=>{
+  const a=$('routes').querySelector('a[href="#'+id+'"]')
+  $('routes').append(a)
+  const row=document.createElement('div');row.className='line'
+  row.innerHTML='<span>'+pages[id]+'</span>'
+  for(const direction of [-1,1]){
+   const b=document.createElement('button')
+   b.textContent=direction===-1?'↑':'↓'
+   b.disabled=!order[i+direction]
+   b.setAttribute('aria-label',(direction===-1?'Earlier ':'Later ')+pages[id])
+   b.onclick=()=>{order.splice(i,1);order.splice(i+direction,0,id);prefs.navigation=order;persist();navigation()}
+   row.append(b)
+  }
+  $('navRows').append(row)
+ })
+}
+$('navDefault').onclick=()=>{delete prefs.navigation;persist();navigation()}
+navigation()
+setInterval(tick,15000)
+
+$('frame').addEventListener('load',()=>{if(page==='house')layout()});window.addEventListener('hashchange',route);route()
