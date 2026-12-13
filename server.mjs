@@ -1,4 +1,6 @@
 import {video} from './live.mjs'
+import {spawn} from 'node:child_process'
+let listening=false
 import {pipeline} from 'node:stream/promises'
 import {Readable} from 'node:stream'
 import {summarize} from './entities.mjs'
@@ -60,7 +62,7 @@ async function refresh(kind){
   }
  }catch{if(cfg[kind]===c){if(kind==='ha')ha='Sync failed · data may be stale';else calendar[kind]='Sync failed · data may be stale'}}
 }
-const files={'/hls.js':'node_modules/hls.js/dist/hls.min.js','/shell.js':'shell.js','/shell.css':'shell.css','/':'Household.html','/Providence.html':'Providence.html','/Home.html':'Home.html','/three.min.js':'three.min.js'}
+const files={'/commands.js':'commands.js','/mic.js':'mic.js','/hls.js':'node_modules/hls.js/dist/hls.min.js','/shell.js':'shell.js','/shell.css':'shell.css','/':'Household.html','/Providence.html':'Providence.html','/Home.html':'Home.html','/three.min.js':'three.min.js'}
 if(process.argv[1]===fileURLToPath(import.meta.url)){
 refresh('ha');setInterval(()=>refresh('ha'),30000)
 function feeds(){return Object.keys(cfg).filter(k=>k.startsWith('feed-'))}
@@ -84,6 +86,23 @@ http.createServer(async(req,res)=>{
   return res.end()
  }
 if(req.url.startsWith('/watch/')||req.url.startsWith('/media/'))return await video(req,res,cfg.ha,auth,devices)
+if(req.url==='/listen'&&req.method==='POST'){
+ if(req.headers.origin!=='http://'+host||req.headers['content-type']!=='audio/pcm')return send(403,{})
+ const chunks=[];let bytes=0
+ for await(const chunk of req){bytes+=chunk.length;if(bytes>480000)return send(413,{});chunks.push(chunk)}
+ if(listening||bytes<2000)return send(422,{})
+ listening=true
+ const child=spawn('powershell.exe',['-NoProfile','-NonInteractive','-File','listen.ps1'],{windowsHide:true,timeout:18000})
+ let words=''
+ child.stdout.setEncoding('utf8')
+ child.stdout.on('data',chunk=>words+=chunk)
+ child.stderr.resume()
+ child.stdin.on('error',()=>{})
+ child.on('error',()=>{})
+ child.on('close',code=>{listening=false;send(code===0?200:503,{text:words.trim()})})
+ child.stdin.end(Buffer.concat(chunks).toString('base64'))
+ return
+}
 // Accept only same-origin requests for known camera entities.
 const camera=req.url.match(/^\/camera\/(snapshot|stream)\/(camera\.[a-z0-9_]+)$/)
 if(camera&&req.method==='GET'){

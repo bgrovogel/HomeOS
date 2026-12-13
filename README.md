@@ -49,3 +49,11 @@ Open the overview at http://127.0.0.1:4177/#smart and select Customize. Drag a t
 Overview, Household, Devices, Cameras and Settings have independent tile layouts. In 3D house the side panel groups can be reordered or hidden. The model remains simulated. On Devices, star a state to show it in Overview favorites. Open Cameras for snapshots and the live viewer. Hidden tiles are a layout preference and provide no access control.
 
 Preferences and favorites are saved in browser local storage under homeos.layouts.v2. Use the same browser profile and URL to keep the layout. Clearing site data removes preferences. Household records are saved separately on the server. The service remains loopback-only.
+
+## Viewing cameras and using Ask HomeOS
+
+Tap a camera to open it live, or use Watch here for up to two in-place streams. Starting a third replaces the oldest. Preview tiles use snapshots. Native feeds use HLS and may take several seconds to start. Other feeds use a lower-rate multipart image stream.
+
+On Windows with the English desktop speech recognizer, select Ask HomeOS and Speak. Grant permission in your own browser, then tap Stop after one sentence. This sends at most 12 seconds of audio to the local server. Audio is processed in memory without a cloud transcription service. The command box also accepts typing. Check transcribed groceries before pressing Run. Calendar additions and edits require review, and published calendars remain read-only.
+
+Timers run in the current browser. Keep HomeOS open, allow audio, and keep the PC awake. After reloading the page, click Ask HomeOS to enable audio again. Timers do not wake a sleeping PC.
