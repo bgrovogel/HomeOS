@@ -108,9 +108,9 @@ internal sealed class HouseholdSections(SqliteConnection connection, Guid househ
         return command.ExecuteNonQuery() == 1;
     }
 
-    internal void SaveProfileSection(string name, string payload, SqliteTransaction transaction)
+    internal void SaveOwnedSection(string name, string payload, SqliteTransaction transaction)
     {
-        if (name is not ("people" or "profiles" or "events" or "chores" or "ledger" or "feedOwners" or "profileColors")) throw new ArgumentException("Expected a profile section.", nameof(name));
+        if (name is not ("people" or "profiles" or "events" or "chores" or "ledger" or "feedOwners" or "profileColors")) throw new ArgumentException("Expected a writable household section.", nameof(name));
         using SqliteCommand command = Statement(name, transaction);
         command.CommandText = """
             INSERT INTO Sections (Household, Name, Payload, Revision, Contract)
