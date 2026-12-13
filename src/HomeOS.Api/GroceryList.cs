@@ -55,4 +55,53 @@ internal sealed class GroceryList(HostingProfile profile)
 
         return normalized.ToArray();
     }
+
+    internal static bool Acceptable(IReadOnlyList<string> names)
+    {
+        if (names.Count > 1000) return false;
+        foreach (string entry in names)
+        {
+            string name = entry.Trim();
+            if (name.Length == 0) continue;
+            if (name.Length > 240 || name.Any(char.IsControl)) return false;
+        }
+
+        return true;
+    }
+
+    internal static (GroceryWriteStatus Status, string? Tag) TryAdd(
+        HouseholdSections sections, SqliteTransaction transaction, GroceryAddition addition)
+    {
+        long revision = sections.Read("items", transaction)?.Revision ?? 0;
+        string currentTag = $"\"items-{revision}\"";
+        if (addition.Revision != currentTag) return (GroceryWriteStatus.Conflict, null);
+        if (!Acceptable(addition.Names)) return (GroceryWriteStatus.Invalid, null);
+        GroceryItem[] merged = Merge(ChoreAgenda.Read<GroceryItem>(sections.Read("items", transaction)), addition.Names);
+        if (merged.Length > 1000) return (GroceryWriteStatus.Invalid, null);
+        sections.SaveOwnedSection("items", JsonSerializer.Serialize(merged, JsonSerializerOptions.Web), transaction);
+        return (GroceryWriteStatus.Saved, $"\"items-{revision + 1}\"");
+    }
+
+    internal static GroceryItem[] Merge(GroceryItem[] current, IReadOnlyList<string> names)
+    {
+        List<GroceryItem> result = [.. current];
+        var positions = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        for (int index = 0; index < result.Count; index++) positions[result[index].Name] = index;
+        foreach (string entry in names)
+        {
+            string name = entry.Trim();
+            if (name.Length == 0) continue;
+            if (!positions.TryGetValue(name, out int index))
+            {
+                positions[name] = result.Count;
+                result.Add(new GroceryItem(name, false));
+                continue;
+            }
+
+            GroceryItem existing = result[index];
+            if (existing.Done) result[index] = existing with { Done = false };
+        }
+
+        return result.ToArray();
+    }
 }
