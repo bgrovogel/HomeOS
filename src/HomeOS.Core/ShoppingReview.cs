@@ -30,7 +30,8 @@ public static class ShoppingReview
         int portions)
     {
         if (meal.Length == 0) return false;
-        (string Name, int Serves, string Ingredients) recipe = recipes.FirstOrDefault(item => item.Name == meal);
+        (string Name, int Serves, string Ingredients) recipe = recipes.FirstOrDefault(item =>
+            string.Equals(item.Name, meal, StringComparison.OrdinalIgnoreCase));
         if (recipe.Name is null)
         {
             if (!missing.Contains(meal)) missing.Add(meal);

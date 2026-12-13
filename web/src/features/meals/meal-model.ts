@@ -46,9 +46,12 @@ export function saveRecipe(
 	original: string | null,
 	recipe: Recipe,
 ): Cookbook | "duplicate" {
+	const folded = (name: string) => name.toLowerCase();
 	if (
 		cookbook.recipes.some(
-			(item) => item.name === recipe.name && item.name !== original,
+			(item) =>
+				folded(item.name) === folded(recipe.name) &&
+				(original === null || folded(item.name) !== folded(original)),
 		)
 	)
 		return "duplicate";

@@ -27,6 +27,23 @@ if (documentPreview)
 
 WebApplication app = builder.Build();
 app.UseRouting();
+app.Use(async (context, next) =>
+{
+    Microsoft.AspNetCore.Http.Metadata.IRequestSizeLimitMetadata? limit = context.GetEndpoint()?.Metadata.GetMetadata<Microsoft.AspNetCore.Http.Metadata.IRequestSizeLimitMetadata>();
+    if (limit?.MaxRequestBodySize is long bytes)
+    {
+        if (context.Request.ContentLength > bytes)
+        {
+            context.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
+            return;
+        }
+
+        Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature? feature = context.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>();
+        if (feature is { IsReadOnly: false }) feature.MaxRequestBodySize = bytes;
+    }
+
+    await next(context);
+});
 app.UseMiddleware<HomeOS.Api.RequestTelemetry>();
 if (documentPreview)
 {

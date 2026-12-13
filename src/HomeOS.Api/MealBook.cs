@@ -59,7 +59,7 @@ internal sealed class MealBook(HostingProfile profile)
         var sections = new HouseholdSections(connection, profile.Household);
         Stamp(context, sections, null);
         CookbookResponse cookbook = CookbookRules.Read(sections);
-        var planned = new HashSet<string>(WeekMeals(cookbook, days), StringComparer.Ordinal);
+        var planned = new HashSet<string>(WeekMeals(cookbook, days), StringComparer.OrdinalIgnoreCase);
         (string Name, bool Favorite)[] recipes = cookbook.Recipes.Select(recipe => (recipe.Name, recipe.Favorite)).ToArray();
         string[] choices = DinnerSuggestion.Choices(recipes, planned, string.IsNullOrWhiteSpace(current) ? null : current.Trim()).ToArray();
         return Results.Ok(new SuggestionResponse(choices));
@@ -89,6 +89,8 @@ internal sealed class MealBook(HostingProfile profile)
         context.Response.Headers.CacheControl = "no-store";
         if (request?.Ingredients is null || request.Serves is < 1 or > 100 || request.Portions is < 1 or > 100)
             return Results.Problem(statusCode: 400, title: "Choose a serving count from 1 to 100.");
+        if (request.Ingredients.Length > CookbookRules.StorageLimit)
+            return Results.Problem(statusCode: 400, title: "The ingredient list is too long to preview.");
         string[] lines = IngredientScale.Lines(request.Ingredients, request.Serves, request.Portions).ToArray();
         return Results.Ok(new ScaleResponse(lines));
     }

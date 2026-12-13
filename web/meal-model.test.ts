@@ -67,6 +67,10 @@ test("renaming a recipe updates planned dinners and removal keeps the meal name"
 	});
 	expect(duplicate, "Recipe names stay unique").toBe("duplicate");
 	expect(
+		saveRecipe(cookbook, null, { ...soup, name: "rice" }),
+		"Recipe names stay unique regardless of case",
+	).toBe("duplicate");
+	expect(
 		removed.meals,
 		"Deleting a recipe should leave the dinner name in place",
 	).toEqual([{ day: "2028-02-29", name: "Brown rice", portions: 6 }]);
