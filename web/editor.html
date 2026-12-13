@@ -7,7 +7,7 @@
  <label>Apply to<select #scope (change)="single.set(scope.value==='one')"><option value="one">This occurrence</option><option value="series">Entire series</option></select></label>
  }
  <label>Event name<input required name="name" maxlength="200" [value]="draft.name"></label>
- <label>For<select name="person"><option [selected]="draft.person==='Family'">Family</option>@if(demo){<option [selected]="draft.person==='Alex'">Alex</option><option [selected]="draft.person==='Sam'">Sam</option>}</select></label>
+ <label>For<select name="person">@for(owner of owners;track owner){<option [selected]="draft.person===owner">{{owner}}</option>}</select></label>
  <label>Date<input name="day" required type="date" min="0002-01-01" max="9998-12-31" [value]="single()?occurrence():draft.day"></label>
  <label>Start<input name="time" type="time" [value]="draft.time?.slice(0,5)??''"></label>
  <label>End<input name="end" type="time" [value]="draft.end?.slice(0,5)??''"></label>

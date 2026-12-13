@@ -60,7 +60,7 @@ export class Agenda {
 				.map((f) => f.owner),
 		]),
 	]);
-	readonly profiles = this.demo ? ["Everyone", "Alex", "Sam"] : ["Everyone"];
+	readonly profiles = ["Everyone", ...(inject(hosting)?.owners ?? [])];
 	readonly settings = signal(preferences(this.key));
 	readonly day = signal(
 		this.demo

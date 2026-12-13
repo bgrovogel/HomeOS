@@ -16,6 +16,7 @@ const collection = "/api/v1/calendar/appointments";
 	styleUrl: "./editor.css",
 })
 export class Editor {
+	readonly owners = ["Family", ...(inject(hosting)?.owners ?? [])];
 	readonly demo = inject(hosting)?.profile === "Development";
 	readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>("dialog");
 	readonly changed = output<void>();
@@ -42,7 +43,7 @@ export class Editor {
 		try {
 			let draft: Draft = {
 				day,
-				person: person === "Sam" || person === "Alex" ? person : "Family",
+				person: this.owners.includes(person) ? person : "Family",
 				name: "",
 				time: null,
 				end: null,

@@ -25,7 +25,7 @@ For each slice record the source behavior, write and run a failing test, impleme
 
 - [x] MIG-09a SQLite version 1, known-schema adoption, pre-upgrade backup, integrity check and separate-file recovery. Verified using synthetic data with 84 NUnit, 25 Vitest and 13 browser tests.
 - [x] MIG-09b Added household-scoped section staging in schema version 2. Verified synthetic source preservation, transaction rollback, duplicate imports and conflicting writes. This stages the original records without activating them.
-- [ ] MIG-09c Translate staged events and profile names into the typed calendar store and validate parity. Other modules must consume and validate staged records during MIG-10 through MIG-17. Reconcile totals before live rehearsal.
+- [x] MIG-09c Staged household names and typed calendar conversion verified through SQLite, ASP.NET and Angular using synthetic fixtures. Invalid source events fail before publishing the database. Local gates passed with 111 NUnit, 25 Vitest and 15 Playwright tests. Remaining modules must consume and validate their staged sections during MIG-10 through MIG-17. Reconcile totals before live rehearsal.
 - [ ] MIG-10 Port navigation, layouts, per-screen preferences, themes, resizing and settings with accessible alternatives.
 - [ ] MIG-11 Port profiles, photos, chores, rewards and overview cards.
 - [ ] MIG-12 Port groceries, bulk paste, edit, hide, clear, undo and redo.

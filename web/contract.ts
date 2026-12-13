@@ -53,7 +53,7 @@ const clock = v.nullable(
 );
 const draftSchema = v.strictObject({
 	name: label,
-	person: v.picklist(["Family", "Alex", "Sam"]),
+	person: label,
 	day,
 	time: clock,
 	end: clock,
