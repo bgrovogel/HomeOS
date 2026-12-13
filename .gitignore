@@ -6,3 +6,12 @@ secrets.yaml
 *.log
 private/
 node_modules/
+
+photos/
+survey/
+*.jpg
+*.jpeg
+*.heic
+*.png
+*.webp
+*.pdf
