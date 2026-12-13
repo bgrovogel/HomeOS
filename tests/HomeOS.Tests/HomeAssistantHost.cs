@@ -20,6 +20,11 @@ internal sealed class HomeAssistantHost : IAsyncDisposable
         Factory = root.WithWebHostBuilder(builder =>
         {
             if (server is not null) builder.UseSetting("HomeOS:HomeAssistant:Url", server);
+            // The dashboard origins the S-M1 guard accepts, plus two non-loopback shapes the endpoint itself must still refuse.
+            string[] origins = profile == "Local"
+                ? ["http://127.0.0.1:5288", "http://localhost:5288"]
+                : ["http://127.0.0.1:5288", "http://localhost:5288", "http://homeos.example:5288", "https://127.0.0.1:5288"];
+            for (int index = 0; index < origins.Length; index++) builder.UseSetting($"HomeOS:AllowedOrigins:{index}", origins[index]);
             builder.ConfigureServices(services =>
             {
                 services.AddSingleton(new HomeAssistantTransport(transport));

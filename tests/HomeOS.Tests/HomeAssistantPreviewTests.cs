@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace HomeOS.Tests;
@@ -52,7 +53,8 @@ public sealed class HomeAssistantPreviewTests
     {
         // Arrange
         await using var app = new IsolatedHost();
-        using HttpClient client = app.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
+        using HttpClient client = app.WithWebHostBuilder(builder => builder.UseSetting("HomeOS:AllowedOrigins:0", "http://127.0.0.1:5288"))
+            .CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
         using var begin = new HttpRequestMessage(HttpMethod.Post, new Uri("/api/v1/devices/account", UriKind.Relative));
         begin.Headers.Add("Origin", "http://127.0.0.1:5288");
 
