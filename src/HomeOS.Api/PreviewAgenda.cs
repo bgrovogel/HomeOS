@@ -15,12 +15,7 @@ internal static class PreviewAgenda
             new Recurrence(new DateOnly(2028, 2, 29), RepeatPattern.None))
     ];
 
-    private static readonly ImportedEvent[] External =
-    [
-        new("holiday", "Holiday", "Family", null, new DateOnly(2028, 2, 29))
-    ];
-
-    public static IResult Get(CalendarDatabase store, HostingProfile profile, string? day, string? days, string? owner)
+    public static IResult Get(CalendarDatabase store, CalendarFeed feed, string? day, string? days, string? owner)
     {
         owner ??= "Everyone";
         if (!DateOnly.TryParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var first)
@@ -32,7 +27,8 @@ internal static class PreviewAgenda
         }
 
         var local = store.Snapshot();
+        var external = feed.Events;
         return Results.Ok(Enumerable.Range(0, count)
-            .SelectMany(offset => DailyAgenda.ForDay(first.AddDays(offset), owner, local, profile.Samples ? External : [])));
+            .SelectMany(offset => DailyAgenda.ForDay(first.AddDays(offset), owner, local, external)));
     }
 }

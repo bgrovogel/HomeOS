@@ -41,6 +41,9 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
         }
         services.AddDbContext<CalendarDatabase>(options => options.UseSqlite(Connection));
         services.AddScoped<CalendarAppointments>();
+        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<CalendarFeed>();
+        services.AddHostedService(provider => provider.GetRequiredService<CalendarFeed>());
     }
 
     public void Map(WebApplication app)
@@ -53,6 +56,7 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
         db.Database.EnsureCreated();
         if (Samples) db.Seed();
         CalendarAppointments.Map(app);
+        app.MapGet("/api/v1/calendar/feeds", (CalendarFeed feed) => feed.Status);
         app.MapGet("/api/v1/calendar/agenda", PreviewAgenda.Get);
     }
 }
