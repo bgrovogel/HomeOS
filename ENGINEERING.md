@@ -69,7 +69,20 @@ Import covers event starts from seven local days ago through 92 days ahead. Name
 
 Open Family calendar, then Calendar subscriptions. In Development the sample buttons never send provider requests. In Local and Hybrid paste an ICS subscription link for Google, Apple or Outlook, select an owner name and link it. Reject redirects and non-provider hosts. Imported events are visible to everyone using the installation. The owner field filters the display and does not grant privacy. Remove a connection to stop its imports. This is one-way import. Provider account sign-in and calendar writes remain separate backlog work.
 
-The API uses ASP.NET Data Protection scoped by household to protect subscription URLs in SQLite. Preserve the server key ring securely along with backups. A lost key ring requires relinking. Do not put private links in logs, screenshots or commits. The last good event snapshot lives in memory and refreshes every ten minutes. The pilot allows up to 24 distinct links and expects one active application instance per installation. Cloud exposes no feed endpoints.
+The API uses ASP.NET Data Protection scoped by household to protect subscription URLs in SQLite. Do not put private links in logs, screenshots or commits. If a saved link cannot be decrypted the feed shows as stale and the API logs one warning that carries only the operation and household ID. Remove the link and link the calendar again.
+
+### Key ring (OPS-04)
+
+Local and Hybrid persist the Data Protection key ring to a directory outside the repository and outside the database folder. Set `HomeOS__KeyRing` to an absolute directory. Without it the ring lives in `HomeOS/DataProtection-Keys` under the account's local application data folder (`%LOCALAPPDATA%` on Windows, `~/.local/share` elsewhere). Startup stops if the directory is relative, inside the database folder or cannot be chosen. The application name is fixed to `HomeOS`, so moving or republishing the app keeps saved links readable. Development keeps keys in memory and Cloud has no feeds.
+
+- Windows: keys are encrypted at rest with DPAPI for the current user. Run HomeOS under the same account every time. A different account, such as a service, starts a new ring and needs relinking.
+- Linux, macOS and Raspberry Pi: DPAPI is not available, so key XML is stored unencrypted. HomeOS restricts the directory to its owner (mode 0700). Rely on full-disk encryption and file permissions. Certificate protection is a separate decision.
+- Back up the key ring separately from the database, never in the same archive or folder. A database restored without its ring leaves every saved link stale. Never delete key files. Old keys are required to read older links and the ring adds new keys on its own schedule.
+- Never commit the ring. The `key-*.xml`, `*.pfx` and `*.p12` patterns are ignored.
+- Links saved before OPS-04 used a ring bound to the old content root path and cannot be read. After upgrading they show as stale. Remove each one and paste the provider link again. The old ring is left untouched.
+- Rollback: revert the OPS-04 change. Links saved before the change work again if the content root has not moved. Links saved afterwards become stale and must be linked again.
+
+The last good event snapshot lives in memory and refreshes every ten minutes. The pilot allows up to 24 distinct links and expects one active application instance per installation. Cloud exposes no feed endpoints.
 
 ## Pilot database recovery
 
