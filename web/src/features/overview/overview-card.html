@@ -1,4 +1,4 @@
-<h2>{{title()}}</h2>
+<h2>{{card().title}}</h2>
 @if(summary(); as card){
  <p>{{card.total}}</p>
  @if(card.detail){<p>{{card.detail}}</p>}
@@ -7,4 +7,4 @@
 } @else {
  <p>Loading summary…</p>
 }
-<a href="#{{destination()}}">{{kind() === 'chores' ? 'Open chores' : 'Open rewards'}}</a>
+<a href="#{{card().destination}}">{{card().label}}</a>

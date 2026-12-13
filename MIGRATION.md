@@ -73,7 +73,7 @@ Apply feature-level diagnostics as each migration slice lands. The diagnostics v
 - [x] MIG-11p Add Rewards to Angular with profiles, editing, redemption and points history. Verified a real browser redemption and refund.
 - [x] MIG-11q Add independently configurable chore and points overview cards. Verify live summary values from synthetic fixtures and persisted order.
 - [x] MIG-11 Profiles, chores, rewards and their overview cards migrated. Grocery, meal, camera and device cards follow their owning modules.
-- [ ] MIG-12 Port groceries, bulk paste, edit, hide, clear, undo and redo.
+- [x] MIG-12 Port the shared grocery list, bulk paste, editing, hide and clear checked items, undo and redo, and the grocery overview card. Verify durable writes and cross-screen conflict handling.
 - [ ] MIG-13 Port recipes, images, portions, favorites, meal planning and shopping review.
 - [ ] MIG-14 Port typed commands, local speech, timers and action review.
 - [ ] MIG-15 Port HA account linking, entity summaries, device favorites and error states using mocks.

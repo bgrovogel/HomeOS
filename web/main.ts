@@ -5,6 +5,7 @@ import { hosting, profileOwners, readHosting } from "./src/core/hosting";
 import { Agenda } from "./src/features/calendar/agenda";
 import { formatDay, parseRange } from "./src/features/calendar/contract";
 import { Chores } from "./src/features/chores/chores";
+import { Groceries } from "./src/features/groceries/groceries";
 import { OverviewCard } from "./src/features/overview/overview-card";
 import { Profiles } from "./src/features/profiles/profiles";
 import { Rewards } from "./src/features/rewards/rewards";
@@ -14,6 +15,7 @@ const dashboardPanels = [
 	"Calendar",
 	"Chores today",
 	"Reward points",
+	"Groceries left",
 ] as const;
 type Panel = (typeof dashboardPanels)[number];
 type PanelWidth = "full" | "compact";
@@ -27,7 +29,7 @@ const panelRoutes: Partial<Record<Panel, string>> = {
 };
 
 @Component({
-	imports: [Agenda, Chores, Profiles, Rewards, OverviewCard],
+	imports: [Agenda, Chores, Profiles, Rewards, OverviewCard, Groceries],
 	selector: "homeos-preview",
 	host: { "(window:hashchange)": "updateRoute()" },
 	templateUrl: "./dashboard.html",
@@ -40,7 +42,8 @@ class CalendarPreview {
 			(item.id !== "calendar" &&
 				item.id !== "profiles" &&
 				item.id !== "chores" &&
-				item.id !== "rewards") ||
+				item.id !== "rewards" &&
+				item.id !== "groceries") ||
 			this.host?.calendar,
 	);
 	protected readonly navigation = signal(this.initialNavigation());
@@ -106,6 +109,7 @@ class CalendarPreview {
 		Calendar: this.readWidth("Calendar"),
 		"Chores today": this.readWidth("Chores today"),
 		"Reward points": this.readWidth("Reward points"),
+		"Groceries left": this.readWidth("Groceries left"),
 	});
 
 	protected readonly scales = scaleOptions;
@@ -139,6 +143,7 @@ class CalendarPreview {
 		Calendar: this.readSetting("visible.Calendar") !== "false",
 		"Chores today": this.readSetting("visible.Chores today") !== "false",
 		"Reward points": this.readSetting("visible.Reward points") !== "false",
+		"Groceries left": this.readSetting("visible.Groceries left") !== "false",
 	});
 	protected readonly overviewIsEmpty = computed(
 		() => !this.panels().some((panel) => this.visible()[panel]),
