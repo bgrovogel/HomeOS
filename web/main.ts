@@ -7,15 +7,33 @@ import { hosting, readHosting } from "./hosting";
 type Panel = "Import preview" | "Calendar";
 type PanelWidth = "full" | "compact";
 
+const routes = [
+	{ id: "overview", label: "Overview" },
+	{ id: "calendar", label: "Calendar" },
+	{ id: "import", label: "Import preview" },
+	{ id: "settings", label: "Settings" },
+] as const;
+
+const panelRoutes: Record<Panel, string> = {
+	"Import preview": "import",
+	Calendar: "calendar",
+};
+
 @Component({
 	imports: [Agenda],
 	selector: "homeos-preview",
+	host: { "(window:hashchange)": "updateRoute()" },
 	template: `
  <main [attr.data-theme]="theme()">
 
  <header>
- <strong>HOMEOS / CALENDAR</strong>
- @if(host?.calendar){
+ <strong>HOMEOS</strong>
+ <nav aria-label="Dashboard">
+ @for(item of navigation; track item.id){
+ <a [attr.href]="'#' + item.id" [attr.aria-current]="route() === item.id ? 'page' : null">{{item.label}}</a>
+ }
+ </nav>
+ @if(host?.calendar && (route() === 'overview' || route() === 'settings')){
  <div role="group" aria-label="Panel order">
  @for(name of choices; track name){
  <button type="button" [attr.aria-pressed]="panels()[0] === name" (click)="placeFirst(name)">{{name}} first</button>
@@ -23,7 +41,7 @@ type PanelWidth = "full" | "compact";
  </div>
  }
  </header>
- <details class="display-settings">
+ <details class="display-settings" [hidden]="route() !== 'overview' && route() !== 'settings'">
  <summary>Display settings</summary>
  <div>
  <label for="display-theme">Theme</label>
@@ -44,7 +62,7 @@ type PanelWidth = "full" | "compact";
  </details>
  @if(temporary()){<p>Display settings apply until reload. Browser storage is unavailable.</p>}
  @for(panel of panels(); track panel){
- <article [attr.aria-label]="panel" [class.compact]="widths()[panel] === 'compact'">
+ <article [hidden]="route() !== 'overview' && route() !== panelRoutes[panel]" [attr.aria-label]="panel" [class.compact]="widths()[panel] === 'compact'">
  @if(panel === 'Calendar'){<homeos-calendar/>}
  @else{
  <h1>Import preview</h1>
@@ -65,6 +83,22 @@ type PanelWidth = "full" | "compact";
 })
 class CalendarPreview {
 	readonly host = inject(hosting);
+	readonly panelRoutes = panelRoutes;
+	readonly navigation = routes.filter(
+		(item) => item.id !== "calendar" || this.host?.calendar,
+	);
+	readonly route = signal(this.currentRoute());
+
+	private currentRoute() {
+		return (
+			this.navigation.find((item) => item.id === location.hash.slice(1))?.id ??
+			"overview"
+		);
+	}
+
+	updateRoute() {
+		this.route.set(this.currentRoute());
+	}
 	readonly choices = ["Import preview", "Calendar"] as const;
 	readonly temporary = signal(false);
 	readonly panels = signal(this.initialOrder());

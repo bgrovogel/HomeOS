@@ -118,3 +118,23 @@ body:has(main[data-theme="light"]) {
 main > article.compact {
 	max-width: 46rem;
 }
+
+main > header nav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+}
+
+main > header a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	padding-inline: 0.65rem;
+	border-radius: 0.5rem;
+	color: var(--text);
+}
+
+main > header a[aria-current="page"] {
+	background: var(--secondary);
+	font-weight: 650;
+}

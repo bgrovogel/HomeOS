@@ -436,3 +436,29 @@ test("display settings remain usable when browser storage is blocked", async ({
 		page.getByText("Display settings apply until reload."),
 	).toBeVisible();
 });
+
+test("dashboard navigation supports deep links, history and preserved drafts", async ({
+	page,
+}) => {
+	// Arrange
+	await page.goto("/#import");
+	const date = page.getByLabel("Reference date");
+	await date.fill("2028-02-29");
+	const navigation = page.getByRole("navigation", { name: "Dashboard" });
+	// Act
+	await navigation
+		.getByRole("link", { name: "Calendar", exact: true })
+		.click({ timeout: 3000 });
+	// Assert
+	await expect(page).toHaveURL(/#calendar$/);
+	await expect(
+		navigation.getByRole("link", { name: "Calendar", exact: true }),
+	).toHaveAttribute("aria-current", "page");
+	await expect(date).toBeHidden();
+	await page.goBack();
+	await expect(date).toHaveValue("2028-02-29");
+	await page.goto("/#settings");
+	await expect(
+		page.getByText("Display settings", { exact: true }),
+	).toBeVisible();
+});
