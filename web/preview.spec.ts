@@ -374,3 +374,65 @@ test("screen order survives reload and keeps the date draft", async ({
 		"Import preview",
 	);
 });
+
+test("screen display settings survive reload and stay usable on a narrow display", async ({
+	page,
+	browser,
+}) => {
+	// Arrange
+	await page.setViewportSize({ width: 1024, height: 600 });
+	await page.goto("/");
+	const calendar = page.getByRole("article", { name: "Calendar" });
+	await page.getByText("Display settings", { exact: true }).click();
+	const originalWidth = (await calendar.boundingBox())?.width ?? 0;
+	// Act
+	await page
+		.getByLabel("Theme", { exact: true })
+		.selectOption("light", { timeout: 3000 });
+	await page.getByLabel("Calendar width").selectOption("compact");
+	await page.reload();
+	// Assert
+	await expect(page.locator("main")).toHaveAttribute("data-theme", "light");
+	await expect(page.getByLabel("Calendar width")).toHaveValue("compact");
+	expect((await calendar.boundingBox())?.width).toBeLessThan(originalWidth);
+	await page.setViewportSize({ width: 375, height: 740 });
+	expect(
+		await page.evaluate(
+			() => document.documentElement.scrollWidth <= innerWidth,
+		),
+	).toBe(true);
+	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+	const otherScreen = await browser.newContext();
+	try {
+		const otherPage = await otherScreen.newPage();
+		await otherPage.goto(page.url());
+		await expect(otherPage.getByLabel("Theme", { exact: true })).toHaveValue(
+			"dark",
+		);
+		await expect(otherPage.getByLabel("Calendar width")).toHaveValue("full");
+	} finally {
+		await otherScreen.close();
+	}
+});
+
+test("display settings remain usable when browser storage is blocked", async ({
+	page,
+}) => {
+	// Arrange
+	await page.addInitScript(() => {
+		Object.defineProperty(window, "localStorage", {
+			get() {
+				throw new DOMException("Storage access denied", "SecurityError");
+			},
+		});
+	});
+	await page.goto("/");
+	// Act
+	await page.getByText("Display settings", { exact: true }).press("Enter");
+	await page.getByLabel("Theme", { exact: true }).selectOption("light");
+	// Assert
+	await expect(page.locator("main")).toHaveAttribute("data-theme", "light");
+	await expect(
+		page.getByText("Display settings apply until reload."),
+	).toBeVisible();
+});
