@@ -6,6 +6,14 @@ namespace HomeOS.Tests;
 [TestFixture]
 public sealed class FeedRefreshTests
 {
+    private static async Task AwaitStatusAsync(CalendarFeed feed, bool stale)
+    {
+        // Yield to the worker and async file reads even on a single-core runner.
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        while (feed.Status.Single().Stale != stale)
+            await Task.Delay(20, deadline.Token);
+    }
+
     [Test]
     public async Task ScheduledRefreshKeepsLastGoodCopyUntilReplacement()
     {
@@ -29,7 +37,7 @@ public sealed class FeedRefreshTests
             clock.Advance(TimeSpan.FromMinutes(9));
             var early = feed.Status.Single();
             clock.Advance(TimeSpan.FromMinutes(1));
-            Assert.That(() => feed.Status.Single().Stale, Is.True.After(3000, 30));
+            await AwaitStatusAsync(feed, true);
             var retained = feed.Events.Single();
             await File.WriteAllTextAsync(source, content.Replace("Trip", "Picnic", StringComparison.Ordinal));
             clock.Advance(TimeSpan.FromMinutes(10));
@@ -37,7 +45,7 @@ public sealed class FeedRefreshTests
             // Assert
             Assert.That(early.Stale, Is.False);
             Assert.That(retained.Name, Is.EqualTo("Trip"));
-            Assert.That(() => feed.Status.Single().Stale, Is.False.After(3000, 30));
+            await AwaitStatusAsync(feed, false);
             Assert.That(feed.Events.Single().Name, Is.EqualTo("Picnic"));
         }
         finally
