@@ -14,6 +14,7 @@ app.MapGet("/api/v1/calendar/window", (string? day) =>
 
     return Results.Ok(window);
 });
+app.MapGet("/api/v1/calendar/agenda", HomeOS.Api.PreviewAgenda.Get);
 app.Run();
 
 public partial class Program;
