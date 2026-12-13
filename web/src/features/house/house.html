@@ -54,7 +54,9 @@
 					<button type="button" aria-label="Rotate right" (click)="rotate(1)">↷</button>
 					<button type="button" aria-label="Zoom out" (click)="zoom(1.25)">−</button>
 					<button type="button" aria-label="Zoom in" (click)="zoom(0.8)">+</button>
-					<button type="button" [attr.aria-pressed]="labels()" (click)="toggleLabels()">Labels</button>
+					@if (!walking()) {
+						<button type="button" [attr.aria-pressed]="labels()" (click)="toggleLabels()">Labels</button>
+					}
 					<span class="hint">{{ walking() ? "Drag to look around · Arrow keys change view · Esc leaves" : "Drag to orbit · Scroll to zoom · Click a room" }}</span>
 				</div>
 			}
