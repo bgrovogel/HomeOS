@@ -46,11 +46,48 @@ internal sealed class ProfileCatalog(HostingProfile profile)
         return member;
     }
 
+    internal byte[]? Photo(string id)
+    {
+        using SqliteConnection connection = Open();
+        using SqliteTransaction transaction = connection.BeginTransaction(deferred: true);
+        var sections = new HouseholdSections(connection, profile.Household);
+        ProfileSummary? member = Read(sections, transaction).FirstOrDefault(candidate => candidate.Id == id);
+        return member is null ? null : ProfilePhoto.Decode(Text(Record(ReadRecords(sections, transaction), member.Name)?["photo"]));
+    }
+
+    internal bool SetPhoto(string id, string? photo)
+    {
+        using SqliteConnection connection = Open();
+        using SqliteTransaction transaction = connection.BeginTransaction();
+        var sections = new HouseholdSections(connection, profile.Household);
+        ProfileSummary? member = Read(sections, transaction).FirstOrDefault(candidate => candidate.Id == id);
+        if (member is null) return false;
+
+        JsonArray records = ReadRecords(sections, transaction);
+        JsonObject? record = Record(records, member.Name);
+        if (record is null)
+        {
+            record = new JsonObject { ["key"] = member.Id, ["name"] = member.Name };
+            records.Add(record);
+        }
+
+        record["photo"] = photo;
+        sections.SaveProfileSection("profiles", records.ToJsonString(), transaction);
+        transaction.Commit();
+        return true;
+    }
+
+    private static JsonObject? Record(JsonArray records, string name) =>
+        records.OfType<JsonObject>().FirstOrDefault(record => Text(record["name"]) == name);
+
+    private static bool HasPhoto(JsonArray records, string name) =>
+        ProfilePhoto.Decode(Text(Record(records, name)?["photo"])) is not null;
+
     private ProfileSummary[] Read(HouseholdSections sections, SqliteTransaction transaction)
     {
         string[] names = ReadNames(sections.Read("people", transaction)?.Payload, profile.Samples);
         JsonArray records = ReadRecords(sections, transaction);
-        return [new("family", "Family", false), .. names.Select(name => new ProfileSummary(Key(records, name), name, true))];
+        return [new("family", "Family", false, HasPhoto(records, "Family")), .. names.Select(name => new ProfileSummary(Key(records, name), name, true, HasPhoto(records, name)))];
     }
 
     private static JsonArray ReadRecords(HouseholdSections sections, SqliteTransaction transaction) =>

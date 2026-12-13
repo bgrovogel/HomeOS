@@ -6,6 +6,7 @@ const profile = v.strictObject({
 	id: v.pipe(v.string(), v.nonEmpty()),
 	name: v.pipe(v.string(), v.nonEmpty()),
 	canRemove: v.boolean(),
+	hasPhoto: v.optional(v.boolean(), false),
 });
 const catalog = v.array(profile);
 const endpoint = "/api/v1/household/profiles";
