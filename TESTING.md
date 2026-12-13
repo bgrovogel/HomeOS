@@ -6,7 +6,7 @@ Apply these conventions to new and changed code. Use source scanners or build ch
 
 - .NET treats warnings as errors with the latest recommended analyzers and nullable reference types. Test projects run NUnit and NSubstitute analyzers. A Roslyn check rejects classic NUnit assertions. Angular uses strict TypeScript and strict template checking.
 - C# production projects generate XML documentation and fail on undocumented public API. Document contracts once and use `<inheritdoc />` for implementations. Use JSDoc for public Angular component and service members. The C# rule is compiler-enforced. The JSDoc convention is reviewed pending automation.
-- Playwright specs import the shared fixture. A TypeScript source check rejects direct imports of Playwright test helpers. The fixture checks that the isolated preview sends a frame-ancestors policy on its HTML entry point. Playwright uses zero retries.
+- Playwright specs import the shared fixture. A TypeScript source check rejects direct imports of Playwright test helpers and reports assertions without failure messages. The fixture checks that the isolated preview sends a frame-ancestors policy on its HTML entry point. Playwright uses zero retries.
 - Browser accessibility tests scan every shared dashboard route and verify its primary heading at phone width.
 - The Core project dependency check, coverage floors, mutation floor and Angular bundle budgets run in CI. The production build fails above 450 kB initially, 275 kB for any script or 8 kB for any component stylesheet.
 
