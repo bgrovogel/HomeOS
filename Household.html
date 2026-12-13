@@ -1,9 +1,10 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>HomeOS · Household</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1300px;padding:3vw;background:#10191b;color:#f6f4ec;font:16px 'Segoe UI',sans-serif}header,nav,form,.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header{justify-content:space-between}main{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;margin-top:22px}article{padding:23px;background:#1b292c;border:1px solid #304044;border-radius:22px;min-width:0}h1,h2{font-weight:500;letter-spacing:-.04em;margin:8px 0 16px}h1{font-size:36px}h2{font-size:26px}small,b{color:#95dcca;font-size:12px;letter-spacing:1.4px}p,summary{color:#b1c5c4;line-height:1.5}a{color:#b9eada}button,input,select,textarea,a.pill{font:inherit;color:inherit;background:#2b4044;border:1px solid #ffffff14;border-radius:12px;padding:11px;min-height:44px;max-width:100%;min-width:0}input,textarea{background:#101c1f;flex:1;min-width:110px}select{max-width:100%}button,summary{cursor:pointer}button:hover,.primary{background:#ace5ce;color:#132826}form{margin:14px 0}textarea{min-width:100%;height:100px}.row{border-top:1px solid #ffffff18;padding:10px 0}.row span{flex:1;overflow-wrap:anywhere}input[type=checkbox]{min-width:23px;flex:none;accent-color:#9cdfbd}.hero{background:linear-gradient(130deg,#394c3f,#213439);border-radius:14px;padding:18px;margin-top:12px}.hero h2{color:#ffe1ae}#week{display:flex;gap:5px;margin:15px 0}#week button{flex:1;padding:12px 2px;font-size:14px}details{padding:10px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.6}#msg{color:#ffcc93;position:sticky;top:0;background:#10191b;z-index:1}summary{font-weight:600}#devices{max-height:300px;overflow:auto}@media(max-width:800px){main{display:block}article{margin-bottom:14px;padding:16px}}
+#assistant{max-width:min(600px,96vw)}#reply{flex:1}#timerButton.ring{background:#ffc483;color:#15191b}#player{width:100%;max-height:64vh;background:black}#assistant [data-example]{font-size:14px;text-align:left}#review small{width:100%}#timerButton{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#assistant #timers b{font-variant-numeric:tabular-nums}#wall .tile img{background:#05080e}
 #player{width:100%;max-height:64vh;background:black}.tile video{display:block;aspect-ratio:16/9;object-fit:contain;width:100%;margin-bottom:12px;background:black}.tile>button.playHere{display:block;padding:12px 15px;text-align:center;background:#2b414a;color:#beefdf}.tile>button.playHere:hover{background:#385963}</style><link rel=stylesheet href="/shell.css">
 <aside class=rail><div class=logo><span data-icon=house></span>HomeOS</div><nav id=routes></nav><div class=bottom><strong id=clock></strong><br><small>Anna, TX</small></div></aside>
-<div class=workspace><header class=top><div><small id=eyebrow></small><h1 id=heading></h1></div><nav><div class=badge id=health>Connecting…</div><button id=customize>Customize</button></nav></header>
+<div class=workspace><header class=top><div><small id=eyebrow></small><h1 id=heading></h1></div><nav><div class=badge id=health>Connecting…</div><button id=timerButton hidden></button><button id=ask class=primary>Ask HomeOS</button><button id=customize>Customize</button></nav></header>
 <div id=msg role=status></div><div id=editBar hidden><header><div><b>Customize this screen</b><p>Drag tiles or use the arrows. Changes save in this browser.</p></div><nav><button id=resetLayout>Reset view</button><button id=done class=primary>Done</button></nav></header><nav id=hiddenTiles></nav><details id=navEdit><summary>Reorder navigation</summary><div id=navRows></div><button id=navDefault>Reset navigation</button></details></div>
 <section data-view=family><h2 id=title></h2><main id=familyGrid class=arrange><article id=planner><header><small>FAMILY CALENDAR</small><select id=filter aria-label="Filter family calendar"></select></header>
 <nav><button id=today>Today</button><input type=date id=date aria-label=Date></nav><div id=week></div><div id=agenda></div>
@@ -59,7 +60,19 @@
 </div></section>
 <section data-view=devices><article class=inventory><header><h2>Device states</h2><p id=matches></p></header><nav><input type=search id=findDevice placeholder="Search devices or states" aria-label="Filter entities"><select id=category aria-label="Entity category"></select></nav><nav id=chips></nav><nav class=traits><button id=onlyStar>☆ Favorites</button><button id=onlyMissing>Unavailable</button></nav><div id=devices class=arrange></div><button id=more>Show more</button></article></section>
 <section data-view=cameras><header><p id=camNote></p><button id=reload>Refresh snapshots</button></header><div id=wall class=arrange></div></section>
-<dialog id=viewer><header><h2 id=camTitle></h2><button id=closeView>Close ×</button></header><video id=player muted controls playsinline hidden></video><img id=big alt="Selected camera"><p id=videoStatus></p><nav><button id=still>Snapshot</button><button id=live>Live view</button></nav></dialog>
+<dialog id=assistant>
+<header><h2>Ask HomeOS</h2><button id=closeAsk>Close ×</button></header>
+<p>Speech stays on this PC. Tap Speak, say your request, then tap Stop.</p>
+<nav><button id=speak class=primary>Speak</button><span id=reply role=status></span></nav>
+<form id=commandForm><input id=utterance aria-label="Command" placeholder="Type or speak a request" autocomplete=off required><button>Run</button></form>
+<div id=timers></div>
+<form id=review hidden>
+<small>LOCAL CALENDAR</small><input id=evName aria-label="Event title" required><input type=date id=evDay required aria-label="Event date"><input type=time id=evTime aria-label="Event time"><select id=evWho aria-label="Event owner"></select>
+<button class=primary>Save event</button><button type=button id=discard>Discard</button>
+</form>
+<p>Keep this tab open and the PC awake for timer alerts.</p>
+<nav><button data-example>Set a timer for 10 minutes</button><button data-example>Add milk and eggs to my grocery list</button><button data-example>Schedule soccer tomorrow at 5 PM</button><button data-example>Move soccer to Friday at 6 PM</button></nav>
+</dialog><dialog id=viewer><header><h2 id=camTitle></h2><button id=closeView>Close ×</button></header><video id=player muted controls playsinline hidden></video><img id=big alt="Selected camera"><p id=videoStatus></p><nav><button id=still>Snapshot</button><button id=live>Live view</button></nav></dialog>
 <section data-view=house><iframe title="3D home simulation" id=frame></iframe></section>
 <section data-view=settings><main id=preferences class=arrange><article id=connection><small>LOCAL SERVICE</small><h2>Home Assistant</h2><nav id=haButtons style="display:none"><a id=openha class=pill target="_blank" rel="noreferrer">Open Home Assistant</a><button id=signin class=primary>Link account</button><a id=integrations class=pill target="_blank" rel="noreferrer">Devices &amp; services ↗</a></nav><p id=authResult></p><p id=ha></p><details><summary>Manual token or disconnect</summary><p>Use a dedicated non-admin account. Enter the trusted server address and long-lived access token locally. Prefer HTTPS. Credentials are saved in a local plaintext file outside Git.</p><form id=connect><input name=url required type=url placeholder="https://home.example"><input name=token required type=password autocomplete=off placeholder="Access token"><button>Connect</button></form><button id=disconnect>Disconnect</button><p>To revoke access, also remove the HomeOS session in your Home Assistant security profile.</p></details></article><article id=calendarSettings><small>CONNECTIONS</small><h2>Calendar subscriptions</h2>
 <p>Choose a family member and paste their ICS subscription link. Read-only, refreshed every 10 minutes. Anyone using this dashboard can see imported events.</p>
@@ -112,7 +125,7 @@ function render(){
  rows('members',db.people,n=>esc(n))
  $('week').innerHTML=Array.from({length:7},(_,i)=>'<button data-act="day" data-i="'+(i-1)+'" class="'+(i===1?'primary':'')+'">'+offset(i-1).toLocaleDateString('en-US',{weekday:'short'})+'<br>'+offset(i-1).getDate()+'</button>').join('')
  let events=[...db.events.map((e,i)=>({...e,i})),...info.external].filter(e=>e.day===day&&(['Everyone',e.person].includes($('filter').value)||e.person==='Family')).sort((a,b)=>a.time.localeCompare(b.time))
- rows('agenda',events,e=>'<b>'+esc(e.time||'ALL DAY')+'</b><span>'+esc(e.name)+'<br><small>'+esc(e.person)+'</small></span>'+(e.remote?'↻':button('×','event',e.i)))
+ rows('agenda',events,e=>'<b>'+esc(e.time||'ALL DAY')+'</b><span>'+esc(e.name)+'<br><small>'+esc(e.person)+'</small></span>'+(e.remote?'↻':button('Edit','editEvent',e.i)+button('×','event',e.i)))
  if(!events.length)$('agenda').innerHTML='<p>No events for this day.</p>'
  let meal=db.meals[day],r=db.recipes.findIndex(x=>x.name===meal)
  $('dinner').innerHTML='<small>'+(day===iso(new Date())?'TONIGHT':'DINNER')+'</small><h2>'+esc(meal||'What’s for dinner?')+'</h2>'+(r>=0?button('Add ingredients','shop',r):'')+(meal?button('Remove','remove',0):'')
@@ -179,7 +192,7 @@ $('date').onchange=e=>{if(e.target.value){day=e.target.value;render()}}
 $('today').onclick=()=>{day=iso(new Date());render()}
 document.addEventListener('click',e=>{
  let {act,i}=e.target.dataset;i=+i
- if(!act||busy)return
+ if(!act||busy||act==='editEvent')return
  if(act==='day'){day=iso(offset(i));render();return}
  if(act==='unlink')return sync({kind:'calendar',id:info.feeds[i].id},'/connect')
  if(act==='edit'){editing=i;for(let k in db.recipes[i])$('recipe').elements[k].value=db.recipes[i][k];$('editor').open=true;return}
@@ -193,5 +206,5 @@ document.addEventListener('click',e=>{
   if(act==='shop')d.recipes[i].ingredients.split('\n').forEach(s=>add(d,s.trim()))
  })
 })
-</script><script src="/hls.js"></script><script src="/shell.js"></script><script>sync();setInterval(()=>{if(!document.hidden&&!customizing)sync()},10000)
+</script><script src="/hls.js"></script><script src="/shell.js"></script><script src="/commands.js"></script><script>sync();setInterval(()=>{if(!document.hidden&&!customizing)sync()},10000)
 </script></html>
