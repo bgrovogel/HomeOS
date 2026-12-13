@@ -42,6 +42,7 @@ test("the pull request template keeps the required release checks", () => {
  const required = [
   "Regression test",
   "Local verification",
+  "Feature ownership, dependencies and code readability",
   "Validation and error handling",
   "Saved state and observable side effects",
   "Household data, secrets and log fields",

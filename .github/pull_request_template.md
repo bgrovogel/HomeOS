@@ -6,6 +6,7 @@ Describe the behavior change and link the tracker item.
 
 - [ ] Regression test or a reason a regression test cannot exercise this change
 - [ ] Local verification commands and results
+- [ ] Feature ownership, dependencies and code readability reviewed
 - [ ] Validation and error handling reviewed
 - [ ] Saved state and observable side effects verified
 - [ ] Household data, secrets and log fields reviewed
