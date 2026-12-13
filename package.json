@@ -2,5 +2,8 @@
   "dependencies": {
     "hls.js": "1.6.13",
     "ical.js": "2.2.1"
+  },
+  "devDependencies": {
+    "playwright-core": "1.55.0"
   }
 }

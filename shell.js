@@ -526,8 +526,8 @@ function compactDevice(d){
 function showBoard(){
  if(!info)return
  let today=iso(new Date()),now=new Date()
- const entries=[...db.events,...info.external].filter(x=>x.day===today&&(!profile||x.person===profile||x.person==="Family")).sort((x,y)=>x.time.localeCompare(y.time))
- $('schedule').innerHTML=entries.slice(0,3).map(e=>'<div class=line><b>'+esc(e.time||'All day')+'</b><span>'+esc(e.name)+'</span></div>').join('')||'<p>No events scheduled for today.</p>'
+ const entries=eventsFor(today,profile||'Everyone')
+ $('schedule').innerHTML=entries.slice(0,3).map(e=>'<div class=line><b style="color:'+personColor(e.person)+'">'+esc(e.time||'All day')+'</b><span>'+esc(e.name)+'</span></div>').join('')||'<p>No events scheduled for today.</p>'
  $('mealName').textContent=db.meals[today]||'Dinner is open'
  $('mealLink').textContent=db.meals[today]?'View meal plan →':'Plan tonight’s meal →'
  const items=db.items.filter(i=>!i.done)

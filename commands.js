@@ -132,7 +132,7 @@ $('review').onsubmit=async e=>{
  if(!review||review.rev!==db.rev){statusNote('Calendar changed. Please start again.');return}
  const event={name:$('evName').value.trim(),day:$('evDay').value,time:$('evTime').value,person:$('evWho').value}
  if(!event.name)return
- const ok=await change(d=>{if(review.index<0)d.events.push(event);else d.events[review.index]=event})
+ const ok=await change(d=>{if(review.index<0)d.events.push(event);else d.events[review.index]={...d.events[review.index],...event}})
  if(ok){review=null;$('review').hidden=true;day=event.day;$('filter').value='Everyone';render();statusNote('Saved to HomeOS for '+event.day+'.');promptField.value=''}
  else statusNote('Unable to save. Check the dashboard and retry.')
 }
@@ -159,6 +159,7 @@ async function interpret(raw){
  if(move){
   const hits=db.events.map((e,i)=>({...e,i})).filter(e=>e.name.toLowerCase()===move[1].toLowerCase())
   if(hits.length!==1)return statusNote('Choose Edit beside a local event in Household. Imported events are read-only.')
+  if(hits[0].repeat&&hits[0].repeat!=='none'||hits[0].end)return statusNote('Choose Edit in Household to move a series or an appointment with an end time.')
   const dest=understandDate(move[2])
   if(dest&&!dest.name)return preview({...hits[0],day:dest.day,time:dest.time||hits[0].time},hits[0].i)
  }
@@ -170,5 +171,3 @@ async function interpret(raw){
 }
 $('commandForm').onsubmit=e=>{e.preventDefault();audioReady();interpret(promptField.value)}
 document.querySelectorAll('[data-example]').forEach(b=>b.onclick=()=>{promptField.value=b.textContent;promptField.focus()})
-document.addEventListener('click',e=>{if(e.target.dataset.act==='editEvent'){openAssistant();const i=+e.target.dataset.i;preview(db.events[i],i)}})
-

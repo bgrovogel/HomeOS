@@ -75,3 +75,13 @@ For every new feature, use a stable tile identifier, register a readable name, a
 ## Chores and rewards
 
 In Household, pick a calendar date and add a one-time, daily or weekly chore. Assign it to a member or Family. Complete it on or after its date by selecting that date. Use All chores & schedules to edit or remove entries. Changing a schedule does not erase earned points. In Rewards choose a member, create an editable reward and redeem it against their balance. Undo in Points history also works for removed schedules. These are shared household controls without parent-only restrictions. Customize the two panels and the overview progress tile separately.
+
+## Family calendar
+
+Open Household and select New event to add a local appointment. Set a person, date, optional same-day times, location and notes. Daily, weekday, weekly and monthly repeats can have an inclusive end date. Monthly repeats skip months without the chosen day.
+
+Choose a day, week or month view and a Sunday or Monday start. Each browser remembers those choices by profile. The overview also shows today's recurring appointments.
+
+Editing one occurrence creates an independent event. Later series changes or deletion leave that event alone. Removing one occurrence skips only that date. Use the calendar editor to move recurring events or appointments with end times. Imported subscriptions remain read-only.
+
+Run node calendar.test.mjs from the repository root with dependencies installed, Chrome on Windows and port 4199 available. The test uses a temporary data directory.
