@@ -28,6 +28,7 @@ if (documentPreview)
 WebApplication app = builder.Build();
 app.UseRouting();
 app.UseMiddleware<HomeOS.Api.RequestTelemetry>();
+app.UseMiddleware<HomeOS.Api.RequestOriginGuard>(HomeOS.Api.OriginPolicy.From(builder.Configuration, profile.LoopbackOnly));
 if (documentPreview)
 {
     app.MapOpenApi();
