@@ -254,3 +254,19 @@ for (const profile of ["Cloud", "Local", "Hybrid"]) {
 		}
 	});
 }
+
+test("shows a stale feed warning without hiding cached events", async ({
+	page,
+}) => {
+	// Arrange
+	await page.route("**/api/v1/calendar/feeds", (route) =>
+		route.fulfill({ json: [{ owner: "Family", stale: true }] }),
+	);
+	// Act
+	await page.goto("/");
+	// Assert
+	await expect(
+		page.getByText("Family calendar may be out of date."),
+	).toBeVisible({ timeout: 1800 });
+	await expect(page.getByText("Holiday", { exact: true })).toBeVisible();
+});

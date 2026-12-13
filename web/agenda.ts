@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, signal } from "@angular/core";
+import * as v from "valibot";
 import { move, type Period, visibleDays } from "./calendar";
 import { parseAgenda } from "./contract";
 import { Editor } from "./editor";
@@ -55,6 +56,7 @@ export class Agenda {
 			return groups;
 		}, new Map<string, ReturnType<typeof parseAgenda>>()),
 	);
+	readonly feedWarning = signal("");
 	readonly message = signal("");
 	private readonly formatter = new Intl.DateTimeFormat("en-US", {
 		weekday: "short",
@@ -75,6 +77,10 @@ export class Agenda {
 	readonly reload = signal(0);
 
 	constructor() {
+		effect((cleanup) => {
+			const timer = setInterval(() => this.reload.update((n) => n + 1), 600000);
+			cleanup(() => clearInterval(timer));
+		});
 		effect(() => {
 			const settings = this.settings();
 			try {
@@ -94,6 +100,7 @@ export class Agenda {
 				owner: this.settings().owner,
 			});
 			void this.load(query, controller.signal);
+			void this.checkFeeds(controller.signal);
 		});
 	}
 	update(change: Partial<ReturnType<typeof preferences>>) {
@@ -109,6 +116,28 @@ export class Agenda {
 	}
 	shift(step: -1 | 1) {
 		this.select(move({ day: this.day(), mode: this.settings().mode }, step));
+	}
+	private async checkFeeds(signal: AbortSignal) {
+		try {
+			const response = await fetch("/api/v1/calendar/feeds", {
+				signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
+			});
+			if (!response.ok) throw new Error();
+			const feeds = v.parse(
+				v.array(v.strictObject({ owner: v.string(), stale: v.boolean() })),
+				await response.json(),
+			);
+			if (!signal.aborted)
+				this.feedWarning.set(
+					feeds
+						.filter((feed) => feed.stale)
+						.map((feed) => `${feed.owner} calendar may be out of date.`)
+						.join(" "),
+				);
+		} catch {
+			if (!signal.aborted)
+				this.feedWarning.set("Calendar refresh status unavailable.");
+		}
 	}
 	private async load(query: URLSearchParams, signal: AbortSignal) {
 		this.entries.set([]);

@@ -48,3 +48,11 @@ Launch the web preview as above. For Hybrid use the same household ID and databa
 Scope is fixed by server configuration. Every row uses a household and appointment composite key. A database concurrency token enforces stale-write rejection and detached dates use a single SaveChanges transaction. This boundary assumes one trusted installation per host. It is not authentication. Keep all deployments on loopback. Initial schema creation uses EnsureCreated. Versioned upgrades, restore rehearsal and migration of household records remain open in MIG-09.
 
 Cloud is a stateless capability demonstration. Before offering hosted calendar writes, implement authenticated household resolution, shared durable storage with conditional writes, request deduplication and a managed scheduling adapter. Verify multiple worker instances and cold starts using the same tests. Before enabling Hybrid connectivity require explicit pairing, revocation, encrypted transport and offline reconciliation tests. No provider resources are provisioned by these settings.
+
+## Offline calendar import
+
+Development reads an embedded ICS sample anchored on leap day 2028. Local and Hybrid look for one optional read-only file at <database-path>.feeds/<household-guid-without-hyphens>/Family.ics using lowercase GUID digits. Use a dedicated synthetic calendar outside the repository. Cloud exposes no calendar data routes.
+
+The feed is checked at startup and every ten minutes. A missing file after first load, unreadable file, oversized file (more than 2,000,000 bytes) or parse failure marks the feed stale. The last successful snapshot stays in memory until a successful refresh or process restart. Replace the file atomically to avoid partial reads. A valid empty calendar clears the snapshot. GET /api/v1/calendar/feeds reports owner and stale status. The Angular agenda checks the status when loading a date range and every ten minutes.
+
+Import covers event starts from seven local days ago through 92 days ahead. Named and UTC times use the server time zone. Floating wall times and all-day dates keep their calendar labels. The pilot only wires the Family owner. Account-backed provider feeds and per-person configuration still need migration. No live calendar credentials are used by this adapter.

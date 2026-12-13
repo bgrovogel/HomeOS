@@ -18,7 +18,8 @@ For each slice record the source behavior, write and run a failing test, impleme
 - [x] MIG-05 Added GET /api/v1/calendar/agenda with day, optional days (1–42) and optional owner. Synthetic dates span 2028-02-28 through 2028-03-01. Ten API and three client cases failed first. The strict parser and Playwright comparison with legacy eventsFor passed for four profile filters. Full local gates passed with 45 NUnit, 12 Vitest and 5 browser cases.
 - [x] MIG-06 Angular preview now supports day/week/month, Sunday/Monday start, month-end clamping, colored profile filters and local preference recovery on synthetic data. Twelve date tests failed first, then passed in three time zones. Keyboard, touch, retry and persistence tested in Chrome. Full local gates passed with 45 NUnit, 24 Vitest, 7 browser cases and 42 Core mutations.
 - [x] MIG-07 Angular editor and process-local API for create, edit, delete, series changes and single exceptions. Nine API cases and a browser workflow failed before implementation. Verified read-only imports, detached events, invalid changes and stale-version rejection. Passed 55 NUnit, 25 Vitest and 8 browser cases. Preview changes reset on restart.
-- [ ] MIG-08 Port ICS parsing, feed ownership, scheduled refresh and stale status using offline fixtures. Cover canceled events, DST and refresh failures.
+- [x] MIG-08a Offline ICS import and shared Family ownership with scheduled refresh and stale warnings. Five red tests, a failing clock test and a browser regression now pass. Verified DST, all-day events, exclusions, shifted and cancelled instances, stale retention and recovery. See ENGINEERING.md.
+- [ ] MIG-08b Complete per-person subscription ownership and add/remove workflows. Exercise provider URL refresh through mocked transports with no live credentials.
 
 ## Remaining parity and rollout
 

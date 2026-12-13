@@ -17,6 +17,7 @@
   <label>Selected date<input #date type="date" min="0002-01-01" max="9998-12-31" [value]="day()" (change)="select(date.value); date.value=day()"></label>
   <button type="button" aria-label="Next period" (click)="shift(1)">→</button>
  </div>
+ @if(feedWarning()){<p role="alert">{{feedWarning()}}</p>}
  <p aria-live="polite">{{message()}}</p>
  @if(message()==="Could not load the calendar."){
   <button type="button" (click)="reload.set(reload()+1)">Retry calendar</button>
