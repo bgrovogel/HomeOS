@@ -65,7 +65,8 @@ Apply feature-level diagnostics as each migration slice lands. The diagnostics v
 - [x] MIG-11h Read staged chore schedules and completion state through the API. Verified leap-day recurrence, Family visibility, owner filters and same-day completion.
 - [x] MIG-11i Show the chore schedule and completion state by date and profile in Angular. Verified empty, failed and recovered requests and route accessibility.
 - [x] MIG-11j Complete a scheduled chore through the API, with atomic points recording, duplicate request protection and future-date validation.
-- [ ] MIG-11 Port chore editing and completion controls, rewards and overview cards.
+- [x] MIG-11k Complete due chores from the Angular schedule and refresh the status for the selected date.
+- [ ] MIG-11 Port chore editing and undo, rewards and overview cards.
 - [ ] MIG-12 Port groceries, bulk paste, edit, hide, clear, undo and redo.
 - [ ] MIG-13 Port recipes, images, portions, favorites, meal planning and shopping review.
 - [ ] MIG-14 Port typed commands, local speech, timers and action review.

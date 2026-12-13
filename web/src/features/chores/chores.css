@@ -12,3 +12,7 @@
 	font: inherit;
 	min-height: 44px;
 }
+
+:host button {
+	min-height: 44px;
+}

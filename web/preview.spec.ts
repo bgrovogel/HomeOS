@@ -1002,3 +1002,48 @@ test("the chore schedule lets a family browse a date and recover from an error",
 		"Retry should replace the error with the returned empty schedule",
 	).toBeVisible();
 });
+
+test("completing a chore refreshes the selected schedule", async ({ page }) => {
+	// Arrange
+	let completed = false;
+	let submittedDay = "";
+	await page.route("**/api/v1/household/chores/agenda?*", (route) =>
+		route.fulfill({
+			json: [
+				{
+					id: "dishes",
+					name: "Dishes",
+					person: "Family",
+					points: 5,
+					completed,
+				},
+			],
+		}),
+	);
+	await page.route("**/api/v1/household/chores/dishes/complete", (route) => {
+		submittedDay = route.request().postDataJSON().day;
+		completed = true;
+		return route.fulfill({ status: 204 });
+	});
+	await page.goto("/#chores");
+	const chore = page.getByRole("listitem").filter({ hasText: "Dishes" });
+
+	// Act
+	await chore
+		.getByRole("button", { name: "Complete Dishes" })
+		.click({ timeout: 3000 });
+
+	// Assert
+	await expect(
+		chore.getByText(/Done/),
+		"The schedule should show the completed occurrence after refreshing",
+	).toBeVisible();
+	expect(
+		submittedDay,
+		"The completion should use the date shown on the chore schedule",
+	).toBe("2028-02-29");
+	await expect(
+		chore.getByRole("button", { name: "Complete Dishes" }),
+		"A completed occurrence should stop offering duplicate completion",
+	).toHaveCount(0);
+});

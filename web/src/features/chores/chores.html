@@ -2,14 +2,15 @@
  <h1 id="chores-heading">Chores</h1>
  <div class="chores-filters">
  <label for="chore-date">Chore date</label>
- <input id="chore-date" type="date" #date [value]="day()" (change)="chooseDay(date.value)" />
+ <input id="chore-date" type="date" #date [value]="day()" [disabled]="saving() !== null" (change)="chooseDay(date.value)" />
  <label for="chore-owner">Chore profile</label>
- <select id="chore-owner" #profile (change)="owner.set(profile.value)">
+ <select id="chore-owner" #profile [disabled]="saving() !== null" (change)="owner.set(profile.value)">
  @for(name of owners(); track name){
  <option [value]="name" [selected]="owner() === name">{{name}}</option>
  }
  </select>
  </div>
+ @if(completionError()){<p role="alert">{{completionError()}}</p>}
  @if(loading()){<p aria-live="polite">Loading chores…</p>}
  @else if(error()){
  <p role="alert">Could not load chores.</p>
@@ -18,7 +19,11 @@
  @else if(items().length){
  <ul>
  @for(item of items(); track item.id){
- <li><strong>{{item.name}}</strong> · {{item.person}} · {{item.points}} points · {{item.completed ? 'Done' : 'Open'}}</li>
+ <li><strong>{{item.name}}</strong> · {{item.person}} · {{item.points}} points · {{item.completed ? 'Done' : 'Open'}}
+ @if(!item.completed && canComplete()){
+ <button type="button" [attr.aria-label]="'Complete ' + item.name" [disabled]="saving() !== null" (click)="complete(item.id)">Complete</button>
+ }
+ </li>
  }
  </ul>
  }
