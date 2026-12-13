@@ -1,0 +1,113 @@
+<section aria-labelledby="meals-heading">
+ <h1 id="meals-heading">Meals</h1>
+ @if(error()){<p role="alert">{{error()}}</p>}
+ @if(!cookbook()){
+ @if(busy()){<p aria-live="polite">Loading meals…</p>}
+ @else{<button type="button" (click)="reload()">Reload meals</button>}
+ } @else {
+ <h2>Seven dinners</h2>
+ <div class="actions">
+ <button type="button" [disabled]="busy()" (click)="shift(-7)">Previous seven days</button>
+ <button type="button" [disabled]="busy()" (click)="shift(7)">Next seven days</button>
+ <button type="button" [disabled]="busy()" (click)="openReview()">Review shopping list</button>
+ </div>
+ <ul class="week">
+ @for(day of days(); track day){
+ <li>
+ <button type="button" [attr.aria-pressed]="planning() === day" [disabled]="busy()" (click)="openPlan(day)">
+ <span>{{dayLabel(day)}}</span>
+ <span>{{mealText(day)}}</span>
+ </button>
+ </li>
+ }
+ </ul>
+ @if(planning(); as day){
+ <form aria-labelledby="plan-heading" (submit)="$event.preventDefault(); savePlan(planDish, planServings, shopNow.checked)">
+ <h2 id="plan-heading">Plan {{dayLabel(day)}}</h2>
+ <label for="dinner-name">Dinner</label>
+ <input id="dinner-name" #planDish list="recipe-names" required [value]="planName()" [disabled]="busy()" (input)="planName.set(planDish.value); preview(planDish.value, planServings.value)" />
+ <datalist id="recipe-names">
+ @for(recipe of cookbook()?.recipes ?? []; track recipe.name){<option [value]="recipe.name"></option>}
+ </datalist>
+ <label for="planned-servings">Planned servings</label>
+ <input id="planned-servings" #planServings type="number" min="1" max="100" required [value]="planPortions()" [disabled]="busy() || !knownRecipe(planName())" (input)="preview(planDish.value, planServings.value)" />
+ <button type="button" [disabled]="busy()" (click)="suggest(planDish, planServings)">Suggest dinner</button>
+ <label><input #shopNow type="checkbox" [disabled]="busy() || !knownRecipe(planName())" /> Add ingredients to groceries</label>
+ <pre aria-live="polite">{{scaled()}}</pre>
+ <button type="submit" [disabled]="busy()">Save dinner</button>
+ <button type="button" [disabled]="busy()" (click)="removeDinner(day)">Remove dinner</button>
+ <button type="button" (click)="planning.set(null)">Close</button>
+ </form>
+ }
+ @if(review(); as list){
+ <section aria-labelledby="review-heading">
+ <h2 id="review-heading">Shopping review</h2>
+ <p>{{list.note}}</p>
+ <div #reviewBox>
+ @for(line of list.lines; track line.name){
+ <label>
+ <input type="checkbox" [value]="line.name" [checked]="!line.listed" [disabled]="line.listed || busy()" />
+ {{line.name}}@if(line.uses > 1){ · {{line.uses}} uses}@if(line.listed){ · already listed}
+ </label>
+ }
+ </div>
+ <button type="button" [disabled]="busy()" (click)="accept(reviewBox)">Add selected ingredients</button>
+ <button type="button" (click)="review.set(null)">Close review</button>
+ </section>
+ }
+ <h2>Recipes</h2>
+ <label for="recipe-search">Search recipes</label>
+ <input id="recipe-search" type="search" (input)="query.set(recipeSearch.value)" #recipeSearch />
+ <button type="button" [attr.aria-pressed]="favoritesOnly()" (click)="favoritesOnly.set(!favoritesOnly())">{{favoritesOnly() ? '★ Favorites' : '☆ Favorites'}}</button>
+ <button type="button" (click)="edit()">Add a recipe</button>
+ @if(visibleRecipes().length){
+ <ul class="recipes">
+ @for(recipe of visibleRecipes(); track recipe.name){
+ <li>
+ @if(recipe.photo){<img [src]="recipe.photo" alt="" width="100" />}
+ <h3>{{recipe.favorite ? '★ ' : ''}}{{recipe.name}}</h3>
+ <p>Serves {{recipe.serves}}</p>
+ <pre>{{recipe.ingredients}}
+
+{{recipe.method}}</pre>
+ <div class="actions">
+ <button type="button" [attr.aria-label]="(recipe.favorite ? 'Unfavorite ' : 'Favorite ') + recipe.name" [disabled]="busy()" (click)="toggleFavorite(recipe)">{{recipe.favorite ? '★ Unfavorite' : '☆ Favorite'}}</button>
+ <button type="button" [attr.aria-label]="'Plan ' + recipe.name" [disabled]="busy()" (click)="planRecipe(recipe)">Plan dinner</button>
+ <button type="button" [attr.aria-label]="'Add ' + recipe.name + ' ingredients'" [disabled]="busy()" (click)="shopRecipe(recipe)">Add ingredients</button>
+ <button type="button" [attr.aria-label]="'Edit ' + recipe.name" [disabled]="busy()" (click)="edit(recipe)">Edit</button>
+ <button type="button" [attr.aria-label]="'Delete ' + recipe.name" [disabled]="busy()" (click)="removing.set(recipe.name)">Delete</button>
+ </div>
+ @if(removing() === recipe.name){
+ <p>Delete this recipe?</p>
+ <button type="button" [disabled]="busy()" (click)="remove(recipe.name)">Confirm delete</button>
+ <button type="button" (click)="removing.set(null)">Keep recipe</button>
+ }
+ </li>
+ }
+ </ul>
+ } @else {
+ <p>{{(cookbook()?.recipes.length ?? 0) ? 'No matching recipes.' : 'Add your first recipe to start planning.'}}</p>
+ }
+ @if(draft(); as current){
+ <form (submit)="$event.preventDefault(); saveRecipe(recipeForm)" #recipeForm>
+ <h2>{{current.original ? 'Edit recipe' : 'Add a recipe'}}</h2>
+ <label for="recipe-name">Recipe name</label>
+ <input id="recipe-name" name="name" required maxlength="200" [value]="current.recipe.name" [disabled]="busy()" />
+ <label for="original-servings">Original servings</label>
+ <input id="original-servings" name="serves" type="number" min="1" max="100" required [value]="current.recipe.serves" [disabled]="busy()" />
+ <label for="recipe-ingredients">Ingredients</label>
+ <textarea id="recipe-ingredients" name="ingredients" required [value]="current.recipe.ingredients" [disabled]="busy()"></textarea>
+ <label for="recipe-method">Instructions</label>
+ <textarea id="recipe-method" name="method" required [value]="current.recipe.method" [disabled]="busy()"></textarea>
+ <label for="recipe-photo">Photo</label>
+ <input id="recipe-photo" #photo type="file" accept="image/jpeg,image/png,image/webp" [disabled]="busy()" (change)="choosePhoto(photo, recipeForm)" />
+ @if(current.recipe.photo){
+ <img [src]="current.recipe.photo" alt="Recipe preview" width="100" />
+ <button type="button" [disabled]="busy()" (click)="clearPhoto(recipeForm)">Remove photo</button>
+ }
+ <button type="submit" [disabled]="busy()">Save recipe</button>
+ <button type="button" (click)="draft.set(null)">Cancel</button>
+ </form>
+ }
+ }
+</section>
