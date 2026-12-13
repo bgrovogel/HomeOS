@@ -17,10 +17,34 @@
  </fieldset>
  }
  </header>
-@if(route() === 'profiles'){<homeos-profiles/>}
-@if(route() === 'chores'){<homeos-chores/>}
-@if(route() === 'rewards'){<homeos-rewards/>}
-@if(route() === 'groceries'){<homeos-groceries/>}
+@if(route() === 'profiles'){
+ @defer (on immediate) {
+  <homeos-profiles/>
+ } @placeholder {
+  <p>Loading profiles…</p>
+ }
+}
+@if(route() === 'chores'){
+ @defer (on immediate) {
+  <homeos-chores/>
+ } @placeholder {
+  <p>Loading chores…</p>
+ }
+}
+@if(route() === 'rewards'){
+ @defer (on immediate) {
+  <homeos-rewards/>
+ } @placeholder {
+  <p>Loading rewards…</p>
+ }
+}
+@if(route() === 'groceries'){
+ @defer (on immediate) {
+  <homeos-groceries/>
+ } @placeholder {
+  <p>Loading groceries…</p>
+ }
+}
 @if(route() === 'meals'){
  @defer (on immediate) {
   <homeos-meals/>
