@@ -1,10 +1,15 @@
 <#
 .SYNOPSIS
-Reports the state of a HomeOS pilot and never prints a secret.
+Reports the state of a HomeOS pilot. The report holds fixed fields only, so it is meant to be safe to share, but read it first.
 
 .DESCRIPTION
 Read-only. Checks tool versions, configuration, ports, API and web health, an optional Home Assistant
-connection and log locations. Output passes through the redaction filter in Pilot.Common.ps1.
+connection and log locations. Each value in the report is built from fixed fields (versions, statuses, counts,
+ports). Text from the outside world passes through a pattern filter in Pilot.Common.ps1 that reduces leaks but
+cannot guarantee there are none. Log text is withheld unless -IncludeLogText is given, and even then only the
+level and category of .NET logger header lines are shown. -OutFile creates a new file (owner access only),
+refuses an existing one unless -Force, and refuses anything under a folder named private or inside the install
+folder other than its logs folder.
 Exit code 0 means no check failed. Exit code 1 means at least one failed.
 
 .EXAMPLE
@@ -21,9 +26,12 @@ param(
     [string]$HomeAssistantTokenFile = $env:HOMEOS_HA_TOKEN_FILE,
     [switch]$AllowNonLoopbackHomeAssistant,
     [int]$TailLines = 0,
+    [switch]$IncludeLogText,
     [switch]$Json,
-    [string]$OutFile
+    [string]$OutFile,
+    [switch]$Force
 )
+#Requires -Version 7.0
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Pilot.Common.ps1')
 trap { [Console]::Error.WriteLine('error: ' + (Get-RedactedText -Text $_.Exception.Message)); exit 1 }
@@ -189,16 +197,24 @@ if ($install) {
     $logFiles = @(Get-ChildItem -LiteralPath $install.logs -File -ErrorAction SilentlyContinue)
     Add-Check 'logs' 'folder' 'pass' "$($install.logs) holds $($logFiles.Count) files ($([Math]::Round((($logFiles | Measure-Object Length -Sum).Sum) / 1KB, 1)) KB)"
     foreach ($file in $logFiles) { Add-Check 'logs' $file.Name 'skip' "$([Math]::Round($file.Length / 1KB, 1)) KB, modified $($file.LastWriteTimeUtc.ToString('yyyy-MM-ddTHH:mm:ssZ')) UTC" }
-    if ($TailLines -gt 0) {
+    if ($TailLines -gt 0 -and -not $IncludeLogText) {
+        Add-Check 'logs' 'text' 'skip' 'log text withheld; pass -IncludeLogText to show the level and category of logger header lines'
+    } elseif ($TailLines -gt 0) {
         foreach ($file in $logFiles | Where-Object { $_.Name -like 'api.*.log' -or $_.Name -like 'web.*.log' }) {
             $tail = @(Get-Content -LiteralPath $file.FullName -Tail $TailLines -ErrorAction SilentlyContinue)
-            Add-Check 'logs' "tail $($file.Name)" 'skip' $(if ($tail.Count) { ($tail -join ' | ') } else { 'empty' })
+            $safe = Get-SafeLogLines -Lines $tail
+            $headers = if ($safe.shown.Count) { $safe.shown -join ' | ' } else { 'no logger header lines' }
+            Add-Check 'logs' "tail $($file.Name)" 'skip' "$headers; $($safe.withheld) lines withheld"
         }
     }
 } else { Add-Check 'logs' 'folder' 'skip' 'give -InstallPath to list log files; the API writes to the console of whatever started it' }
 
 $text = Format-PilotReport -Title 'HomeOS pilot diagnostics' -Checks $checks.ToArray() -Json:$Json -Secrets $secrets.ToArray()
-if ($OutFile) { Set-Content -LiteralPath $OutFile -Value $text -Encoding UTF8 }
+if ($OutFile) {
+    $installRoot = if ($install) { $install.root } else { '' }
+    $written = Write-PilotReportFile -Path $OutFile -Text $text -Force:$Force -InstallRoot $installRoot
+    Write-Output "report written to $(Get-RedactedText $written)"
+}
 Write-Output $text
 if (@($checks | Where-Object status -eq 'fail').Count -gt 0) { exit 1 }
 exit 0

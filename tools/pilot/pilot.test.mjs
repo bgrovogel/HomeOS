@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, existsSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer as createHttpServer } from "node:http";
 import { createServer as createTcpServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -12,7 +12,9 @@ import { fileURLToPath } from "node:url";
 // Exercises the pilot scripts with synthetic loopback services only. No HomeOS build, household data or live device is used.
 const pilot = path.dirname(fileURLToPath(import.meta.url));
 const repository = path.resolve(pilot, "../..");
-const powershell = ["pwsh", "powershell"].find(name => spawnSync(name, ["-NoProfile", "-Command", "exit 0"]).status === 0);
+// The scripts require PowerShell 7. Windows PowerShell 5.1 is not supported and is not used here.
+const powershell = spawnSync("pwsh", ["-NoProfile", "-Command", "exit 0"]).status === 0 ? "pwsh" : undefined;
+if (!powershell && process.env.CI) throw new Error("PowerShell 7 (pwsh) is required on CI");
 const temporary = mkdtempSync(path.join(tmpdir(), "homeos-pilot-test-"));
 after(() => rmSync(temporary, { recursive: true, force: true }));
 
@@ -81,33 +83,87 @@ function checkFor(report, area, name) {
  return found;
 }
 
-const skip = powershell ? false : "PowerShell (pwsh or powershell) is not installed";
+const skip = powershell ? false : "PowerShell 7 (pwsh) is not installed";
 
-test("redaction removes tokens, links, queries and outside addresses but keeps loopback and commit IDs", { skip }, () => {
- const jwt = ["eyJhbGciOiJIUzI1NiJ9", Buffer.from('{"sub":"synthetic"}').toString("base64url"), randomBytes(24).toString("base64url")].join(".");
- const github = "gh" + "p_" + randomBytes(27).toString("hex").slice(0, 36);
- const bearer = randomBytes(18).toString("hex");
- const household = "3f2a91bc-1d4e-4f6a-9b7c-0123456789ab";
- const commit = "0123456789abcdef0123456789abcdef01234567";
- const lines = [
-  "Authorization: Bearer " + bearer,
-  "GET https://example.test/feed?token=synthetic-query-value&x=1",
-  "webcal://calendar.example.test/private/basic.ics",
-  "https://synthetic-user:synthetic-password@host.example.test/path",
-  jwt,
-  "password=hunter2hunter2",
-  '{"token": "synthetic-json-value"}',
-  "linked with " + github,
-  "connect to 192.0.2.44 and http://127.0.0.1:5187/api/v1/capabilities",
-  "household " + household,
-  "commit " + commit,
- ];
- const output = expression("Get-RedactedText -Text $env:SAMPLE", { SAMPLE: lines.join("\n") });
- const leaked = [bearer, "synthetic-query-value", "basic.ics", "synthetic-password", jwt, "hunter2hunter2", "synthetic-json-value", github, "192.0.2.44", household];
- for (const secret of leaked) assert.ok(!output.includes(secret), "Redaction leaked a sensitive value that starts with " + secret.slice(0, 6) + "\n" + output);
- assert.ok(output.includes("http://127.0.0.1:5187/api/v1/capabilities"), "Loopback URLs stay readable\n" + output);
- assert.ok(output.includes(commit), "Commit IDs stay readable\n" + output);
- assert.match(output, /\[redacted/, "Redaction marks what it removed");
+// Each case isolates one leak shape so that deleting any single redaction rule fails at least one case.
+function base64WithPlusAndSlash(bytes) {
+ for (;;) {
+  const value = randomBytes(bytes).toString("base64");
+  if (value.includes("+") && value.includes("/")) return value;
+ }
+}
+const pem = ["-----BEGIN " + "PRIVATE KEY-----", base64WithPlusAndSlash(48), base64WithPlusAndSlash(48), "-----END " + "PRIVATE KEY-----"].join("\n");
+const dataProtectionKey = base64WithPlusAndSlash(64);
+const standardBase64 = base64WithPlusAndSlash(32);
+const jwt = ["eyJhbGciOiJIUzI1NiJ9", Buffer.from('{"sub":"synthetic"}').toString("base64url"), randomBytes(24).toString("base64url")].join(".");
+const githubToken = "gh" + "p_" + randomBytes(27).toString("hex").slice(0, 36);
+const commit = "0123456789abcdef0123456789abcdef01234567";
+const redactionCases = [
+ ["basic authorization header", "Authorization: Basic c3ludGg9", ["c3ludGg9"]],
+ ["short key block", "-----BEGIN CERTIFICATE-----\nSHORTBODY\n-----END CERTIFICATE-----", ["SHORTBODY"]],
+ ["loopback query string", "http://127.0.0.1:5187/x?synthq=SYNTHQUERYVALUE", ["SYNTHQUERYVALUE"]],
+ ["loopback calendar file", "http://127.0.0.1:5187/cal/synthplan.ics", ["synthplan"]],
+ ["hardware address with dashes", "adapter aa-bb-cc-dd-ee-0f", ["aa-bb-cc-dd-ee-0f"]],
+ ["authorization header", "Authorization: Bearer SYNTHBEARER12345678", ["SYNTHBEARER12345678"]],
+ ["bearer text", "sent Bearer SYNTHBEARER12345678 upstream", ["SYNTHBEARER12345678"]],
+ ["cookie header", "Cookie: sid=SYNTHCOOKIEVALUE", ["SYNTHCOOKIEVALUE"]],
+ ["set-cookie header", "Set-Cookie: .AspNetCore.Antiforgery.x=SYNTHANTIFORGERY; path=/", ["SYNTHANTIFORGERY"]],
+ ["api key header", "X-Api-Key: synthapikeyvalue", ["synthapikeyvalue"]],
+ ["home assistant header", "x-ha-access: synthhaaccess", ["synthhaaccess"]],
+ ["session key name", "sessionid=synthsessionvalue", ["synthsessionvalue"]],
+ ["private key name", "privateKey: synthprivatevalue", ["synthprivatevalue"]],
+ ["password with spaces", "Pwd=Synth Pass 123", ["Synth Pass 123"]],
+ ["password pair", "password=hunter2synth", ["hunter2synth"]],
+ ["json token", '{"token": "synth-json-value"}', ["synth-json-value"]],
+ ["email", "contact person.synthetic@example.test now", ["person.synthetic@example.test"]],
+ ["local host name", "reached homeassistant.local and nas.lan", ["homeassistant.local", "nas.lan"]],
+ ["ipv6 link local", "bound fe80::1ff:fe23:4567:890a here", ["fe80::1ff:fe23:4567:890a"]],
+ ["ipv6 full", "peer 2001:db8:85a3:0:0:8a2e:370:7334 here", ["2001:db8:85a3:0:0:8a2e:370:7334"]],
+ ["mac address", "nic aa:bb:cc:dd:ee:ff up", ["aa:bb:cc:dd:ee:ff"]],
+ ["ipv4 outside", "connect to 192.0.2.44", ["192.0.2.44"]],
+ ["pem block", "key:\n" + pem + "\ndone", [pem.split("\n")[1], pem.split("\n")[2]]],
+ ["data protection key", "<masterKey><value>" + dataProtectionKey + "</value></masterKey>", [dataProtectionKey.slice(0, 16), dataProtectionKey.slice(-16)]],
+ ["standard base64", "secret blob " + standardBase64 + " end", [standardBase64.slice(0, 16)]],
+ ["hex 32", "digest " + randomBytes(16).toString("hex") + " end", []],
+ ["hex 64", "digest " + randomBytes(32).toString("hex") + " end", []],
+ ["jwt", jwt, [jwt.slice(0, 30)]],
+ ["github token", "linked with " + githubToken, [githubToken]],
+ ["household id", "household 3f2a91bc-1d4e-4f6a-9b7c-0123456789ab", ["3f2a91bc-1d4e-4f6a-9b7c-0123456789ab"]],
+ ["windows user lower case", "see c:\\users\\synthuser\\notes.txt", ["synthuser"]],
+ ["windows user forward slashes", "see C:/Users/synthuser/notes.txt", ["synthuser"]],
+ ["other windows user", "see C:\\Users\\OtherPerson\\notes.txt", ["OtherPerson"]],
+ ["unc path", "see \\\\SYNTHHOST\\share\\notes.txt", ["SYNTHHOST"]],
+ ["linux home", "see /home/synthuser/notes.txt", ["synthuser"]],
+ ["mac home", "see /Users/synthuser/notes.txt", ["synthuser"]],
+ ["private file name", "opened connections.json today", ["connections.json"]],
+ ["webcal unlisted host", "link webcal://cal.example.test/u/SYNTHSECRETPATH/feed", ["SYNTHSECRETPATH"]],
+ ["webcals unlisted host", "link webcals://cal.example.test/u/SYNTHSECRETPATH/feed", ["SYNTHSECRETPATH"]],
+ ["listed calendar host", "link https://calendar.google.com/calendar/ical/SYNTHSECRETPATH/basic.ics", ["SYNTHSECRETPATH"]],
+ ["url path on outside host", "GET https://example.test/feeds/SYNTHSECRETPATH/calendar", ["SYNTHSECRETPATH"]],
+ ["url query", "GET http://127.0.0.1:5187/x?token=synthquery&y=1", ["synthquery"]],
+ ["url credentials", "https://synthuser:synthpassword@host.example.test/p", ["synthpassword", "synthuser"]],
+];
+const keepCases = [
+ ["loopback url", "http://127.0.0.1:5187/api/v1/capabilities", "http://127.0.0.1:5187/api/v1/capabilities"],
+ ["ipv6 loopback", "listening on [::1]:5187", "[::1]:5187"],
+ ["commit id", "commit " + commit, commit],
+ ["clock time", "modified 2026-12-13T21:55:07Z and at 21:55:07 today", "2026-12-13T21:55:07Z and at 21:55:07 today"],
+ ["readable install path", "logs in /workspace/forge-mig18/pilot-install/logs", "/workspace/forge-mig18/pilot-install/logs"],
+ ["version text", "node v26.15.0 dotnet 11.0.101 git version 2.47.3", "node v26.15.0 dotnet 11.0.101 git version 2.47.3"],
+ ["plain words", "Data Protection key ring folder is set", "Data Protection key ring folder is set"],
+];
+
+test("redaction removes each known leak shape and keeps readable facts", { skip }, () => {
+ const cases = [...redactionCases, ...keepCases].map(([name, text]) => ({ name, text }));
+ const output = expression("$cases = $env:CASES | ConvertFrom-Json; ConvertTo-Json -Compress @($cases | ForEach-Object { Get-RedactedText -Text $_.text })", { CASES: JSON.stringify(cases) });
+ const results = JSON.parse(output.trim().split("\n").at(-1));
+ for (const [index, [name, , leaks]] of redactionCases.entries()) {
+  for (const leak of leaks) assert.ok(!results[index].includes(leak), "Redaction leaked for case '" + name + "': " + results[index]);
+  assert.match(results[index], /\[redacted|~/, "Case '" + name + "' should show what was removed: " + results[index]);
+ }
+ for (const [offset, [name, , keep]] of keepCases.entries()) {
+  assert.ok(results[redactionCases.length + offset].includes(keep), "Redaction removed readable text for case '" + name + "': " + results[redactionCases.length + offset]);
+ }
 });
 
 test("redaction removes exact secret values that no pattern recognizes", { skip }, () => {
@@ -346,3 +402,197 @@ test("install copies only committed files and records the commit", { skip }, asy
  assert.ok(!JSON.stringify(manifest).includes(source), "The manifest keeps paths relative");
 });
 
+
+// Log text. Raw lines never enter the report. Only level and category headers pass an allowlist.
+const sensitiveLogLines = [
+ "info: HomeOS.Api.RequestTelemetry[0]",
+ "      GET /api/v1/household/profiles person.synthetic@example.test homeassistant.local",
+ "warn: HomeOS.Api.Subscriptions[12]",
+ "      Cookie: sid=SYNTHLOGCOOKIE",
+ "      webcal://cal.example.test/u/SYNTHLOGSECRET/feed",
+ "      X-Api-Key: synthlogapikey",
+ "      C:\\Users\\SynthLogUser\\private\\connections.json",
+ "      <masterKey><value>" + base64WithPlusAndSlash(64) + "</value></masterKey>",
+ "free text without a level prefix SYNTHLOGFREETEXT",
+];
+const logLeaks = ["person.synthetic", "homeassistant.local", "SYNTHLOGCOOKIE", "SYNTHLOGSECRET", "synthlogapikey", "SynthLogUser", "connections.json", "masterKey", "SYNTHLOGFREETEXT"];
+
+test("log text is withheld by default", { skip }, async () => {
+ const root = fakeInstall("log-default-install");
+ writeFileSync(path.join(root, "logs", "api.out.log"), sensitiveLogLines.join("\n"));
+ const unused = await freePort();
+ const result = await run("Get-PilotDiagnostics.ps1", ["-InstallPath", root, "-ApiPort", String(unused), "-WebPort", String(unused + 1), "-TailLines", "50", "-Json"]);
+ const report = JSON.parse(result.stdout);
+ assert.match(checkFor(report, "logs", "text").detail, /withheld/);
+ for (const leak of logLeaks) assert.ok(!result.output.includes(leak), "Withheld log text leaked " + leak);
+ assert.ok(!report.checks.some(check => check.name.startsWith("tail")), "No tail check without the opt-in");
+});
+
+test("opted-in log text shows only level and category lines", { skip }, async () => {
+ const root = fakeInstall("log-opt-in-install");
+ writeFileSync(path.join(root, "logs", "api.out.log"), sensitiveLogLines.join("\n"));
+ writeFileSync(path.join(root, "logs", "notes.txt"), "SYNTHNOTES should not be read");
+ const unused = await freePort();
+ const result = await run("Get-PilotDiagnostics.ps1", ["-InstallPath", root, "-ApiPort", String(unused), "-WebPort", String(unused + 1), "-IncludeLogText", "-TailLines", "50", "-Json"]);
+ const report = JSON.parse(result.stdout);
+ const tail = checkFor(report, "logs", "tail api.out.log");
+ assert.match(tail.detail, /info HomeOS\.Api\.RequestTelemetry/);
+ assert.match(tail.detail, /warn HomeOS\.Api\.Subscriptions/);
+ assert.match(tail.detail, /7 lines withheld/, tail.detail);
+ for (const leak of [...logLeaks, "SYNTHNOTES"]) assert.ok(!result.output.includes(leak), "Opted-in log text leaked " + leak);
+});
+
+// Report files.
+test("out file is created once, refuses an existing file and honors force", { skip }, async () => {
+ const unused = await freePort();
+ const base = ["-ApiPort", String(unused), "-WebPort", String(unused + 1)];
+ const folder = path.join(temporary, "reports");
+ mkdirSync(folder);
+ const target = path.join(folder, "report.txt");
+ const first = await run("Get-PilotDiagnostics.ps1", [...base, "-OutFile", target]);
+ assert.ok(existsSync(target), first.output);
+ assert.match(readFileSync(target, "utf8"), /HomeOS pilot diagnostics/);
+ if (process.platform !== "win32") assert.equal(statSync(target).mode & 0o777, 0o600, "The report is readable by its owner only");
+ writeFileSync(target, "PRECIOUS");
+ const second = await run("Get-PilotDiagnostics.ps1", [...base, "-OutFile", target]);
+ assert.notEqual(second.code, 0, second.output);
+ assert.match(second.output, /already exists/);
+ assert.equal(readFileSync(target, "utf8"), "PRECIOUS", "An existing file must not change");
+ const forced = await run("Get-PilotDiagnostics.ps1", [...base, "-OutFile", target, "-Force"]);
+ assert.match(readFileSync(target, "utf8"), /HomeOS pilot diagnostics/, forced.output);
+});
+
+test("out file refuses private folders, dot-dot tricks, symlinks and install folders", { skip }, async () => {
+ const unused = await freePort();
+ const base = ["-ApiPort", String(unused), "-WebPort", String(unused + 1)];
+ const priv = path.join(temporary, "guard", "private");
+ mkdirSync(priv, { recursive: true });
+ writeFileSync(path.join(priv, "connections.json"), "STAND-IN");
+ const direct = await run("Get-PilotDiagnostics.ps1", [...base, "-OutFile", path.join(priv, "connections.json"), "-Force"]);
+ assert.notEqual(direct.code, 0, direct.output);
+ assert.match(direct.output, /private/i);
+ const dots = await run("Get-PilotDiagnostics.ps1", [...base, "-OutFile", path.join(temporary, "guard", "other", "..", "private", "x.txt")]);
+ assert.notEqual(dots.code, 0, dots.output);
+ assert.ok(!existsSync(path.join(priv, "x.txt")));
+ assert.equal(readFileSync(path.join(priv, "connections.json"), "utf8"), "STAND-IN");
+ let linked = true;
+ try { symlinkSync(priv, path.join(temporary, "guard", "link"), "dir"); } catch { linked = false; }
+ if (linked) {
+  const viaLink = await run("Get-PilotDiagnostics.ps1", [...base, "-OutFile", path.join(temporary, "guard", "link", "y.txt")]);
+  assert.notEqual(viaLink.code, 0, viaLink.output);
+  assert.ok(!existsSync(path.join(priv, "y.txt")), "A symlink must not bypass the guard");
+ }
+ const root = fakeInstall("out-file-install");
+ const inside = await run("Get-PilotDiagnostics.ps1", [...base, "-InstallPath", root, "-OutFile", path.join(root, "install.json"), "-Force"]);
+ assert.notEqual(inside.code, 0, inside.output);
+ assert.match(JSON.parse(readFileSync(path.join(root, "install.json"), "utf8")).sourceCommit, /^0+$/, "install.json must not be replaced");
+ const logs = await run("Get-PilotDiagnostics.ps1", [...base, "-InstallPath", root, "-OutFile", path.join(root, "logs", "report.txt")]);
+ assert.ok(existsSync(path.join(root, "logs", "report.txt")), "The logs folder is allowed\n" + logs.output);
+});
+
+// Start and stop with stand-in services. A stand-in "dotnet" and "vite" answer like the real ones.
+function standInServices(root) {
+ const fakes = path.join(root, "fakes");
+ mkdirSync(fakes, { recursive: true });
+ const api = path.join(fakes, "api.mjs");
+ writeFileSync(api, [
+  'import { createServer } from "node:http";',
+  'import { writeFileSync } from "node:fs";',
+  'const args = process.argv.slice(2);',
+  'const port = Number(new URL(args[args.indexOf("--urls") + 1]).port);',
+  'const profile = process.env.HomeOS__Profile;',
+  'writeFileSync(process.env.SEEN_ENV_FILE, JSON.stringify({ profile, household: process.env.HomeOS__Household, database: process.env.HomeOS__Database, keyRing: process.env.HomeOS__KeyRing }));',
+  'createServer((request, response) => { response.writeHead(200, { "Content-Type": "application/json" }); response.end(JSON.stringify({ profile, calendar: profile !== "Cloud", owners: [] })); }).listen(port, "127.0.0.1");',
+ ].join("\n"));
+ const vite = path.join(root, "app", "web", "node_modules", "vite", "bin", "vite.js");
+ mkdirSync(path.dirname(vite), { recursive: true });
+ mkdirSync(path.join(root, "app", "web", "dist", "browser"), { recursive: true });
+ writeFileSync(vite, [
+  'import { createServer } from "node:http";',
+  'const port = Number(process.argv[process.argv.indexOf("--port") + 1]);',
+  'createServer(async (request, response) => {',
+  '  if (!request.url.startsWith("/api/")) { response.writeHead(200, { "Content-Type": "text/html" }); return response.end("<title>stand-in</title>"); }',
+  '  const upstream = await fetch(process.env.HOMEOS_PREVIEW_API_URL + request.url);',
+  '  response.writeHead(upstream.status, { "Content-Type": "application/json" }); response.end(await upstream.text());',
+  '}).listen(port, "127.0.0.1");',
+ ].join("\n"));
+ const launcher = process.platform === "win32" ? path.join(fakes, "dotnet.cmd") : path.join(fakes, "dotnet");
+ writeFileSync(launcher, process.platform === "win32" ? '@echo off\r\n"' + process.execPath + '" "' + api + '" %*\r\n' : '#!/bin/sh\nexec "' + process.execPath + '" "' + api + '" "$@"\n');
+ if (process.platform !== "win32") chmodSync(launcher, 0o755);
+ return { fakes, seen: path.join(root, "seen-env.json") };
+}
+
+function alive(pid) {
+ try { process.kill(pid, 0); return true; } catch { return false; }
+}
+
+test("start brings up stand-in services, refuses a second start, and stop ends exactly those processes", { skip }, async () => {
+ const root = fakeInstall("running-install");
+ const { fakes, seen } = standInServices(root);
+ const apiPort = await freePort();
+ const webPort = await freePort();
+ const env = { PATH: fakes + path.delimiter + process.env.PATH, SEEN_ENV_FILE: seen };
+ const bystander = spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { stdio: "ignore" });
+ try {
+  const started = await run("Start-Pilot.ps1", ["-InstallPath", root, "-HostingProfile", "Local", "-ApiPort", String(apiPort), "-WebPort", String(webPort), "-TimeoutSeconds", "30"], env);
+  assert.equal(started.code, 0, started.output);
+  const record = JSON.parse(readFileSync(path.join(root, "run", "pids.json"), "utf8"));
+  assert.equal(record.profile, "Local");
+  assert.ok(alive(record.api.pid) && alive(record.web.pid), "Both recorded processes run");
+  const environmentSeen = JSON.parse(readFileSync(seen, "utf8"));
+  assert.equal(environmentSeen.profile, "Local");
+  assert.equal(environmentSeen.database, path.join(root, "data", "homeos-pilot.db"), "The database stays inside the install");
+  assert.match(environmentSeen.household, /^[0-9a-f-]{36}$/);
+  assert.equal(environmentSeen.keyRing, path.join(root, "keys"));
+  const viaWeb = await fetch("http://127.0.0.1:" + webPort + "/api/v1/capabilities");
+  assert.equal((await viaWeb.json()).profile, "Local", "The web preview reaches the API");
+  const again = await run("Start-Pilot.ps1", ["-InstallPath", root, "-HostingProfile", "Local", "-ApiPort", String(apiPort), "-WebPort", String(webPort)], env);
+  assert.notEqual(again.code, 0, again.output);
+  assert.match(again.output, /already running/i);
+  const diagnostics = await run("Get-PilotDiagnostics.ps1", ["-InstallPath", root, "-ApiPort", String(apiPort), "-WebPort", String(webPort), "-Json"], env);
+  const live = JSON.parse(diagnostics.stdout);
+  assert.ok(live.checks.filter(check => check.area === "api" || check.area === "web").every(check => check.status !== "fail"), diagnostics.output);
+  const stopped = await run("Stop-Pilot.ps1", ["-InstallPath", root], env);
+  assert.equal(stopped.code, 0, stopped.output);
+  await new Promise(resolve => setTimeout(resolve, 500));
+  assert.ok(!alive(record.api.pid) && !alive(record.web.pid), "Both recorded processes ended");
+  assert.equal(bystander.exitCode, null, "An unrelated process must stay alive");
+  assert.ok(!existsSync(path.join(root, "run", "pids.json")), "The run record is removed");
+ } finally {
+  bystander.kill();
+  await run("Stop-Pilot.ps1", ["-InstallPath", root], env);
+ }
+});
+
+test("start backs up an existing database before it is used with the allow flag", { skip }, async () => {
+ const root = fakeInstall("backup-install");
+ const existing = path.join(temporary, "disposable-copy.db");
+ writeFileSync(existing, "SYNTHETIC DATABASE CONTENT");
+ writeFileSync(existing + "-wal", "SYNTHETIC WAL");
+ const apiPort = await freePort();
+ const result = await run("Start-Pilot.ps1", ["-InstallPath", root, "-HostingProfile", "Local", "-Database", existing, "-AllowExistingDatabase", "-NoWeb", "-ApiPort", String(apiPort), "-TimeoutSeconds", "10"]);
+ const backups = readdirSync(temporary).filter(name => name.startsWith("disposable-copy.db.pre-pilot-") && name.endsWith(".bak"));
+ assert.equal(backups.length, 1, "One backup is made\n" + result.output);
+ assert.equal(readFileSync(path.join(temporary, backups[0]), "utf8"), "SYNTHETIC DATABASE CONTENT");
+ assert.ok(readdirSync(temporary).some(name => name.startsWith("disposable-copy.db-wal.pre-pilot-")), "The write-ahead log is backed up too");
+ assert.match(result.output, /backed up/i, result.output);
+ assert.equal(readFileSync(existing, "utf8"), "SYNTHETIC DATABASE CONTENT", "The original is left in place");
+});
+
+test("start refuses to use an existing database when the backup cannot be made", { skip }, async () => {
+ const root = fakeInstall("backup-fail-install");
+ const folder = path.join(temporary, "readonly-folder");
+ mkdirSync(folder);
+ const existing = path.join(folder, "copy.db");
+ writeFileSync(existing, "SYNTHETIC");
+ if (process.platform === "win32" || process.getuid?.() === 0) return; // A read-only folder cannot stop an administrator.
+ chmodSync(folder, 0o555);
+ try {
+  const result = await run("Start-Pilot.ps1", ["-InstallPath", root, "-HostingProfile", "Local", "-Database", existing, "-AllowExistingDatabase", "-NoWeb", "-ApiPort", String(await freePort())]);
+  assert.notEqual(result.code, 0, result.output);
+  assert.match(result.output, /could not back up/i, result.output);
+  assert.ok(!existsSync(path.join(root, "run", "pids.json")), "Nothing starts without a backup");
+ } finally {
+  chmodSync(folder, 0o755);
+ }
+});
