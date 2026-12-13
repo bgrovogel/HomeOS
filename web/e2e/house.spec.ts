@@ -230,6 +230,28 @@ test.describe("3D house with WebGL", () => {
 	test.describe("with full motion", () => {
 		test.use({ reducedMotion: "no-preference" });
 
+		test("stops animating when reduced motion is turned on", async ({
+			page,
+		}) => {
+			// Arrange
+			await openHouse(page);
+			const stage = page.locator(".stage");
+			await expect(
+				page.locator("[data-renderer]"),
+				"The scene should start the WebGL renderer",
+			).toHaveAttribute("data-renderer", "webgl", { timeout: 15000 });
+			// Act
+			await page.emulateMedia({ reducedMotion: "reduce" });
+			await page.waitForTimeout(3000);
+			const settled = Number(await stage.getAttribute("data-frames"));
+			await page.waitForTimeout(1000);
+			// Assert
+			expect(
+				Number(await stage.getAttribute("data-frames")),
+				"A live reduced-motion setting should stop the fan animation",
+			).toBe(settled);
+		});
+
 		test("keeps animating the running fan", async ({ page }) => {
 			// Arrange
 			await openHouse(page);
