@@ -13,7 +13,8 @@ For each slice record the source behavior, write and run a failing test, impleme
 
 - [x] QA-01 Document HomeOS conventions, enforce production XML docs, and verify the shared Playwright fixture and preview framing policy.
 - [x] QA-02 Added generated OpenAPI and Swagger UI for the isolated Development preview. Tests verify the calendar contract includes C# XML documentation and both routes are disabled in Cloud and Production.
-- [ ] QA-03 Enforce NUnit and browser assertion conventions, NSubstitute analyzer, naming and type rules.
+- [x] QA-03a Added Roslyn constraint-model test with passing and failing syntax fixtures and enabled the NSubstitute analyzer.
+- [ ] QA-03 Enforce assertion messages, grouped independent NUnit assertions, naming and type rules.
 - [ ] QA-04 Add tracked checks for layering, suppressions, structured logging, documentation, complexity, accessibility coverage and bundle budgets.
 
 ## Calendar parity
