@@ -1,0 +1,14 @@
+.chores-filters {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem 1rem;
+	margin-block: 1rem;
+}
+.chores-filters input {
+	margin: 0;
+}
+.chores-filters select {
+	font: inherit;
+	min-height: 44px;
+}

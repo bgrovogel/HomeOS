@@ -949,3 +949,56 @@ test("families can rename and remove profiles without losing events", async ({
 		"The removed profile's appointment should remain available under Family",
 	).toBe("Family");
 });
+
+test("the chore schedule lets a family browse a date and recover from an error", async ({
+	page,
+}) => {
+	// Arrange
+	await page.route("**/api/v1/household/chores/agenda?*", async (route) => {
+		const url = new URL(route.request().url());
+		await route.fulfill({
+			json:
+				url.searchParams.get("day") === "2028-02-29"
+					? [
+							{
+								id: "sample-chore",
+								name: "Water plants",
+								person: "Family",
+								points: 3,
+								completed: true,
+							},
+						]
+					: [],
+		});
+	});
+	await page.goto("/");
+	await page
+		.getByRole("navigation", { name: "Dashboard" })
+		.getByRole("link", { name: "Chores", exact: true })
+		.click({ timeout: 3000 });
+	const chores = page.getByRole("region", { name: "Chores" });
+	const date = chores.getByLabel("Chore date");
+	await expect(
+		chores.getByText("Water plants"),
+		"A completed staged chore should be visible on its scheduled date",
+	).toBeVisible();
+
+	// Act
+	await page.route(
+		"**/api/v1/household/chores/agenda?*",
+		(route) => route.fulfill({ status: 503 }),
+		{ times: 1 },
+	);
+	await date.fill("2028-03-02");
+
+	// Assert
+	await expect(
+		chores.getByRole("alert"),
+		"A failed schedule request should offer a retry",
+	).toContainText("Could not load chores");
+	await chores.getByRole("button", { name: "Retry" }).click();
+	await expect(
+		chores.getByText("No chores scheduled for this day."),
+		"Retry should replace the error with the returned empty schedule",
+	).toBeVisible();
+});

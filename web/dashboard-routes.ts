@@ -3,5 +3,6 @@ export const routes = [
 	{ id: "calendar", label: "Calendar" },
 	{ id: "import", label: "Import preview" },
 	{ id: "profiles", label: "Profiles" },
+	{ id: "chores", label: "Chores" },
 	{ id: "settings", label: "Settings" },
 ] as const;
