@@ -92,6 +92,7 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
         RewardEndpoints.Map(app);
         GroceryEndpoints.Map(app);
         MealEndpoints.Map(app);
+        CommandEndpoints.Map(app);
         RouteGroupBuilder feeds = HouseholdWriteGate.SerializeWrites(app.MapGroup("/api/v1/calendar/feeds"));
         feeds.MapGet("", (CalendarFeed feed, Subscriptions subscriptions, CalendarDatabase store) =>
             feed.Status.Cast<object>().Concat(subscriptions.Status(store)));

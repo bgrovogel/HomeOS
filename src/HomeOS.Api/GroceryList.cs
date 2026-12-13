@@ -37,6 +37,25 @@ internal sealed class GroceryList(HostingProfile profile)
         return Results.NoContent();
     }
 
+    internal IResult Add(GroceryAddition? addition, HttpContext context)
+    {
+        if (string.IsNullOrEmpty(addition?.Revision)) return Results.StatusCode(428);
+        if (addition.Names is not { Length: > 0 } names || names.Any(name => name is null) || names.All(string.IsNullOrWhiteSpace))
+            return Results.Problem(statusCode: 400, title: "Add one or more grocery names of up to 240 characters.");
+
+        using var connection = new SqliteConnection(profile.Connection);
+        connection.Open();
+        using SqliteTransaction transaction = connection.BeginTransaction();
+        (GroceryWriteStatus status, string? tag) = TryAdd(new HouseholdSections(connection, profile.Household), transaction, addition);
+        if (status == GroceryWriteStatus.Conflict) return Results.StatusCode(412);
+        if (status == GroceryWriteStatus.Invalid)
+            return Results.Problem(statusCode: 400, title: "Add one or more grocery names of up to 240 characters.");
+
+        transaction.Commit();
+        context.Response.Headers.ETag = tag;
+        return Results.NoContent();
+    }
+
     private static string Tag(long revision) => $"\"items-{revision}\"";
 
     private static GroceryItem[]? Normalize(GroceryItem?[] proposed)

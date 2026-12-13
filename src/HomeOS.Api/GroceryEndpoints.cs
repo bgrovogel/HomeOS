@@ -11,5 +11,9 @@ internal static class GroceryEndpoints
             .WithSummary("Save groceries against the current version")
             .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(2_000_000))
             .Produces(204).ProducesProblem(400).Produces(412).Produces(428);
+        groceries.MapPost("/additions", (GroceryList list, GroceryAddition? addition, HttpContext context) => list.Add(addition, context))
+            .WithSummary("Add named groceries against the current version")
+            .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(256_000))
+            .Produces(204).ProducesProblem(400).Produces(412).Produces(428);
     }
 }
