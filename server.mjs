@@ -1,3 +1,4 @@
+import {summarize} from './entities.mjs'
 import {homeAuth} from './ha-auth.mjs'
 import http from 'node:http'
 import fs from 'node:fs'
@@ -48,7 +49,7 @@ async function refresh(kind){
   if(!res.ok)throw Error()
   if(cfg[kind]!==c)return
   if(kind==='ha'){
-   const list=(await res.json()).filter(x=>/^(light|climate|sensor|fan|switch|binary_sensor)\./.test(x.entity_id)).map(x=>({name:x.attributes.friendly_name||x.entity_id,value:x.state+' '+(x.attributes.unit_of_measurement||'')}))
+   const list=summarize(await res.json())
    if(cfg[kind]===c){devices=list;ha='Updated '+new Date().toLocaleTimeString()}
   }else{
    const events=parseCalendar(await res.text())
@@ -124,5 +125,3 @@ http.createServer(async(req,res)=>{
  }catch{send(400,{})}
 }).listen(port,'127.0.0.1',()=>console.log('HomeOS http://127.0.0.1:'+port))
 }
-
-
