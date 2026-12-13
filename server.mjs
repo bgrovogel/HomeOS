@@ -8,6 +8,7 @@ import {homeAuth} from './ha-auth.mjs'
 import http from 'node:http'
 import fs from 'node:fs'
 import {parseCalendar} from './calendar-feed.mjs'
+import {launchAccess} from './access.mjs'
 export {parseCalendar}
 import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
@@ -43,6 +44,9 @@ async function refresh(kind){
 const files={'/commands.js':'commands.js','/mic.js':'mic.js','/hls.js':'node_modules/hls.js/dist/hls.min.js','/shell.js':'shell.js','/shell.css':'shell.css','/':'Household.html','/Providence.html':'Providence.html','/Home.html':'Home.html','/three.min.js':'three.min.js'}
 if(process.argv[1]===fileURLToPath(import.meta.url)){
 refresh('ha');setInterval(()=>refresh('ha'),30000)
+const access=launchAccess(port)
+// The launcher reads this file to open the browser. It is as private as connections.json beside it.
+fs.writeFileSync(dir+'/launch-token',access.token,{mode:0o600})
 function feeds(){return Object.keys(cfg).filter(k=>k.startsWith('feed-'))}
 function sync(){for(const k of feeds())refresh(k)}
 sync();setInterval(sync,600000)
@@ -52,7 +56,17 @@ http.createServer(async(req,res)=>{
  try{
  const host=req.headers.host
  if(!['127.0.0.1:'+port,'localhost:'+port].includes(host)||(req.headers.origin&&req.headers.origin!=='http://'+host))return send(403,{})
- if(req.method==='GET'&&haUrl&&req.url.startsWith('/ha/callback?')){
+ if(req.method==='GET'&&access.accepts(req.url)&&req.url.startsWith('/?launch=')){
+  res.writeHead(303,{Location:'/','Set-Cookie':access.cookie(),'Cache-Control':'no-store','Referrer-Policy':'no-referrer'})
+  return res.end()
+ }
+ const callback=req.method==='GET'&&haUrl&&req.url.startsWith('/ha/callback?')
+ if(!callback&&!access.allows(req.headers.cookie)){
+  if(req.method!=='GET'||req.url.split('?')[0]!=='/')return send(403,{})
+  res.writeHead(403,{'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store'})
+  return res.end('<!doctype html><title>HomeOS</title><p>Open HomeOS with Start-HomeOS.cmd. This page was opened without this launch\'s access code.')
+ }
+ if(callback){
   let result='failed'
   try{
    const c=await auth.finish(new URL(req.url,'http://'+host).searchParams,host)
