@@ -10,7 +10,10 @@
 <div class=workspace><header class=top><div><small id=eyebrow></small><h1 id=heading></h1></div><nav><div class=badge id=health>Connecting…</div><button id=timerButton hidden></button><button id=ask class=primary>Ask HomeOS</button><button id=switchProfile aria-label="Switch profile"><strong id=avatar>F</strong><span id=profileName>Family</span></button><button id=customize>Customize</button></nav></header>
 <div id=msg role=status></div><div id=editBar hidden><header><div><b>Customize this screen</b><p>Drag tiles or use the arrows. Changes save in this browser.</p></div><nav><button id=resetLayout>Reset view</button><button id=done class=primary>Done</button></nav></header><nav class=displayTools><label>Display size <select id=displayScale><option value=85>85%</option><option value=100>100%</option><option value=110>110%</option><option value=125>125%</option><option value=140>140%</option></select></label><label>Tile spacing <select id=viewSpacing><option value=8>Compact</option><option value=16>Standard</option><option value=26>Roomy</option></select></label></nav><nav id=hiddenTiles></nav><details id=navEdit><summary>Reorder navigation</summary><div id=navRows></div><button id=navDefault>Reset navigation</button></details></div>
 <section data-view=family><h2 id=title></h2><main id=familyGrid class=arrange><article id=planner><header><small>FAMILY CALENDAR</small><select id=filter aria-label="Filter family calendar"></select></header>
-<nav><button id=today>Today</button><input type=date id=date aria-label=Date></nav><div id=week></div><div id=agenda></div>
+<nav><button id=today>Today</button><input type=date id=date aria-label=Date></nav><nav class=periods><button data-period=day>Day</button><button data-period=week>Week</button><button data-period=month>Month</button><button class=primary id=newEvent>New event</button></nav>
+<header><button id=calBack aria-label="Previous period">←</button><strong id=calTitle></strong><button id=calNext aria-label="Next period">→</button></header>
+<div id=week></div><header><strong id=selectedDate></strong><nav id=calLegend></nav></header><div id=agenda></div>
+<details><summary>Calendar preferences</summary><label><input type=checkbox id=calStart> Start weeks on Monday</label><p>Subscribed events are read-only. Imported start dates cover the past week and the next 92 days.</p></details>
 <form id=event><input name=name required placeholder="New event"><input name=time type=time aria-label="Time"><select id=who aria-label=Member></select><button>+ Add</button></form>
 <details><summary>Family members</summary><form id=family><input name=name placeholder="First name" required><button>Add member</button></form><div id=members></div></details></article>
 <article id=meals><small>MEAL PLAN</small><div id=dinner class=hero></div>
@@ -71,7 +74,24 @@
 <section data-view=cameras><header><p id=camNote></p><button id=reload>Refresh snapshots</button></header><div id=wall class=arrange></div></section>
 <dialog id=mealPlanner style="max-width:min(96vw,540px)"><header><h2 id=mealHeading></h2><button id=closeMeal>Close ×</button></header><form id=planForm><input name=dish list=dishes required aria-label="Dinner" placeholder="Recipe or dinner"><button class=primary>Save</button></form><button id=unplan>Remove dinner</button><p id=planStatus role=status></p></dialog>
 <dialog id=shoppingReview style="max-width:min(96vw,570px)"><header><h2>Shop for the week</h2><button id=closeReview>Close ×</button></header><p id=reviewNotes></p><div id=shoppingChecks></div><button id=acceptWeek class=primary>Add selected items</button><p id=reviewStatus role=status></p></dialog>
-<dialog id=renameItem style="max-width:min(96vw,470px)"><h2>Edit grocery</h2><form id=renameForm><input name=label required aria-label="Grocery name"><button class=primary>Save</button><button type=button id=cancelRename>Cancel</button></form><p id=editNote role=status></p></dialog><dialog id=jobDialog style="max-width:min(95vw,470px)"><header><h2 id=jobTitle></h2><button id=jobCancel>Close ×</button></header>
+<dialog id=renameItem style="max-width:min(96vw,470px)"><h2>Edit grocery</h2><form id=renameForm><input name=label required aria-label="Grocery name"><button class=primary>Save</button><button type=button id=cancelRename>Cancel</button></form><p id=editNote role=status></p></dialog><dialog id=appointment>
+<header><h2 id=appointmentTitle>New event</h2><button id=cancelEvent>Close ×</button></header>
+<form id=appointmentForm>
+<label id=scopeBox>Edit scope<select id=scope><option value=one>This occurrence only</option><option value=series>Entire series</option></select></label>
+<label>Title<input id=appName required maxlength=150 placeholder="Event name"></label>
+<label>Date<input id=appDate type=date required></label>
+<label>Family member<select id=appOwner></select></label>
+<label>Start<input id=appStart type=time></label>
+<label>End<input id=appEnd type=time></label>
+<div id=repeatFields>
+<label>Repeat<select id=frequency><option value=none>Once</option><option value=daily>Daily</option><option value=weekdays>Weekdays</option><option value=weekly>Weekly</option><option value=monthly>Monthly</option></select></label>
+<label id=endRepeat>Last date (optional)<input id=until type=date></label>
+<p id=freqHint></p></div>
+<label>Location<input id=appWhere maxlength=180></label>
+<label>Notes<textarea id=appNotes maxlength=1500></textarea></label>
+<p id=appointmentError role=status></p>
+<nav><button class=primary>Save event</button><button type=button id=deleteEvent>Remove</button></nav></form></dialog>
+<dialog id=jobDialog style="max-width:min(95vw,470px)"><header><h2 id=jobTitle></h2><button id=jobCancel>Close ×</button></header>
 <form id=jobForm><input id=jobName required maxlength=90 placeholder="Name" aria-label="Name"><label>Points <input id=jobPoints type=number required min=1 max=10000></label>
 <div id=jobFields><label>Assigned to <select id=jobPerson></select></label><label>Starts <input id=jobStart type=date required></label><label>Repeat <select id=jobRepeat><option value=once>Once</option><option value=daily>Daily</option><option value=weekly>Weekly</option></select></label></div>
 <button class=primary>Save</button><button id=jobDelete type=button>Remove</button></form><p id=jobError role=status></p></dialog>
@@ -154,6 +174,158 @@ function drawDevices(){
 }
 $('category').onchange=drawDevices
 $('findDevice').oninput=()=>{if(info)drawDevices()}
+// Local dates at noon avoid UTC day shifts across daylight-saving changes.
+function repeatsOn(event,key){
+ if(!event.repeat||event.repeat==='none')return event.day===key
+ if(key<event.day||(event.until&&key>event.until)||event.skip?.includes(key))return false
+ const origin=new Date(event.day+'T12:00'),target=new Date(key+'T12:00')
+ if(event.repeat==='daily')return true
+ if(event.repeat==='weekdays')return target.getDay()>0&&target.getDay()<6
+ if(event.repeat==='weekly')return origin.getDay()===target.getDay()
+ if(event.repeat==='monthly')return origin.getDate()===target.getDate()
+ return event.day===key
+}
+function eventsFor(key,owner='Everyone'){
+ const visible=e=>owner==='Everyone'||e.person==='Family'||e.person===owner
+ const events=[]
+ db.events.forEach((e,i)=>{if(visible(e)&&repeatsOn(e,key))events.push({...e,i,occurrence:key})})
+ for(const e of info.external)if(e.day===key&&visible(e))events.push(e)
+ return events.sort((a,b)=>a.time.localeCompare(b.time)||a.name.localeCompare(b.name))
+}
+function calendarMode(){return prefs.calendarMode||'week'}
+function changePeriod(n){
+ const mode=calendarMode(),d=offset(0)
+ if(mode==='month'){
+  const num=d.getDate()
+  d.setDate(1);d.setMonth(d.getMonth()+n)
+  d.setDate(Math.min(num,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))
+ }else d.setDate(d.getDate()+n*(mode==='week'?7:1))
+ day=iso(d);render()
+}
+$('calBack').onclick=()=>changePeriod(-1)
+$('calNext').onclick=()=>changePeriod(1)
+$('calStart').onchange=e=>{prefs.monday=e.target.checked;persist();renderCalendar()}
+for(const b of document.querySelectorAll('[data-period]'))b.onclick=()=>{
+ prefs.calendarMode=b.dataset.period;persist();renderCalendar()
+}
+function renderCalendar(){
+ const grid=$('week'),owner=$('filter').value,mode=calendarMode(),d=offset(0)
+ $('calStart').checked=!!prefs.monday
+ const leading=prefs.monday?1:0
+ const first=new Date(d)
+ if(mode==='month')first.setDate(1)
+ first.setDate(first.getDate()-(first.getDay()-leading+7)%7)
+ const days=mode==='week'?7:42
+ grid.hidden=mode==='day';grid.dataset.mode=mode
+ const today=iso(new Date())
+ grid.replaceChildren()
+ for(const b of document.querySelectorAll('[data-period]')){
+  b.classList.toggle('primary',mode===b.dataset.period)
+  b.setAttribute('aria-pressed',String(mode===b.dataset.period))
+ }
+ $('calTitle').textContent=d.toLocaleDateString('en-US',{month:'long',year:'numeric'})
+ for(let i=0;i<7;i++){
+  const label=document.createElement('small')
+  label.textContent=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][(i+leading)%7]
+  grid.append(label)
+ }
+ if(mode!=='day')for(let i=0;i<days;i++){
+  const date=new Date(first);date.setDate(first.getDate()+i)
+  if(i===35&&date.getMonth()!==d.getMonth())break
+  const key=iso(date),items=eventsFor(key,owner)
+  const b=document.createElement('button');b.dataset.date=key
+  b.classList.toggle('outside',mode==='month'&&date.getMonth()!==d.getMonth())
+  b.setAttribute('aria-pressed',String(key===day))
+  if(key===today)b.setAttribute('aria-current','date')
+  b.setAttribute('aria-label',date.toLocaleDateString('en-US',{dateStyle:'full'})+' · '+items.length+' events')
+  b.title=items.map(e=>[e.time,e.name,e.person].join(' ')).join('\n')
+  b.innerHTML='<span>'+date.getDate()+'</span><span class="marks">'+items.slice(0,3).map(e=>'<i style="background:'+personColor(e.person)+'"></i>').join('')+(items.length>3?'+':'')+'</span>'
+  b.onclick=()=>{day=key;render()}
+  grid.append(b)
+ }
+ const entries=eventsFor(day,owner)
+ $('selectedDate').textContent=d.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})
+ const colors=[...new Set(entries.map(e=>e.person))]
+ $('calLegend').replaceChildren(...colors.map(name=>{
+  const chip=document.createElement('span');chip.style.color=personColor(name);chip.textContent='● '+name;return chip
+ }))
+ rows('agenda',entries,e=>{
+  const details=[e.person,e.remote?'Subscribed':e.repeat&&e.repeat!=='none'?e.repeat:'',e.location].filter(Boolean).join(' · ')
+  return '<b style="color:'+personColor(e.person)+'">'+esc(e.time?e.time+(e.end?' – '+e.end:''):'All day')+'</b><span>'+esc(e.name)+'<br><small>'+esc(details)+'</small>'+(e.notes?'<br>'+esc(e.notes):'')+'</span>'+(e.remote?'':button('Edit','editEvent',e.i))
+ })
+ if(!entries.length)$('agenda').innerHTML='<p>No events for this day.</p>'
+}
+let editInfo
+function setFrequency(){
+ $('endRepeat').hidden=$('frequency').value==='none'
+ $('freqHint').textContent=$('frequency').value==='monthly'?'Months without this date are skipped.':''
+}
+$('frequency').onchange=setFrequency
+function editAppointment(index){
+ const source=db.events[index],multiple=source?.repeat&&source.repeat!=='none'
+ editInfo={index,occurrence:day,rev:db.rev}
+ const quick=$('event').elements
+ $('appointmentTitle').textContent=source?'Edit event':'New event'
+ $('scopeBox').hidden=!multiple
+ $('scope').value=multiple?'one':'series'
+ $('deleteEvent').hidden=!source
+ $('appointmentError').textContent=''
+ $('appName').value=source?.name??quick.name.value
+ $('appStart').value=source?.time??quick.time.value
+ $('appEnd').value=source?.end||''
+ $('appWhere').value=source?.location||''
+ $('appNotes').value=source?.notes||''
+ $('appOwner').replaceChildren(...['Family',...db.people].map(n=>new Option(n,n)))
+ $('appOwner').value=source?.person||($('filter').value==='Everyone'?$('who').value:$('filter').value)
+ $('scope').onchange=()=>{
+  const one=$('scope').value==='one'
+  $('appDate').value=one?day:source?.day||day
+  $('repeatFields').hidden=one
+  $('frequency').value=one?'none':source?.repeat||'none'
+  $('until').value=one?'':source?.until||''
+  setFrequency()
+ }
+ $('scope').onchange()
+ $('appointment').showModal()
+}
+$('newEvent').onclick=()=>editAppointment(-1)
+$('cancelEvent').onclick=()=>$('appointment').close()
+$('deleteEvent').onclick=()=>saveAppointment(true)
+$('appointmentForm').onsubmit=e=>{e.preventDefault();saveAppointment(false)}
+async function saveAppointment(remove){
+ const {index,occurrence,rev}=editInfo
+ const error=msg=>$('appointmentError').textContent=msg
+ if(rev!==db.rev)return error('The calendar changed. Close and reopen the editor.')
+ const one=$('scope').value==='one',source=db.events[index]
+ const event={name:$('appName').value.trim(),day:$('appDate').value,time:$('appStart').value,end:$('appEnd').value,person:$('appOwner').value,location:$('appWhere').value.trim(),notes:$('appNotes').value.trim(),repeat:$('frequency').value}
+ if(remove){
+  if(!source||!confirm('Remove '+(one?'only this occurrence':source.repeat&&source.repeat!=='none'?'the entire series':'this event')+'?'))return
+ }else{
+  if(!event.name||!event.day)return error('Enter a name and date.')
+  if(event.end&&(!event.time||event.time>=event.end))return error('Choose an end after the start on the same day.')
+  if(event.repeat!=='none'){
+   event.until=$('until').value
+   if(event.until&&event.until<event.day)return error('The last date must be on or after the first.')
+   if(!repeatsOn(event,event.day))return error('Choose a weekday as the first date.')
+   if(source?.skip&&!one)event.skip=source.skip
+  }
+ }
+ const ok=await change(d=>{
+  if(one){
+   const original=d.events[index]
+   original.skip=[...new Set([...(original.skip||[]),occurrence])]
+   if(!remove)d.events.push(event)
+  }else if(remove)d.events.splice(index,1)
+  else if(index<0)d.events.push(event)
+  else d.events[index]=event
+ })
+ if(!ok)return error('Could not save. Reopen the editor and try again.')
+ if(!remove){day=event.day;if($('filter').value!==event.person&&event.person!=='Family')$('filter').value='Everyone'}
+ if(index<0)$('event').reset()
+ $('appointment').close();render()
+}
+$('agenda').addEventListener('click',e=>{if(e.target.dataset.act==='editEvent')editAppointment(+e.target.dataset.i)})
+
 function render(){
  $('haButtons').style.display=info.haUrl?'flex':'none'
  if(info.haUrl)$('openha').href=info.haUrl
@@ -169,10 +341,7 @@ function render(){
  presentJobs()
  rows('members',db.people,(n,i)=>'<span>'+esc(n)+'</span><button type=button data-person-index='+i+'>Edit</button>')
  $('members').onclick=e=>{const n=db.people[e.target.dataset.personIndex];if(n)editPerson(n)}
- $('week').innerHTML=Array.from({length:7},(_,i)=>'<button data-act="day" data-i="'+(i-1)+'" class="'+(i===1?'primary':'')+'">'+offset(i-1).toLocaleDateString('en-US',{weekday:'short'})+'<br>'+offset(i-1).getDate()+'</button>').join('')
- let events=[...db.events.map((e,i)=>({...e,i})),...info.external].filter(e=>e.day===day&&(['Everyone',e.person].includes($('filter').value)||e.person==='Family')).sort((a,b)=>a.time.localeCompare(b.time))
- rows('agenda',events,e=>'<b>'+esc(e.time||'ALL DAY')+'</b><span>'+esc(e.name)+'<br><small>'+esc(e.person)+'</small></span>'+(e.remote?'↻':button('Edit','editEvent',e.i)+button('×','event',e.i)))
- if(!events.length)$('agenda').innerHTML='<p>No events for this day.</p>'
+ renderCalendar()
  let meal=db.meals[day],r=db.recipes.findIndex(x=>x.name===meal)
  $('dinner').innerHTML='<small>'+(day===iso(new Date())?'TONIGHT':'DINNER')+'</small><h2>'+esc(meal||'What’s for dinner?')+'</h2>'+(r>=0?button('Add ingredients','shop',r):'')+(meal?button('Remove','remove',0):'')
  $('dishes').replaceChildren(...db.recipes.map(x=>new Option(x.name,x.name)))
@@ -466,7 +635,7 @@ document.addEventListener('click',e=>{
  change(d=>{
   if(act==='item')d.items.splice(i,1)
   if(act==='check')d.items[i].done=e.target.checked
-  if(act==='event')d.events.splice(i,1)
+
   if(act==='remove')delete d.meals[day]
   if(act==='delete'){if(!confirm('Delete this recipe?'))return false;editing=-1;d.recipes.splice(i,1)}
   if(act==='plan')d.meals[day]=d.recipes[i].name

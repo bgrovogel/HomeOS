@@ -98,3 +98,22 @@ dialog{width:min(96vw,1100px)}dialog::backdrop{background:#070b10e8}#big{width:1
 [draggable=true] .moves button{font-size:13px}
 #devices article[style*="height:"]{scrollbar-width:thin}
 @media(max-width:540px){#appearance{gap:10px}#appearance select{padding:8px}.displayTools label{flex:1;justify-content:space-between;min-width:180px}}
+#planner{container-type:inline-size}
+.periods{margin:15px 0}.periods button{flex:1;padding:9px}
+#week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+#week small{font-size:10px;letter-spacing:.4px}
+#week button{display:grid;justify-items:center;gap:3px;padding:6px 0;min-height:47px;font-variant-numeric:tabular-nums}
+#week button.outside{background:transparent;color:#8997ac}
+#week button[aria-current=date]{border-color:var(--accent)}
+#week button[aria-pressed=true]{background:var(--accent);color:#10232e;font-weight:700}
+.marks{display:flex;gap:2px;align-items:center;height:8px;font-size:11px}
+.marks i{border-radius:50%;width:6px;height:6px;box-shadow:0 0 0 1px #16203366}
+#calLegend{font-size:12px}#agenda{margin:10px 0}#agenda small{letter-spacing:.5px}
+#appointment{width:min(560px,96vw);max-height:92dvh;overflow:auto}
+#appointmentForm,#repeatFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#appointmentForm label{display:grid;gap:6px;color:#bfd1da;min-width:0}
+#appointmentForm :is(input,select,textarea){width:100%;min-width:0}
+#scopeBox,#appointmentForm>label:has(#appName),#repeatFields,#appointmentForm>label:has(#appWhere),#appointmentForm>label:has(#appNotes),#appointmentForm nav,#appointmentError,#freqHint{grid-column:1/-1}
+#appointmentError{color:#ffc789}#appointment p{margin:0}#appointment p:empty{display:none}
+@container(max-width:345px){.periods button{font-size:13px;padding:7px 3px}#week{gap:2px}#week button{font-size:13px}#week small{font-size:9px}}
+@media(max-width:480px){#appointmentForm,#repeatFields{grid-template-columns:1fr}#appointment{padding:16px}}
