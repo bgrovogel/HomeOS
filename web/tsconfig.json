@@ -4,13 +4,13 @@
 		"module": "ESNext",
 		"moduleResolution": "bundler",
 		"strict": true,
-		"jsx": "react-jsx",
 		"noUnusedLocals": true,
 		"noUnusedParameters": true,
 		"noUncheckedIndexedAccess": true,
 		"exactOptionalPropertyTypes": true,
 		"types": ["node", "vite/client"],
-		"skipLibCheck": true
+		"skipLibCheck": true,
+		"experimentalDecorators": true
 	},
-	"include": ["*.ts", "*.tsx"]
+	"include": ["*.ts"]
 }

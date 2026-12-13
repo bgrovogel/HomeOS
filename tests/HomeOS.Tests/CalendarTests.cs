@@ -5,49 +5,90 @@ using System.Text.Json;
 
 namespace HomeOS.Tests;
 
+[TestFixture]
 public sealed class CalendarTests
 {
-    [Theory]
-    [InlineData(6, false)]
-    [InlineData(7, true)]
-    [InlineData(3652058 - 92, true)]
-    [InlineData(3652058 - 91, false)]
-    public void BoundariesPreventOverflow(int number, bool accepted)
+    [TestCase(6, false)]
+    [TestCase(7, true)]
+    [TestCase(3652058 - 92, true)]
+    [TestCase(3652058 - 91, false)]
+    public void AroundAtDateLimitsPreventsOverflow(int number, bool accepted)
     {
+        // Arrange
         var day = DateOnly.FromDayNumber(number);
-        var range = CalendarWindow.Around(day);
-        Assert.Equal(accepted, range is not null);
-        if (accepted)
-        {
-            Assert.NotNull(range);
-            Assert.Equal(number - 7, range.Start.DayNumber);
-            Assert.Equal(number + 92, range.End.DayNumber);
-        }
+        var expected = accepted ? new CalendarWindow(day.AddDays(-7), day.AddDays(92)) : null;
+
+        // Act
+        var actual = CalendarWindow.Around(day);
+
+        // Assert
+        Assert.That(actual, Is.EqualTo(expected));
     }
 
-    [Fact]
-    public async Task LeapDayContract()
+    [Test]
+    public void AroundOverGregorianCyclePreservesInclusiveSpan()
     {
-        await using var app = new WebApplicationFactory<Program>();
-        using var client = app.CreateClient();
-        using var response = await client.GetAsync(new Uri("/api/v1/calendar/window?day=2028-02-29", UriKind.Relative), TestContext.Current.CancellationToken);
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-        Assert.Equal("2028-02-22", json.RootElement.GetProperty("start").GetString());
-        Assert.Equal("2028-05-31", json.RootElement.GetProperty("end").GetString());
+        // Arrange
+        var first = new DateOnly(2000, 1, 1);
+        var days = Enumerable.Range(0, 146097).Select(first.AddDays);
+
+        // Act
+        var valid = days.All(day => CalendarWindow.Around(day) is { } window
+            && day.DayNumber - window.Start.DayNumber == 7
+            && window.End.DayNumber - window.Start.DayNumber == 99);
+
+        // Assert
+        Assert.That(valid, Is.True);
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("?day=2027-02-29")]
-    [InlineData("?day=9999-12-31")]
-    [InlineData("?day=01-01-2026")]
-    public async Task RejectInvalidDates(string query)
+    [Test]
+    public void CoreAssemblyReferencesStayIndependent()
     {
+        // Arrange
+        var assembly = typeof(CalendarWindow).Assembly;
+
+        // Act
+        var references = assembly.GetReferencedAssemblies().Select(reference => reference.Name);
+
+        // Assert
+        Assert.That(references.Except(["netstandard"]), Is.All.StartsWith("System."));
+    }
+
+    [Test]
+    public async Task WindowLeapDayReturnsInclusiveDates()
+    {
+        // Arrange
         await using var app = new WebApplicationFactory<Program>();
         using var client = app.CreateClient();
-        using var response = await client.GetAsync(new Uri("/api/v1/calendar/window" + query, UriKind.Relative), TestContext.Current.CancellationToken);
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var url = new Uri("/api/v1/calendar/window?day=2028-02-29", UriKind.Relative);
+
+        // Act
+        using var response = await client.GetAsync(url);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+
+        // Assert
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(json.RootElement.GetProperty("start").GetString(), Is.EqualTo("2028-02-22"));
+        Assert.That(json.RootElement.GetProperty("end").GetString(), Is.EqualTo("2028-05-31"));
+    }
+
+    [TestCase("")]
+    [TestCase("?day=2027-02-29")]
+    [TestCase("?day=9999-12-31")]
+    [TestCase("?day=01-01-2026")]
+    public async Task WindowInvalidInputReturnsProblemDetails(string query)
+    {
+        // Arrange
+        await using var app = new WebApplicationFactory<Program>();
+        using var client = app.CreateClient();
+        var url = new Uri("/api/v1/calendar/window" + query, UriKind.Relative);
+
+        // Act
+        using var response = await client.GetAsync(url);
+
+        // Assert
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo("application/problem+json"));
     }
 }
+

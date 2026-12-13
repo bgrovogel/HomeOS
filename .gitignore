@@ -26,3 +26,4 @@ survey/
 **/playwright-report/
 **/test-results/
 .vs/
+web/.angular/

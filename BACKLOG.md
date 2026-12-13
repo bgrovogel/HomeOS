@@ -11,7 +11,7 @@
 - Each unchecked item is open work or a verification step. Some features already exist in part. Check the remaining outcome before rebuilding anything.
 - Keep IDs stable. Append new IDs within a section. Mark the active item in bold and record blockers beside it. On completion check the box and append the commit or PR and test evidence.
 - For each feature provide applicable no-code editing, accessible touch controls, persistence, error recovery and regression tests. Run npm test and verify GitHub checks. Record hardware or provider checks separately.
-- The first group is the immediate priority. The rest combine discussed goals with suggested implementation tasks. The last section is optional brainstorming. Priorities are proposed and do not authorize purchases, account changes or deployment.
+- The first group is the immediate priority. The rest combine discussed goals with suggested implementation tasks. The IDEA section is optional brainstorming. Priorities are proposed and do not authorize purchases, account changes or deployment.
 - Keep addresses, credentials, feed URLs, personal schedules and household photos out of this file.
 
 ## Index
@@ -32,6 +32,7 @@
 | [AUTO](#auto) | Planned | Automations and continuous improvement |
 | [OPS](#ops) | Before rollout | Local hosting, privacy and wall stations |
 | [QA](#qa) | Every project | Testing and release quality |
+| [PROD](#prod) | Before distribution | Additional households |
 | [IDEA](#idea) | Consider | Additional proposals for family review |
 
 <a id="ggl"></a>
@@ -293,3 +294,16 @@
 - [ ] IDEA-08 Show a local service status page with troubleshooting steps and redacted diagnostics
 - [ ] IDEA-09 Support multilingual labels and preferred units per family member
 - [ ] IDEA-10 Provide a read-only household summary during server maintenance
+
+<a id="prod"></a>
+
+## Product readiness for additional households
+
+- [ ] PROD-01 Build a clean first-run setup with household-specific settings and no private defaults.
+- [ ] PROD-02 Add scoped identifiers and verify denial across two synthetic households before shared persistence.
+- [ ] PROD-03 Test fresh installation without UniFi, a floor plan or a cloud account.
+- [ ] PROD-04 Package independent installations with signed releases, upgrade checks and rollback.
+- [ ] PROD-05 Test portable household export, restore, deletion and redacted support diagnostics.
+- [ ] PROD-06 Review privacy, licenses, branding and distribution before external release.
+- [ ] PROD-07 Complete physical Pi 5 acceptance in STANDARDS.md and record results.
+- [ ] PROD-08 Require a separate isolation review before offering shared hosting.
