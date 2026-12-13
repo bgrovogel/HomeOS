@@ -15,6 +15,8 @@ public sealed class IngredientScaleTests
     [TestCase("2 cups\n\nsalt", 4, 8, "4 cups||salt")]
     [TestCase("", 4, 6, "")]
     [TestCase("1/3 cup", 3, 1, "0.11 cup")]
+    [TestCase("٢ cups rice", 4, 8, "٢ cups rice")]
+    [TestCase("２ cups rice", 4, 8, "２ cups rice")]
     public void ScalesLeadingQuantities(string ingredients, int serves, int portions, string expected)
     {
         // Arrange
@@ -25,5 +27,18 @@ public sealed class IngredientScaleTests
 
         // Assert
         Assert.That(actual, Is.EqualTo(lines), "Ingredient quantities should scale from the recipe's original servings.");
+    }
+
+    [Test]
+    public void LeavesANonFiniteQuantityUnscaled()
+    {
+        // Arrange
+        string line = new string('9', 309) + " cups";
+
+        // Act
+        IReadOnlyList<string> actual = IngredientScale.Lines(line, 1, 2);
+
+        // Assert
+        Assert.That(actual, Is.EqualTo(new[] { line }), "A quantity that cannot be represented should stay as written.");
     }
 }
