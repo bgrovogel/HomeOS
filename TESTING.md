@@ -5,6 +5,7 @@ Apply these conventions to new and changed code. Use source scanners or build ch
 ## Enforced in the build
 
 - .NET treats warnings as errors with the latest recommended analyzers and nullable reference types. Test projects run NUnit and NSubstitute analyzers. A Roslyn check rejects classic NUnit assertions. Angular uses strict TypeScript and strict template checking.
+- Roslyn checks C# type and file names, contract grouping and nested production types.
 - IDE0008 fails the C# build when an implicit local type hides what the initializer returns. Anonymous types and tuple deconstruction remain supported.
 - C# production projects generate XML documentation and fail on undocumented public API. Document contracts once and use `<inheritdoc />` for implementations. Use JSDoc for public Angular component and service members. The C# rule is compiler-enforced. The JSDoc convention is reviewed pending automation.
 - Playwright specs import the shared fixture. A TypeScript source check rejects direct imports of Playwright test helpers and reports assertions without failure messages. The fixture checks that the isolated preview sends a frame-ancestors policy on its HTML entry point. Playwright uses zero retries.

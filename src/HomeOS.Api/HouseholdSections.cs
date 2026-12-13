@@ -6,8 +6,6 @@ using System.Text.Json;
 
 namespace HomeOS.Api;
 
-internal sealed record Section(string Payload, long Revision);
-
 // Staging boundary for the original Node household document. No HTTP access.
 internal sealed class HouseholdSections(SqliteConnection db, Guid household)
 {

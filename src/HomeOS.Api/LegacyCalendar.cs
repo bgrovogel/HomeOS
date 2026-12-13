@@ -6,9 +6,6 @@ namespace HomeOS.Api;
 
 internal static class LegacyCalendar
 {
-    private sealed record LegacyEvent(string Name, string Day, string? Person, string? Time,
-        string? End, string? Repeat, string? Until, string? Location, string? Notes, string[]? Skip);
-
     private static DateOnly Date(string text) =>
         DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly day)
             ? day : throw new InvalidDataException("Invalid appointment date.");

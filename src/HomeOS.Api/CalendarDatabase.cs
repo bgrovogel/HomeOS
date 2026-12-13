@@ -5,22 +5,6 @@ using System.Text.Json;
 
 namespace HomeOS.Api;
 
-internal sealed record FeedLink(Guid Household, Guid Id, string Provider, string Owner, string ProtectedUrl);
-
-internal sealed class StoredAppointment
-{
-    public required Guid Household { get; init; }
-    public required string Id { get; init; }
-    public required string Payload { get; set; }
-    public required string Tag { get; set; }
-}
-
-internal sealed record SavedDraft(AppointmentDraft Draft, DateOnly[] Skipped)
-{
-    public Appointment Restore(string id) =>
-        Draft.Build(id, Skipped.ToHashSet()) ?? throw new InvalidDataException("Invalid stored appointment.");
-}
-
 internal sealed class CalendarDatabase(DbContextOptions<CalendarDatabase> options, HostingProfile profile)
     : DbContext(options)
 {
