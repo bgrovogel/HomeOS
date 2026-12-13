@@ -1,4 +1,11 @@
-import { Component, computed, effect, inject, signal } from "@angular/core";
+import {
+	Component,
+	computed,
+	DestroyRef,
+	effect,
+	inject,
+	signal,
+} from "@angular/core";
 import * as v from "valibot";
 import { hosting, profileOwners } from "../../core/hosting";
 
@@ -18,11 +25,12 @@ const occurrences = v.array(
 	styleUrl: "./chores.css",
 })
 export class Chores {
-	protected readonly day = signal(
+	protected readonly today =
 		inject(hosting)?.profile === "Development"
 			? "2028-02-29"
-			: new Intl.DateTimeFormat("sv-SE").format(new Date()),
-	);
+			: new Intl.DateTimeFormat("sv-SE").format(new Date());
+	protected readonly day = signal(this.today);
+	protected readonly canComplete = computed(() => this.day() <= this.today);
 	private readonly profileNames = inject(profileOwners);
 	protected readonly owners = computed(() => [
 		"Everyone",
@@ -33,9 +41,13 @@ export class Chores {
 	protected readonly items = signal<v.InferOutput<typeof occurrences>>([]);
 	protected readonly loading = signal(true);
 	protected readonly error = signal(false);
+	protected readonly saving = signal<string | null>(null);
+	protected readonly completionError = signal("");
+	private readonly lifecycle = new AbortController();
 	private readonly version = signal(0);
 
 	constructor() {
+		inject(DestroyRef).onDestroy(() => this.lifecycle.abort());
 		effect((cleanup) => {
 			this.version();
 			const query = new URLSearchParams({
@@ -54,6 +66,34 @@ export class Chores {
 
 	protected retry() {
 		this.version.update((current) => current + 1);
+	}
+
+	protected async complete(id: string) {
+		const day = this.day();
+		if (this.saving() || day > this.today) return;
+		this.saving.set(id);
+		this.completionError.set("");
+		try {
+			const response = await fetch(
+				`/api/v1/household/chores/${encodeURIComponent(id)}/complete`,
+				{
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ day }),
+					signal: AbortSignal.any([
+						this.lifecycle.signal,
+						AbortSignal.timeout(5000),
+					]),
+				},
+			);
+			if (!response.ok) throw new Error();
+			this.retry();
+		} catch {
+			if (!this.lifecycle.signal.aborted)
+				this.completionError.set("Could not confirm completion. Try again.");
+		} finally {
+			this.saving.set(null);
+		}
 	}
 
 	private async load(query: URLSearchParams, signal: AbortSignal) {
