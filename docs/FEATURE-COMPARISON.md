@@ -2,7 +2,7 @@
 
 This matrix lists every legacy HomeOS entry point and feature next to its equivalent in the .NET and Angular application. It is the MIG-18 feature-by-feature comparison. The legacy dashboard stays authoritative until cutover ([MIGRATION.md](../MIGRATION.md)).
 
-Built on 2026-12-13 (America/Chicago) from the legacy source files named in each row, [README.md](../README.md), [MIGRATION.md](../MIGRATION.md), [ENGINEERING.md](../ENGINEERING.md) and the code on `migration/profile-editor` at 9724a87 (MIG-12 and MIG-13 merged). MIG-14 to MIG-17 were open.
+Built on 2026-12-13 (America/Chicago) from the legacy source files named in each row, [README.md](../README.md), [MIGRATION.md](../MIGRATION.md), [ENGINEERING.md](../ENGINEERING.md) and the code on `migration/profile-editor` at 49052f3 (MIG-12, MIG-13 and MIG-14 merged through pull request #29). MIG-15 to MIG-17 were open. The MIG-14 checkbox in MIGRATION.md was still unticked at that commit, so those rows are Partial until the tracker catches up.
 
 ## How to read the statuses
 
@@ -22,8 +22,8 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 | Status | Rows |
 | --- | ---: |
 | Migrated | 25 |
-| Partial | 8 |
-| Not started | 20 |
+| Partial | 12 |
+| Not started | 16 |
 | Unassigned | 2 |
 | Unknown | 3 |
 | Not applicable | 2 |
@@ -39,7 +39,7 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 | A4 | Whole-document sync: `GET /data`, `POST /data` with a `rev` check (409 when stale), 2 MB limit, previous revision kept in `previous.json` | `server.mjs`, `Household.html` | Per-module REST under `/api/v1` with version tags, SQLite schema 2 and pre-upgrade snapshots | MIG-09a to MIG-09c, MIG-11 to MIG-13 | Partial | Staging converts household names and calendar events only. Other sections are consumed module by module. Live conversion belongs to MIG-19 |
 | A5 | `POST /connect` for calendar links: Google, Apple and Outlook ICS, owner, remove, refresh every ten minutes | `server.mjs`, `calendar-feed.mjs` | `/api/v1/calendar/feeds` (GET, POST, DELETE) and Calendar subscriptions in Angular | MIG-08a, MIG-08b | Migrated | Verified with simulated providers only. Live providers are unverified (MIGRATION.md) |
 | A6 | `POST /connect` for Home Assistant, `/ha/login`, `/ha/callback` OAuth redirect, `private/ha-url.json` | `server.mjs`, `ha-auth.mjs` | None yet | MIG-15 | Not started | Test with the isolated HA instance only |
-| A7 | `POST /listen`: up to 480 000 bytes of PCM to Windows System.Speech through `powershell.exe` | `server.mjs`, `listen.ps1`, `mic.js` | None yet | MIG-14 | Not started | The recognizer is Windows-only. A Pi or Linux replacement is not decided |
+| A7 | `POST /listen`: up to 480 000 bytes of PCM to Windows System.Speech through `powershell.exe` | `server.mjs`, `listen.ps1`, `mic.js` | No server endpoint. The browser recognizes speech on the device (Web Speech API, `processLocally`) in `web/src/features/assistant/speech.ts` | MIG-14 | Partial | Merged in pull request #29 (49052f3). Recognition now depends on the browser. Needs a real Pi and Chromium check (MIG-18). The legacy `/listen` is intentionally not ported |
 | A8 | Camera routes `/camera/snapshot\|stream/<entity>`, `/watch/<entity>` and `/media/...` HLS playlist proxy | `server.mjs`, `live.mjs` | None yet | MIG-16 | Not started | Use synthetic media. Cameras on the household network are out of bounds |
 | A9 | Data files `private/house.json` (+ `previous.json`), `connections.json`, `ha-url.json` | `server.mjs`, README | SQLite pilot database plus Data Protection key ring. `stage-household` and `restore-copy` commands | MIG-09, MIG-19 | Partial | `connections.json` holds plaintext links and tokens and must never be imported (ENGINEERING.md). Conversion of live data is not done and needs approval |
 | A10 | Windows DPAPI protection of Home Assistant refresh tokens | `ha-auth.mjs`, `ha-auth.test.mjs` | None yet | MIG-15 | Not started | The new protection scheme is not chosen. The legacy test runs only on Windows (pending CI/Windows when run elsewhere) |
@@ -65,7 +65,7 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 | C1 | Add, rename and remove family profiles. Names and accent colors are shared on the server | `shell.js` (`addPerson`, `editPerson`, `updatePerson`) | Profiles screen and `/api/v1/household/profiles` | MIG-11a to MIG-11g | Migrated | Stable IDs and Family protection |
 | C2 | Profile photos stored as square JPEG thumbnails | `shell.js` (`picture`, `avatar`) | Photo upload and crop in Angular, `/api/v1/household/profiles/{id}/photo` | MIG-11d, MIG-11e | Migrated |  |
 | C3 | Removing a profile moves its events, feed assignments and chores to Family | `shell.js`, `Household.html` | Atomic ownership transfer on rename and remove | MIG-11f | Migrated |  |
-| C4 | Who's home? profile switcher with a separate layout, menu order, favorites and last-selected profile per member in this browser | `shell.js` (`profileUI`, `loadProfile`), `homeos.last` | Not present. Layout preferences are per browser and per screen, not per profile | None | Unassigned | No MIG item covers per-profile layouts. Needs a decision: migrate or drop |
+| C4 | Who's home? profile switcher with a separate layout, menu order, favorites and last-selected profile per member in this browser | `shell.js` (`profileUI`, `loadProfile`), `homeos.lastProfile` | Not present. Layout preferences are per browser and per screen, not per profile | None | Unassigned | No MIG item covers per-profile layouts. Needs a decision: migrate or drop |
 
 ## Chores and rewards
 
@@ -117,9 +117,9 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 
 | ID | Legacy feature or entry point | Legacy source | New-app equivalent | Owner | Status | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| H1 | Ask HomeOS typed commands: timers, add groceries, add or move calendar events with a review step | `commands.js` (`interpret`, `understandDate`) | None yet | MIG-14 | Not started | Calendar changes require review in legacy |
-| H2 | Local speech to text, up to 12 seconds of audio sent to the local server | `commands.js`, `mic.js`, `listen.ps1` | None yet | MIG-14 | Not started | Depends on Windows System.Speech today |
-| H3 | Browser timers with absolute deadlines, pause, resume, chime. Stored under `homeos.timers` | `commands.js` | None yet | MIG-14 | Not started |  |
+| H1 | Ask HomeOS typed commands: timers, add groceries, add or move calendar events with a review step | `commands.js` (`interpret`, `understandDate`) | `POST /api/v1/assistant/commands` and the Assistant feature in Angular (grocery adds, timers, calendar add or move with a review form) | MIG-14 | Partial | Merged in pull request #29 (49052f3). Tracker box unticked. Device phrases are refused. Legacy parity fixtures not rerun by MIG-18 |
+| H2 | Local speech to text, up to 12 seconds of audio sent to the local server | `commands.js`, `mic.js`, `listen.ps1` | On-device browser speech to text in the Assistant feature. Audio is not sent to the server | MIG-14 | Partial | Merged in pull request #29 (49052f3). The 12 second limit is kept. Works only where the browser offers on-device English recognition. Untested on the Pi |
+| H3 | Browser timers with absolute deadlines, pause, resume, chime. Stored under `homeos.timers` | `commands.js` | Browser timers kept as absolute deadlines in the Assistant feature | MIG-14 | Partial | Merged in pull request #29 (49052f3). Storage key and chime behavior differ from legacy. Not checked against the legacy storage |
 
 ## 3D house
 
@@ -143,7 +143,7 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 
 1. **C4 per-profile layouts and F6 old layout preferences.** No MIG item owns them. Brandon decides whether the new app reproduces them or starts from defaults.
 2. **F2 tile styling.** Only width is migrated. Height, radius, padding and color have no owner.
-3. **A7, H2 speech.** The legacy path needs Windows System.Speech. The Pi replacement is not decided.
+3. **A7, H2 speech.** MIG-14 replaced Windows System.Speech with on-device browser recognition. Whether Chromium on the Pi offers it is not verified.
 4. **A6, A10 Home Assistant token protection.** The legacy design uses Windows DPAPI. The new design is not chosen.
 5. **I4 `Home.html` fallback** and **B6 today-only recurring summary** need a check.
 6. **A1, J2, J3 production host.** The target host, startup after reboot, the HA VM, backup location and retention are not defined anywhere in the repository.
