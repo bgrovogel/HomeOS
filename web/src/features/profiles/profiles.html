@@ -1,9 +1,23 @@
 <section aria-labelledby="profiles-heading">
  <h1 id="profiles-heading">Profiles</h1>
  @if(members(); as household){
- <ul>
+ <ul class="profile-list">
  @for(member of household; track member.id){
- <li>{{member.name}}</li>
+ <li>
+ <div class="profile-name">
+ @if(member.hasPhoto) {
+ <img [src]="portraitUrl(member.id)" alt="" width="56" height="56" />
+ }
+ <strong>{{member.name}}</strong>
+ </div>
+ <label>
+ Change photo for {{member.name}}
+ <input #photo type="file" accept="image/jpeg,image/png,image/webp" [disabled]="busy()" (change)="changePhoto(member.id, photo)" />
+ </label>
+ @if(member.hasPhoto){
+ <button type="button" [disabled]="busy()" [attr.aria-label]="'Remove photo for ' + member.name" (click)="removePhoto(member.id)">Remove photo</button>
+ }
+ </li>
  }
  </ul>
  <form (submit)="$event.preventDefault(); add(profileName)">

@@ -1,6 +1,7 @@
 import { Component, DestroyRef, inject, signal } from "@angular/core";
 import * as v from "valibot";
 import { profileOwners } from "../../core/hosting";
+import { preparePortrait } from "./portrait";
 
 const profile = v.strictObject({
 	id: v.pipe(v.string(), v.nonEmpty()),
@@ -15,12 +16,14 @@ type Member = v.InferOutput<typeof profile>;
 @Component({
 	selector: "homeos-profiles",
 	templateUrl: "./profiles.html",
+	styleUrl: "./profiles.css",
 })
 export class Profiles {
 	protected readonly members = signal<Member[] | null>(null);
 	protected readonly busy = signal(false);
 	protected readonly error = signal("");
 	protected readonly status = signal("");
+	private readonly photoRevisions = signal<Record<string, number>>({});
 	private readonly owners = inject(profileOwners);
 	private readonly lifecycle = new AbortController();
 
@@ -80,6 +83,62 @@ export class Profiles {
 			if (!this.lifecycle.signal.aborted)
 				this.error.set(
 					"Could not confirm the change. Open Profiles again to check.",
+				);
+		} finally {
+			this.busy.set(false);
+		}
+	}
+
+	protected portraitUrl(id: string) {
+		return `${endpoint}/${encodeURIComponent(id)}/photo?revision=${this.photoRevisions()[id] ?? 0}`;
+	}
+
+	protected async changePhoto(id: string, input: HTMLInputElement) {
+		const file = input.files?.[0];
+		if (!file || this.busy()) return;
+		try {
+			await this.writePhoto(id, () => preparePortrait(file));
+		} finally {
+			input.value = "";
+		}
+	}
+
+	protected removePhoto(id: string) {
+		return this.writePhoto(id, () => Promise.resolve(null));
+	}
+
+	private async writePhoto(id: string, prepare: () => Promise<string | null>) {
+		if (this.busy()) return;
+		this.busy.set(true);
+		this.error.set("");
+		this.status.set("");
+		try {
+			const photo = await prepare();
+			const response = await fetch(
+				`${endpoint}/${encodeURIComponent(id)}/photo`,
+				{
+					method: "PUT",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ photo }),
+					signal: this.deadline(),
+				},
+			);
+			if (!response.ok) throw new Error();
+			this.photoRevisions.update((revisions) => ({
+				...revisions,
+				[id]: (revisions[id] ?? 0) + 1,
+			}));
+			this.members.update(
+				(members) =>
+					members?.map((member) =>
+						member.id === id ? { ...member, hasPhoto: photo !== null } : member,
+					) ?? null,
+			);
+			this.status.set(photo ? "Photo updated." : "Photo removed.");
+		} catch {
+			if (!this.lifecycle.signal.aborted)
+				this.error.set(
+					"Could not confirm the photo change. Use a JPEG, PNG or WebP under 12 MB and reopen Profiles to check.",
 				);
 		} finally {
 			this.busy.set(false);

@@ -817,3 +817,65 @@ test("families can add a profile and use it in the calendar without reloading", 
 		"The calendar should offer the new owner without an app reload",
 	).toHaveCount(1);
 });
+
+test("families can upload and clear a profile picture from the dashboard", async ({
+	page,
+}) => {
+	// Arrange
+	await page.goto("/#profiles");
+	await page.getByLabel("Profile name").fill("Casey");
+	await page.getByRole("button", { name: "Add profile" }).click();
+	const member = page.getByRole("listitem").filter({ hasText: "Casey" });
+	const picture = member.locator("img");
+	const sample = await page.evaluate(() => {
+		const canvas = document.createElement("canvas");
+		canvas.width = 300;
+		canvas.height = 200;
+		const context = canvas.getContext("2d");
+		if (!context) throw new Error("Canvas is not available");
+		context.fillStyle = "#327668";
+		context.fillRect(0, 0, canvas.width, canvas.height);
+		return canvas.toDataURL("image/png").split(",")[1] ?? "";
+	});
+
+	// Act
+	const photoInput = member.getByLabel("Change photo for Casey");
+	await photoInput.setInputFiles(
+		{
+			name: "sample.png",
+			mimeType: "image/png",
+			buffer: Buffer.from(sample, "base64"),
+		},
+		{ timeout: 3000 },
+	);
+
+	// Assert
+	await expect(
+		picture,
+		"The uploaded square photo should be displayed",
+	).toBeVisible();
+	await expect
+		.poll(
+			() =>
+				picture.evaluate((image: HTMLImageElement) => [
+					image.naturalWidth,
+					image.naturalHeight,
+				]),
+			{ message: "The photo should be cropped to a 160 pixel square" },
+		)
+		.toEqual([160, 160]);
+	await page.reload();
+	await expect(
+		picture,
+		"The uploaded photo should survive reloading Profiles",
+	).toBeVisible();
+	await member.getByRole("button", { name: "Remove photo for Casey" }).click();
+	await expect(
+		picture,
+		"Removing the picture should clear the avatar",
+	).toHaveCount(0);
+	await expect(
+		member,
+		"Removing a photo should preserve the profile itself",
+	).toBeVisible();
+});
