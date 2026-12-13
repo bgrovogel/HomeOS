@@ -71,7 +71,8 @@ Apply feature-level diagnostics as each migration slice lands. The diagnostics v
 - [x] MIG-11n Undo a chore completion from the dashboard. Preserve spent points and verify the occurrence can be reopened without losing unrelated ledger entries.
 - [x] MIG-11o Add the rewards API, including catalog edits, balances, concurrent redemption protection, and refunding the price originally paid.
 - [x] MIG-11p Add Rewards to Angular with profiles, editing, redemption and points history. Verified a real browser redemption and refund.
-- [ ] MIG-11 Port household overview cards.
+- [x] MIG-11q Add independently configurable chore and points overview cards. Verify live summary values from synthetic fixtures and persisted order.
+- [x] MIG-11 Profiles, chores, rewards and their overview cards migrated. Grocery, meal, camera and device cards follow their owning modules.
 - [ ] MIG-12 Port groceries, bulk paste, edit, hide, clear, undo and redo.
 - [ ] MIG-13 Port recipes, images, portions, favorites, meal planning and shopping review.
 - [ ] MIG-14 Port typed commands, local speech, timers and action review.

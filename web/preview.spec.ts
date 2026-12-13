@@ -1146,3 +1146,59 @@ test("rewards can be created, redeemed and refunded from the dashboard", async (
 		"Undo should refund the original reward price",
 	).toBeVisible();
 });
+
+test("household overview cards show chores and points and can be reordered", async ({
+	page,
+}) => {
+	// Arrange
+	await page.route("**/api/v1/household/chores/agenda?*", (route) =>
+		route.fulfill({
+			json: [
+				{
+					id: "chosen",
+					name: "Water plants",
+					person: "Family",
+					points: 3,
+					completed: false,
+				},
+				{
+					id: "finished",
+					name: "Clear table",
+					person: "Family",
+					points: 4,
+					completed: true,
+				},
+			],
+		}),
+	);
+	await page.route("**/api/v1/household/rewards?*", (route) =>
+		route.fulfill({ json: { balance: 12, rewards: [], history: [] } }),
+	);
+	await page.goto("/");
+	const chores = page.getByRole("article", { name: "Chores today" });
+	const points = page.getByRole("article", { name: "Reward points" });
+
+	// Act
+	await page
+		.getByRole("button", { name: "Reward points first" })
+		.click({ timeout: 3000 });
+	await page.reload();
+
+	// Assert
+	await expect(
+		page.locator("main > article").first(),
+		"The overview card order should survive reload",
+	).toHaveAccessibleName("Reward points");
+	await expect(
+		points.getByText("12 points"),
+		"The rewards card should reflect the Family balance",
+	).toBeVisible();
+	await expect(
+		chores.getByText("1 of 2 done"),
+		"The chore card should show today's completion count",
+	).toBeVisible();
+	await expect(
+		chores.getByText("Water plants"),
+		"The next open chore should be visible",
+	).toBeVisible();
+});
