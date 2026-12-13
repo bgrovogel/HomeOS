@@ -4,11 +4,14 @@ import { Agenda } from "./agenda";
 import { formatDay, parseRange } from "./contract";
 import { hosting, readHosting } from "./hosting";
 
+type Panel = "Import preview" | "Calendar";
+type PanelWidth = "full" | "compact";
+
 @Component({
 	imports: [Agenda],
 	selector: "homeos-preview",
 	template: `
- <main>
+ <main [attr.data-theme]="theme()">
 
  <header>
  <strong>HOMEOS / CALENDAR</strong>
@@ -20,9 +23,28 @@ import { hosting, readHosting } from "./hosting";
  </div>
  }
  </header>
- @if(temporary()){<p>Panel order applies until reload. Browser storage is unavailable.</p>}
+ <details class="display-settings">
+ <summary>Display settings</summary>
+ <div>
+ <label for="display-theme">Theme</label>
+ <select id="display-theme" #themeOption [value]="theme()" (change)="setTheme(themeOption.value)">
+ <option value="dark">Dark</option>
+ <option value="light">Light</option>
+ </select>
+ </div>
  @for(panel of panels(); track panel){
- <article [attr.aria-label]="panel">
+ <div>
+ <label [attr.for]="'display-width-' + $index">{{panel}} width</label>
+ <select [id]="'display-width-' + $index" #widthOption [value]="widths()[panel]" (change)="setWidth(panel, widthOption.value)">
+ <option value="full">Full</option>
+ <option value="compact">Compact</option>
+ </select>
+ </div>
+ }
+ </details>
+ @if(temporary()){<p>Display settings apply until reload. Browser storage is unavailable.</p>}
+ @for(panel of panels(); track panel){
+ <article [attr.aria-label]="panel" [class.compact]="widths()[panel] === 'compact'">
  @if(panel === 'Calendar'){<homeos-calendar/>}
  @else{
  <h1>Import preview</h1>
@@ -44,29 +66,62 @@ import { hosting, readHosting } from "./hosting";
 class CalendarPreview {
 	readonly host = inject(hosting);
 	readonly choices = ["Import preview", "Calendar"] as const;
-	private readonly orderKey = "homeos.preview.firstPanel.v1";
 	readonly temporary = signal(false);
 	readonly panels = signal(this.initialOrder());
+	readonly theme = signal(
+		this.readSetting("theme") === "light" ? "light" : "dark",
+	);
+	readonly widths = signal<Record<Panel, PanelWidth>>({
+		"Import preview": this.readWidth("Import preview"),
+		Calendar: this.readWidth("Calendar"),
+	});
 
-	private initialOrder(): string[] {
-		if (!this.host?.calendar) return ["Import preview"];
+	private readSetting(key: string): string | null {
 		try {
-			if (localStorage.getItem(this.orderKey) === "Calendar")
-				return [...this.choices].reverse();
+			return localStorage.getItem(`homeos.preview.${key}.v1`);
+		} catch {
+			this.temporary.set(true);
+			return null;
+		}
+	}
+
+	private saveSetting(key: string, value: string) {
+		try {
+			localStorage.setItem(`homeos.preview.${key}.v1`, value);
 		} catch {
 			this.temporary.set(true);
 		}
-		return [...this.choices];
 	}
-	placeFirst(name: (typeof this.choices)[number]) {
+
+	private readWidth(panel: Panel): PanelWidth {
+		return this.readSetting(`width.${panel}`) === "compact"
+			? "compact"
+			: "full";
+	}
+
+	setWidth(panel: Panel, value: string) {
+		if (value !== "compact" && value !== "full") return;
+		this.widths.update((widths) => ({ ...widths, [panel]: value }));
+		this.saveSetting(`width.${panel}`, value);
+	}
+
+	setTheme(value: string) {
+		if (value !== "dark" && value !== "light") return;
+		this.theme.set(value);
+		this.saveSetting("theme", value);
+	}
+
+	private initialOrder(): Panel[] {
+		if (!this.host?.calendar) return ["Import preview"];
+		return this.readSetting("firstPanel") === "Calendar"
+			? [...this.choices].reverse()
+			: [...this.choices];
+	}
+
+	placeFirst(name: Panel) {
 		if (this.panels()[0] === name) return;
 		this.panels.update((order) => [...order].reverse());
-		try {
-			localStorage.setItem(this.orderKey, name);
-			this.temporary.set(false);
-		} catch {
-			this.temporary.set(true);
-		}
+		this.saveSetting("firstPanel", name);
 	}
 	readonly message = signal("Choose a date to see the import range.");
 	readonly busy = signal(false);

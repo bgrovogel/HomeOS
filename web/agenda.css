@@ -1,6 +1,6 @@
 section {
 	margin-top: 2rem;
-	border-top: 1px solid #567184;
+	border-top: 1px solid var(--border);
 }
 .tools {
 	display: flex;
@@ -24,7 +24,7 @@ select {
 input[type="checkbox"] {
 	width: 24px;
 	height: 24px;
-	accent-color: #89e1cb;
+	accent-color: var(--accent);
 }
 button {
 	min-width: 44px;
@@ -32,8 +32,8 @@ button {
 	text-transform: capitalize;
 }
 button[aria-pressed="false"] {
-	background: #213744;
-	color: #f6fbff;
+	background: var(--secondary);
+	color: var(--text);
 }
 .dates {
 	display: grid;
