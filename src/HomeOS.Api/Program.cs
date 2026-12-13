@@ -32,4 +32,5 @@ app.MapGet("/api/v1/calendar/window", (string? day) =>
 
 app.Run();
 
+/// <summary>Entry point for the HomeOS API and its in-process test host.</summary>
 public partial class Program;

@@ -25,6 +25,8 @@ Extract a service only after recording evidence of independent scaling, runtime,
 
 ## Test and release policy
 
+Follow the [testing and code conventions](TESTING.md) for build checks, assertion style and the convention rollout.
+
 Use Arrange, Act, Assert sections in every unit test. Use behavior-focused names, one action under test, deterministic fixtures and observable outcomes. Parameterize boundary cases. Keep tests independent of order, live devices and credentials. Multi-step browser journeys may assert between actions.
 
 | Gate | Automated now | Before expanding |

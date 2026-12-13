@@ -11,6 +11,11 @@ For each slice record the source behavior, write and run a failing test, impleme
 
 - [x] HOST-01 Explicit Development, Local, Hybrid and Cloud capabilities. Verified restart durability and database isolation for Local and Hybrid. Cloud offers stateless calculations only. See ENGINEERING.md for limitations.
 
+- [x] QA-01 Document HomeOS conventions, enforce production XML docs, and verify the shared Playwright fixture and preview framing policy.
+- [ ] QA-02 Add development OpenAPI and Swagger UI with contract and exposure tests.
+- [ ] QA-03 Enforce NUnit and browser assertion conventions, NSubstitute analyzer, naming and type rules.
+- [ ] QA-04 Add tracked checks for layering, suppressions, structured logging, documentation, complexity, accessibility coverage and bundle budgets.
+
 ## Calendar parity
 
 - [x] MIG-03 Port Household.html repeatsOn to Core. Seventeen cases failed before implementation. Nineteen now pass including fallback cases. The full suite detected 27 of 27 Core mutations. This rule is not yet connected to the UI.
