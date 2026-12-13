@@ -790,3 +790,30 @@ test("navigation can be reordered and reset on an individual screen", async ({
 		"Reset should restore the default navigation",
 	).toHaveText("Overview");
 });
+
+test("families can add a profile and use it in the calendar without reloading", async ({
+	page,
+}) => {
+	// Arrange
+	await page.goto("/");
+	const navigation = page.getByRole("navigation", { name: "Dashboard" });
+	await navigation
+		.getByRole("link", { name: "Profiles", exact: true })
+		.click({ timeout: 3000 });
+	const name = page.getByLabel("Profile name");
+	// Act
+	await name.fill("River");
+	await page.getByRole("button", { name: "Add profile" }).click();
+	// Assert
+	await expect(
+		page
+			.getByRole("region", { name: "Profiles" })
+			.getByText("River", { exact: true }),
+		"The new profile should appear in the household list",
+	).toBeVisible();
+	await navigation.getByRole("link", { name: "Calendar", exact: true }).click();
+	await expect(
+		page.getByLabel("Profile").getByRole("option", { name: "River" }),
+		"The calendar should offer the new owner without an app reload",
+	).toHaveCount(1);
+});

@@ -1,4 +1,4 @@
-import { InjectionToken } from "@angular/core";
+import { InjectionToken, type WritableSignal } from "@angular/core";
 import * as v from "valibot";
 
 const capabilities = v.pipe(
@@ -12,6 +12,10 @@ const capabilities = v.pipe(
 export const hosting = new InjectionToken<v.InferOutput<
 	typeof capabilities
 > | null>("HomeOS host");
+
+export const profileOwners = new InjectionToken<WritableSignal<string[]>>(
+	"Household profile owners",
+);
 
 export async function readHosting() {
 	try {

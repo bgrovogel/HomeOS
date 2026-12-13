@@ -9,7 +9,7 @@ import {
 	viewChild,
 } from "@angular/core";
 import * as v from "valibot";
-import { hosting } from "../../core/hosting";
+import { hosting, profileOwners } from "../../core/hosting";
 import { move, type Period, visibleDays } from "./calendar";
 import { parseAgenda } from "./contract";
 import { Editor } from "./editor";
@@ -57,16 +57,14 @@ export class Agenda {
 	protected readonly feeds = signal<Feeds>([]);
 	protected readonly owners = computed(() => [
 		...new Set([
-			...this.profiles,
+			"Everyone",
+			...this.people(),
 			...this.feeds()
 				.filter((feed) => feed.id)
 				.map((feed) => feed.owner),
 		]),
 	]);
-	protected readonly profiles = [
-		"Everyone",
-		...(inject(hosting)?.owners ?? []),
-	];
+	private readonly people = inject(profileOwners);
 	protected readonly settings = signal(preferences(this.key));
 	protected readonly day = signal(
 		this.demo

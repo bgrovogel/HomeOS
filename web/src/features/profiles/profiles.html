@@ -1,0 +1,21 @@
+<section aria-labelledby="profiles-heading">
+ <h1 id="profiles-heading">Profiles</h1>
+ @if(members(); as household){
+ <ul>
+ @for(member of household; track member.id){
+ <li>{{member.name}}</li>
+ }
+ </ul>
+ <form (submit)="$event.preventDefault(); add(profileName)">
+ <label for="profile-name">Profile name</label>
+ <input id="profile-name" #profileName type="text" maxlength="35" required [disabled]="busy()" />
+ <button type="submit" [disabled]="busy()">Add profile</button>
+ </form>
+ } @else if (busy()) {
+ <p>Loading profiles…</p>
+ } @else {
+ <button type="button" (click)="load()">Retry</button>
+ }
+ @if(error()){<p role="alert">{{error()}}</p>}
+ <p aria-live="polite">{{status()}}</p>
+</section>

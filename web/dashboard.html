@@ -16,6 +16,7 @@
  </fieldset>
  }
  </header>
+@if(route() === 'profiles'){<homeos-profiles/>}
  @if(route() === 'settings'){<h1>Settings</h1>}
  <details class="display-settings" [hidden]="route() !== 'overview' && route() !== 'settings'">
  <summary>Display settings</summary>

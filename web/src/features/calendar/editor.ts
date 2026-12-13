@@ -1,12 +1,13 @@
 import {
 	Component,
+	computed,
 	type ElementRef,
 	inject,
 	output,
 	signal,
 	viewChild,
 } from "@angular/core";
-import { hosting } from "../../core/hosting";
+import { hosting, profileOwners } from "../../core/hosting";
 import { type Draft, frequencies, parseDraft } from "./contract";
 
 const collection = "/api/v1/calendar/appointments";
@@ -16,7 +17,8 @@ const collection = "/api/v1/calendar/appointments";
 	styleUrl: "./editor.css",
 })
 export class Editor {
-	protected readonly owners = ["Family", ...(inject(hosting)?.owners ?? [])];
+	private readonly people = inject(profileOwners);
+	protected readonly owners = computed(() => ["Family", ...this.people()]);
 	protected readonly demo = inject(hosting)?.profile === "Development";
 	protected readonly dialog =
 		viewChild.required<ElementRef<HTMLDialogElement>>("dialog");
@@ -46,7 +48,7 @@ export class Editor {
 		try {
 			let draft: Draft = {
 				day,
-				person: this.owners.includes(person) ? person : "Family",
+				person: this.owners().includes(person) ? person : "Family",
 				name: "",
 				time: null,
 				end: null,
