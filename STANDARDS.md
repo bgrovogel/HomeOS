@@ -37,6 +37,22 @@ Add structured diagnostics around operations where a household or maintainer may
 
 Keep operational diagnostics local by default. Record analytics about household feature usage separately, with a defined purpose, consent and retention. Export or upload telemetry only when explicitly configured. Keep names, event and recipe content, addresses, credentials and camera URLs out of logs and metric labels.
 
+## Change workflow
+
+- Track every change with an item in the migration tracker or the backlog before starting it. Keep tracker IDs stable.
+- Make each change on its own branch created from the current main. Name the branch with a type, the tracker ID and a short description in lowercase, such as ci/qa-13-secret-scanning. Use migration, feature, fix, qa, ci or docs as the type, and separate words with hyphens.
+- Give one person or coding agent ownership of each branch. Do parallel work in separate Git worktrees, one branch per worktree, and do not edit another owner's worktree or branch.
+- Start each commit subject with the tracker ID and an imperative summary, such as "MIG-11d Save and clear validated profile photos". Keep each commit focused on one change and do not end the subject with a period. Use this format for every commit, including follow-up fixes and documentation commits.
+- Do not commit directly to main, push to main, or force-push a shared branch. Open a pull request for every change to main. This applies to everyone, including the owner and every coding agent.
+- Push coding agent branches from a separate non-admin GitHub bot account with Write access. Never push agent work as the owner's account.
+- Interim exception: until the separate bot account exists, coding agents push with the owner's GitHub account and open pull requests under it, so GitHub cannot record the owner's approval. The owner records approval as a comment on the pull request, and Sentinel still reviews every pull request. Switch to the bot account once it exists.
+- Use the pull request template. Write a change summary that links the tracker item, and complete every checklist item. For an item that does not apply, explain why.
+- Record the local verification commands and their results, and link the CI run. Do not report results that were not run.
+- Get an independent review from Sentinel on every pull request.
+- Record the owner's approval as a GitHub pull request approval on the bot account's pull requests.
+- Merge into main only after Sentinel's review, the owner's approval and passing results from every CI job. Record any exception with owner and expiry.
+- GitHub does not enforce these rules on this repository, and branch protection is not enabled. Each contributor and coding agent follows them, and the reviewer checks them before merging. If a commit reaches main outside a pull request, report it to the owner and do not rewrite main's history.
+
 ## Test and release policy
 
 Follow the [testing and code conventions](TESTING.md) for build checks, assertion style and the convention rollout.
