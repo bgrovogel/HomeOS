@@ -13,7 +13,7 @@ public sealed class FeedTests
 
     private static string Calendar(params string[] events) =>
         "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n" +
-        string.Concat(events.Select(e => "BEGIN:VEVENT\r\n" + e.Replace("\n", "\r\n", StringComparison.Ordinal) +
+        string.Concat(events.Select(eventSource => "BEGIN:VEVENT\r\n" + eventSource.Replace("\n", "\r\n", StringComparison.Ordinal) +
             "\r\nEND:VEVENT\r\n")) + "END:VCALENDAR\r\n";
 
     [Test]
@@ -28,7 +28,7 @@ public sealed class FeedTests
 
         // Assert
         // Prerequisite before accessing the third occurrence.
-        Assert.That(events.Select(e => e.Time), Is.EqualTo(new TimeOnly?[] { new(8, 0), new(9, 0), null, new(8, 0) }),
+        Assert.That(events.Select(entry => entry.Time), Is.EqualTo(new TimeOnly?[] { new(8, 0), new(9, 0), null, new(8, 0) }),
             "Imported occurrences should preserve their local times and all-day status across DST.");
 
         using (Assert.EnterMultipleScope())
@@ -36,9 +36,9 @@ public sealed class FeedTests
             Assert.That(events[2].Name, Is.EqualTo("Busy"), "An event without a title should display Busy.");
             Assert.That(events[2].Day, Is.EqualTo(new DateOnly(2027, 3, 15)),
                 "The all-day event should keep its original local date.");
-            Assert.That(events.Select(e => e.Person), Is.All.EqualTo("Alex"),
+            Assert.That(events.Select(entry => entry.Person), Is.All.EqualTo("Alex"),
                 "Every imported event should use the assigned feed owner.");
-            Assert.That(events.Select(e => e.Id), Is.Unique, "Each imported occurrence should have a unique agenda ID.");
+            Assert.That(events.Select(entry => entry.Id), Is.Unique, "Each imported occurrence should have a unique agenda ID.");
         }
     }
 
@@ -55,7 +55,7 @@ public sealed class FeedTests
         IReadOnlyList<ImportedEvent> events = CalendarImport.Parse(input, "Sam", Today, Chicago);
 
         // Assert
-        Assert.That(events.Select(e => e.Day.Day), Is.EqualTo(new List<int> { 11, 15 }),
+        Assert.That(events.Select(entry => entry.Day.Day), Is.EqualTo(new List<int> { 11, 15 }),
             "The feed should omit cancelled dates and include moved occurrences.");
     }
 
@@ -71,7 +71,7 @@ public sealed class FeedTests
 
         // Assert
         // Prerequisite before reading the last occurrence.
-        Assert.That(events.Select(e => e.Day), Is.EqualTo(new[] { Today.AddDays(-7), Today.AddDays(92) }),
+        Assert.That(events.Select(entry => entry.Day), Is.EqualTo(new[] { Today.AddDays(-7), Today.AddDays(92) }),
             "The import should include both endpoints of the configured date window.");
 
         Assert.That(events[1].Time, Is.EqualTo(new TimeOnly(8, 30)),

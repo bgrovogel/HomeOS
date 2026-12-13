@@ -128,7 +128,7 @@ test("agenda matches legacy filtering, ordering and recurrence on synthetic even
 		const expected = await page.evaluate(
 			(person) =>
 				(
-					window as Window & { legacyAgenda?: (o: string) => unknown }
+					window as Window & { legacyAgenda?: (owner: string) => unknown }
 				).legacyAgenda?.(person),
 			owner,
 		);
@@ -411,7 +411,7 @@ test("links a read-only sample calendar and removes only that connection", async
 		appointment,
 		"Returning to the linked owner should restore the appointment",
 	).toBeVisible();
-	page.once("dialog", (d) => d.accept());
+	page.once("dialog", (confirmation) => confirmation.accept());
 	await page.reload();
 	await expect(
 		calendar.getByLabel("Profile"),

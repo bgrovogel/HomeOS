@@ -20,18 +20,18 @@ public sealed class HouseholdImportTests
 
     private static SqliteConnection Open()
     {
-        var db = new SqliteConnection("Data Source=:memory:");
-        db.Open();
-        Schema.Upgrade(db);
-        return db;
+        var connection = new SqliteConnection("Data Source=:memory:");
+        connection.Open();
+        Schema.Upgrade(connection);
+        return connection;
     }
 
     [Test]
     public void ImportPreservesSourceAndRepeatedRunsLeaveNewerChangesAlone()
     {
         // Arrange
-        using SqliteConnection db = Open();
-        var sections = new HouseholdSections(db, Household);
+        using SqliteConnection connection = Open();
+        var sections = new HouseholdSections(connection, Household);
 
         // Act
         sections.Import(Sample);
@@ -61,9 +61,9 @@ public sealed class HouseholdImportTests
     public void RejectsConflictingWritesAndDoesNotLeakBetweenHouseholds()
     {
         // Arrange
-        using SqliteConnection db = Open();
-        var first = new HouseholdSections(db, Household);
-        var second = new HouseholdSections(db, Guid.NewGuid());
+        using SqliteConnection connection = Open();
+        var first = new HouseholdSections(connection, Household);
+        var second = new HouseholdSections(connection, Guid.NewGuid());
         first.Import(Sample);
         long revision = first.Read("items")!.Revision;
 
@@ -89,8 +89,8 @@ public sealed class HouseholdImportTests
     public void InvalidDataCannotLeavePartialRecords(string items, string events)
     {
         // Arrange
-        using SqliteConnection db = Open();
-        var store = new HouseholdSections(db, Household);
+        using SqliteConnection connection = Open();
+        var store = new HouseholdSections(connection, Household);
         string text = $$"""{"rev":3,"items":{{items}},"events":{{events}},"meals":{},"recipes":[]}""";
 
         // Act
@@ -109,9 +109,9 @@ public sealed class HouseholdImportTests
     public void TransactionRollsBackIfALaterSectionFails()
     {
         // Arrange
-        using SqliteConnection db = Open();
-        var store = new HouseholdSections(db, Household);
-        using SqliteCommand command = db.CreateCommand();
+        using SqliteConnection connection = Open();
+        var store = new HouseholdSections(connection, Household);
+        using SqliteCommand command = connection.CreateCommand();
         command.CommandText = "CREATE TRIGGER reject_recipe BEFORE INSERT ON Sections WHEN NEW.Name='recipes' BEGIN SELECT RAISE(ABORT,'fixture'); END";
         command.ExecuteNonQuery();
 
@@ -141,8 +141,8 @@ public sealed class HouseholdImportTests
     public void IncompleteOrUnrecognizedInputIsRejected(string input)
     {
         // Arrange
-        using SqliteConnection db = Open();
-        var sections = new HouseholdSections(db, Household);
+        using SqliteConnection connection = Open();
+        var sections = new HouseholdSections(connection, Household);
 
         // Act
         void Import() => sections.Import(input);
@@ -175,9 +175,9 @@ public sealed class HouseholdImportTests
                 Assert.That(File.ReadAllText(source), Is.EqualTo(Sample),
                     "Staging should leave the source document byte-for-byte unchanged.");
             }
-            using var db = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = target, Pooling = false }.ToString());
-            db.Open();
-            Assert.That(new HouseholdSections(db, Household).Read("recipes")!.Payload, Does.Contain("Soup"),
+            using var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = target, Pooling = false }.ToString());
+            connection.Open();
+            Assert.That(new HouseholdSections(connection, Household).Read("recipes")!.Payload, Does.Contain("Soup"),
                 "The staged database should contain the original recipe.");
         }
         finally { root.Delete(true); }
@@ -260,11 +260,11 @@ public sealed class HouseholdImportTests
     public void InvalidOwnersAndNamesCannotEnterTypedStore(string people, string entry)
     {
         // Arrange
-        using SqliteConnection db = Open();
-        var sections = new HouseholdSections(db, Household);
+        using SqliteConnection connection = Open();
+        var sections = new HouseholdSections(connection, Household);
         sections.Import($$"""{"rev":0,"items":[],"meals":{},"recipes":[],"people":{{people}},"events":[{{entry}}]}""");
-        DbContextOptions<CalendarDatabase> options = new DbContextOptionsBuilder<CalendarDatabase>().UseSqlite(db).Options;
-        using var calendar = new CalendarDatabase(options, new HostingProfile("Local", Household, db.ConnectionString));
+        DbContextOptions<CalendarDatabase> options = new DbContextOptionsBuilder<CalendarDatabase>().UseSqlite(connection).Options;
+        using var calendar = new CalendarDatabase(options, new HostingProfile("Local", Household, connection.ConnectionString));
 
         // Act
         void Convert() => LegacyCalendar.ConvertEvents(calendar, sections.Read("events")!.Payload);
@@ -278,9 +278,9 @@ public sealed class HouseholdImportTests
     public void MinimalAllDayEventDefaultsToFamily()
     {
         // Arrange
-        using SqliteConnection db = Open();
-        DbContextOptions<CalendarDatabase> options = new DbContextOptionsBuilder<CalendarDatabase>().UseSqlite(db).Options;
-        using var calendar = new CalendarDatabase(options, new HostingProfile("Local", Household, db.ConnectionString));
+        using SqliteConnection connection = Open();
+        DbContextOptions<CalendarDatabase> options = new DbContextOptionsBuilder<CalendarDatabase>().UseSqlite(connection).Options;
+        using var calendar = new CalendarDatabase(options, new HostingProfile("Local", Household, connection.ConnectionString));
 
         // Act
         LegacyCalendar.ConvertEvents(calendar, """[{"name":"Trip","day":"2028-02-29","time":""}]""");

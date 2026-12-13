@@ -2,7 +2,7 @@ using HomeOS.Core;
 
 namespace HomeOS.Api;
 
-internal sealed class CalendarAppointments(CalendarDatabase db)
+internal sealed class CalendarAppointments(CalendarDatabase store)
 {
     private const string Path = "/api/v1/calendar/appointments";
 
@@ -21,7 +21,7 @@ internal sealed class CalendarAppointments(CalendarDatabase db)
 
     private IResult Read(string id, HttpResponse response)
     {
-        StoredAppointment? row = db.Rows.SingleOrDefault(item => item.Id == id);
+        StoredAppointment? row = store.Rows.SingleOrDefault(item => item.Id == id);
         if (row is null) return Results.NotFound();
         response.Headers.ETag = row.Tag;
         return Results.Ok(CalendarDatabase.Decode(row).Draft);
@@ -31,28 +31,28 @@ internal sealed class CalendarAppointments(CalendarDatabase db)
 
     private IResult Create(AppointmentDraft draft, HttpResponse response)
     {
-        if (draft.Person != "Family" && !db.Owners().Contains(draft.Person, StringComparer.Ordinal)) return Invalid();
+        if (draft.Person != "Family" && !store.Owners().Contains(draft.Person, StringComparer.Ordinal)) return Invalid();
         Appointment? item = draft.Build(Guid.NewGuid().ToString("N"));
         return item is null ? Invalid() : Add(item, draft, response);
     }
 
     private IResult Add(Appointment item, AppointmentDraft draft, HttpResponse response)
     {
-        StoredAppointment row = db.Insert(item, draft);
-        db.SaveChanges();
+        StoredAppointment row = store.Insert(item, draft);
+        store.SaveChanges();
         response.Headers.ETag = row.Tag;
         return Results.Created($"{Path}/{item.Id}", draft);
     }
 
     private IResult Change(string id, DateOnly? occurrence, AppointmentDraft? draft, HttpContext context)
     {
-        StoredAppointment? row = db.Rows.SingleOrDefault(entry => entry.Id == id);
+        StoredAppointment? row = store.Rows.SingleOrDefault(entry => entry.Id == id);
         if (row is null) return Results.NotFound();
         string tag = context.Request.Headers.IfMatch.ToString();
         if (tag.Length == 0) return Results.StatusCode(428);
         if (tag != row.Tag) return Results.StatusCode(412);
 
-        if (draft is not null && draft.Person != "Family" && !db.Owners().Contains(draft.Person, StringComparer.Ordinal)) return Invalid();
+        if (draft is not null && draft.Person != "Family" && !store.Owners().Contains(draft.Person, StringComparer.Ordinal)) return Invalid();
         SavedDraft current = CalendarDatabase.Decode(row);
         Appointment original = current.Restore(id);
         Recurrence schedule = original.Schedule;
@@ -73,19 +73,19 @@ internal sealed class CalendarAppointments(CalendarDatabase db)
             }
             else if (draft is null)
             {
-                db.Rows.Remove(row);
+                store.Rows.Remove(row);
             }
             else
             {
                 Appointment? item = draft.Build(id, schedule.Skipped);
                 if (item is null) return Invalid();
                 CalendarDatabase.Replace(row, item, draft);
-                db.SaveChanges();
+                store.SaveChanges();
                 context.Response.Headers.ETag = row.Tag;
                 return Results.Ok(draft);
             }
 
-            db.SaveChanges();
+            store.SaveChanges();
             return Results.NoContent();
         }
         catch (Microsoft.EntityFrameworkCore.DbUpdateConcurrencyException)

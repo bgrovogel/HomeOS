@@ -7,6 +7,7 @@ For behavior with a broad input space, add deterministic cases with a reproducib
 ## Enforced in the build
 
 - .NET treats warnings as errors with the latest recommended analyzers and nullable reference types. Test projects run NUnit and NSubstitute analyzers. Roslyn rejects classic NUnit assertions and constraint assertions without failure messages. Angular uses strict TypeScript and strict template checking.
+- Source checks enforce descriptive identifiers in C# and TypeScript, with an allowlist for established terms such as ID and UI. Client property names remain compatible with stored and wire formats.
 - Roslyn checks C# type and file names, contract grouping and nested production types.
 - IDE0008 fails the C# build when an implicit local type hides what the initializer returns. Anonymous types and tuple deconstruction remain supported.
 - C# production projects generate XML documentation and fail on undocumented public API. Document contracts once and use `<inheritdoc />` for implementations. Use JSDoc for public Angular component and service members. The C# rule is compiler-enforced. The JSDoc convention is reviewed pending automation.

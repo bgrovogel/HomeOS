@@ -22,9 +22,9 @@ internal sealed class Subscriptions(HostingProfile profile, TimeProvider clock, 
     public override async Task StartAsync(CancellationToken cancellationToken)
     {
         using IServiceScope scope = scopes.CreateScope();
-        CalendarDatabase db = scope.ServiceProvider.GetRequiredService<CalendarDatabase>();
-        List<FeedLink> rows = await db.FeedLinks.AsNoTracking().ToListAsync(cancellationToken);
-        links = rows.Select(r => new SubscriptionLink(r.Id, r.Provider, r.Owner, r.ProtectedUrl, new FeedCache())).ToArray();
+        CalendarDatabase store = scope.ServiceProvider.GetRequiredService<CalendarDatabase>();
+        List<FeedLink> rows = await store.FeedLinks.AsNoTracking().ToListAsync(cancellationToken);
+        links = rows.Select(row => new SubscriptionLink(row.Id, row.Provider, row.Owner, row.ProtectedUrl, new FeedCache())).ToArray();
         await base.StartAsync(cancellationToken);
     }
 
@@ -60,7 +60,7 @@ internal sealed class Subscriptions(HostingProfile profile, TimeProvider clock, 
         catch (System.Security.Cryptography.CryptographicException) { return false; }
     }
 
-    public async Task<IResult> AddAsync(LinkRequest body, CalendarDatabase db, CancellationToken token)
+    public async Task<IResult> AddAsync(LinkRequest body, CalendarDatabase store, CancellationToken token)
     {
         Uri? address = body.Address();
         if (address is null) return Results.BadRequest();
@@ -71,20 +71,20 @@ internal sealed class Subscriptions(HostingProfile profile, TimeProvider clock, 
             var link = new SubscriptionLink(Guid.NewGuid(), body.Provider, body.Owner, protector.Protect(address.AbsoluteUri), new FeedCache());
             await RefreshAsync(link, token);
             if (link.Cache.Current.Stale) return Results.Problem(statusCode: 502, title: "Unable to read the calendar.");
-            db.FeedLinks.Add(new FeedLink(profile.Household, link.Id, link.Provider, link.Owner, link.ProtectedUrl));
-            await db.SaveChangesAsync(token);
+            store.FeedLinks.Add(new FeedLink(profile.Household, link.Id, link.Provider, link.Owner, link.ProtectedUrl));
+            await store.SaveChangesAsync(token);
             links = [.. links, link];
             return Results.Created($"/api/v1/calendar/feeds/{link.Id}", Describe(link));
         }
         finally { changes.Release(); }
     }
 
-    public async Task<IResult> RemoveAsync(Guid id, CalendarDatabase db, CancellationToken token)
+    public async Task<IResult> RemoveAsync(Guid id, CalendarDatabase store, CancellationToken token)
     {
         await changes.WaitAsync(token);
         try
         {
-            int removed = await db.FeedLinks.Where(link => link.Id == id).ExecuteDeleteAsync(token);
+            int removed = await store.FeedLinks.Where(link => link.Id == id).ExecuteDeleteAsync(token);
             links = links.Where(link => link.Id != id).ToArray();
             return removed == 0 ? Results.NotFound() : Results.NoContent();
         }

@@ -97,7 +97,7 @@ public sealed class AppointmentApiTests
         using HttpResponseMessage second = writes[1];
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(writes.Select(w => w.StatusCode), Is.EquivalentTo(new[] { HttpStatusCode.OK, HttpStatusCode.PreconditionFailed }),
+            Assert.That(writes.Select(write => write.StatusCode), Is.EquivalentTo(new[] { HttpStatusCode.OK, HttpStatusCode.PreconditionFailed }),
                 "Concurrent edits should yield exactly one success and one version conflict.");
             Assert.That(missing.StatusCode, Is.EqualTo(HttpStatusCode.PreconditionRequired),
                 "An edit without its version tag should require a precondition.");
