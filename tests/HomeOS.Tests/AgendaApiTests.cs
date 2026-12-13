@@ -26,9 +26,11 @@ public sealed class AgendaApiTests
         using HttpResponseMessage response = await client.GetAsync(url);
 
         // Assert
-        Assert.That(response.StatusCode, Is.EqualTo(expected));
+        Assert.That(response.StatusCode, Is.EqualTo(expected),
+            "The agenda should accept only valid request parameters.");
         string media = expected == HttpStatusCode.OK ? "application/json" : "application/problem+json";
-        Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo(media));
+        Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo(media),
+            "The agenda response should use the expected JSON media type.");
     }
 
     [Test]
@@ -43,12 +45,12 @@ public sealed class AgendaApiTests
         using HttpResponseMessage response = await client.GetAsync(url);
 
         // Assert
-        Assert.That(response.IsSuccessStatusCode, Is.True);
+        Assert.That(response.IsSuccessStatusCode, Is.True, "The preview should return the requested date range.");
         using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         (string?, string?)[] entries = document.RootElement.EnumerateArray().Select(item =>
             (item.GetProperty("occurrence").GetString(), item.GetProperty("id").GetString())).ToArray();
         Assert.That(entries, Is.EqualTo(new[] {
             ("2028-02-28", "practice"), ("2028-02-29", "holiday"), ("2028-03-01", "practice")
-        }));
+        }), "The agenda should preserve the expected names and dates over the requested range.");
     }
 }

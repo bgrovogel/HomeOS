@@ -17,7 +17,8 @@ For each slice record the source behavior, write and run a failing test, impleme
 - [x] QA-03b Playwright assertions include failure messages. The TypeScript source check reports missing messages by file and line and tests aliased helpers.
 - [x] QA-03c IDE0008 requires explicit C# local types when the initializer does not show the type. Verified that the existing declarations failed first, then applied the Roslyn code fix.
 - [x] QA-03d Roslyn enforces one C# type per named file and rejects nested production types, with an exception for related contracts. Split existing declarations without changing namespaces.
-- [ ] QA-03 Enforce NUnit assertion messages, grouped independent assertions and descriptive identifiers.
+- [x] QA-03e Require failure messages in NUnit constraint assertions. Added specific failure messages to the existing tests and verified the source gate fails when a message is absent.
+- [ ] QA-03 Enforce grouped independent NUnit assertions and descriptive identifiers.
 - [x] QA-04a Every registered dashboard route gets an axe scan and primary-heading check at phone width. Fixed headings for the Calendar and Settings direct links.
 - [x] QA-04b Angular build enforces initial, individual script and component stylesheet budgets. Verified an intentionally undersized script budget fails the production build.
 - [x] QA-04c Roslyn checks method size and complexity against 50 lines and 12 paths. Six existing API methods have exact complexity baselines that must fall when simplified.

@@ -31,7 +31,8 @@ public sealed class DailyAgendaTests
         IReadOnlyList<AgendaItem> items = DailyAgenda.ForDay(Day, owner, local, imports);
 
         // Assert
-        Assert.That(items.Select(item => item.Name), Is.EqualTo(expected.Split(',')));
+        Assert.That(items.Select(item => item.Name), Is.EqualTo(expected.Split(',')),
+            "The agenda should match the expected order and filtering for this owner.");
     }
 
     [Test]
@@ -59,6 +60,7 @@ public sealed class DailyAgendaTests
             new("5", "Breakfast", "Alex", new TimeOnly(7, 30), Day, true),
             new("1", "Practice", "Alex", Noon, Day, false)
         ];
-        Assert.That(items, Is.EqualTo(expected));
+        Assert.That(items, Is.EqualTo(expected),
+            "The agenda should preserve each occurrence ID, date and editability.");
     }
 }

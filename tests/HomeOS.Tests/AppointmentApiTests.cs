@@ -27,7 +27,8 @@ public sealed class AppointmentApiTests
         await using var app = new IsolatedHost();
         using HttpClient client = app.CreateClient();
         using HttpResponseMessage created = await client.PostAsJsonAsync(new Uri(Path, UriKind.Relative), Draft("Tea"));
-        Assert.That(created.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+        Assert.That(created.StatusCode, Is.EqualTo(HttpStatusCode.Created),
+            "A valid new appointment should return Created.");
         Uri uri = created.Headers.Location!;
         using HttpResponseMessage fetched = await client.GetAsync(uri);
 
@@ -38,12 +39,18 @@ public sealed class AppointmentApiTests
         using HttpResponseMessage after = await client.GetAsync(uri);
 
         // Assert
-        Assert.That(changed.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-        Assert.That(details!.RootElement.GetProperty("name").GetString(), Is.EqualTo("Coffee"));
-        Assert.That(details.RootElement.GetProperty("notes").GetString(), Is.EqualTo("Bring tea"));
-        Assert.That(details.RootElement.GetProperty("end").GetString(), Is.EqualTo("10:00:00"));
-        Assert.That(deleted.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
-        Assert.That(after.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        Assert.That(changed.StatusCode, Is.EqualTo(HttpStatusCode.OK),
+            "An edit with the current version should succeed.");
+        Assert.That(details!.RootElement.GetProperty("name").GetString(), Is.EqualTo("Coffee"),
+            "Reading the edited appointment should return its new title.");
+        Assert.That(details.RootElement.GetProperty("notes").GetString(), Is.EqualTo("Bring tea"),
+            "Reading the edited appointment should preserve the notes.");
+        Assert.That(details.RootElement.GetProperty("end").GetString(), Is.EqualTo("10:00:00"),
+            "The edited appointment should retain its end time.");
+        Assert.That(deleted.StatusCode, Is.EqualTo(HttpStatusCode.NoContent),
+            "Deleting an existing appointment should return No Content.");
+        Assert.That(after.StatusCode, Is.EqualTo(HttpStatusCode.NotFound),
+            "The deleted appointment should no longer be retrievable.");
     }
 
     [TestCase(" ", "None", null, null, null)]
@@ -63,7 +70,8 @@ public sealed class AppointmentApiTests
         using HttpResponseMessage response = await client.PostAsJsonAsync(new Uri(Path, UriKind.Relative), draft);
 
         // Assert
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest),
+            "A draft with invalid appointment data should be rejected.");
     }
 
     [Test]
@@ -84,9 +92,12 @@ public sealed class AppointmentApiTests
         // Assert
         using HttpResponseMessage first = writes[0];
         using HttpResponseMessage second = writes[1];
-        Assert.That(writes.Select(w => w.StatusCode), Is.EquivalentTo(new[] { HttpStatusCode.OK, HttpStatusCode.PreconditionFailed }));
-        Assert.That(missing.StatusCode, Is.EqualTo(HttpStatusCode.PreconditionRequired));
-        Assert.That(imported.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        Assert.That(writes.Select(w => w.StatusCode), Is.EquivalentTo(new[] { HttpStatusCode.OK, HttpStatusCode.PreconditionFailed }),
+            "Concurrent edits should yield exactly one success and one version conflict.");
+        Assert.That(missing.StatusCode, Is.EqualTo(HttpStatusCode.PreconditionRequired),
+            "An edit without its version tag should require a precondition.");
+        Assert.That(imported.StatusCode, Is.EqualTo(HttpStatusCode.NotFound),
+            "Imported appointments should be unavailable through the edit endpoint.");
     }
 
     [Test]
@@ -109,12 +120,17 @@ public sealed class AppointmentApiTests
         using HttpResponseMessage deleted = await Change(client, series, remaining.Headers.ETag?.Tag, null);
 
         // Assert
-        Assert.That(moved.StatusCode, Is.EqualTo(HttpStatusCode.Created));
-        Assert.That(skipped.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
-        Assert.That(removed.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
-        Assert.That(deleted.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+        Assert.That(moved.StatusCode, Is.EqualTo(HttpStatusCode.Created),
+            "Moving a single occurrence should create a detached appointment.");
+        Assert.That(skipped.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest),
+            "Trying to edit an excluded day should be rejected.");
+        Assert.That(removed.StatusCode, Is.EqualTo(HttpStatusCode.NoContent),
+            "Removing an occurrence should leave the rest of its series intact.");
+        Assert.That(deleted.StatusCode, Is.EqualTo(HttpStatusCode.NoContent),
+            "Deleting the original series should succeed.");
         using HttpResponseMessage detached = await client.GetAsync(moved.Headers.Location);
-        Assert.That(detached.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        Assert.That(detached.StatusCode, Is.EqualTo(HttpStatusCode.OK),
+            "The detached appointment should remain after the original series is deleted.");
     }
 
     [Test]
@@ -134,8 +150,11 @@ public sealed class AppointmentApiTests
             new Uri("/api/v1/calendar/agenda?day=2028-02-28", UriKind.Relative));
 
         // Assert
-        Assert.That(bad.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
-        Assert.That(after.Headers.ETag, Is.EqualTo(original.Headers.ETag));
-        Assert.That(agenda!.RootElement[0].GetProperty("id").GetString(), Is.EqualTo("practice"));
+        Assert.That(bad.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest),
+            "An invalid appointment change should return Bad Request.");
+        Assert.That(after.Headers.ETag, Is.EqualTo(original.Headers.ETag),
+            "A rejected change should leave the stored version unchanged.");
+        Assert.That(agenda!.RootElement[0].GetProperty("id").GetString(), Is.EqualTo("practice"),
+            "A rejected change should leave the original appointment in the agenda.");
     }
 }

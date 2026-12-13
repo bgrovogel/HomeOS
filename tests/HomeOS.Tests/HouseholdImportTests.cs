@@ -41,13 +41,17 @@ public sealed class HouseholdImportTests
         Section after = sections.Read("items")!;
 
         // Assert
-        Assert.That(original.Payload, Does.Contain("Milk"));
-        Assert.That(saved, Is.True);
-        Assert.That(after.Payload, Is.EqualTo("[]"));
-        Assert.That(after.Revision, Is.EqualTo(original.Revision + 1));
-        Assert.That(sections.Read("profiles")!.Payload, Does.Contain("Chris"));
-        Assert.That(sections.Read("meals")!.Payload, Does.Contain("Soup"));
-        Assert.That(sections.Read("events")!.Payload, Does.Contain("2028-02-29"));
+        Assert.That(original.Payload, Does.Contain("Milk"), "Staging should preserve the original grocery item.");
+        Assert.That(saved, Is.True, "A write with the current revision should succeed.");
+        Assert.That(after.Payload, Is.EqualTo("[]"), "The grocery section should contain the replacement payload.");
+        Assert.That(after.Revision, Is.EqualTo(original.Revision + 1),
+            "Replacing a section should increment its revision once.");
+        Assert.That(sections.Read("profiles")!.Payload, Does.Contain("Chris"),
+            "Staging should preserve the original profile.");
+        Assert.That(sections.Read("meals")!.Payload, Does.Contain("Soup"),
+            "Staging should preserve the meal plan entry.");
+        Assert.That(sections.Read("events")!.Payload, Does.Contain("2028-02-29"),
+            "Staging should preserve the calendar event date.");
     }
 
     [Test]
@@ -66,10 +70,12 @@ public sealed class HouseholdImportTests
         void Overwrite() => first.Import(Sample.Replace("Milk", "Butter", StringComparison.Ordinal));
 
         // Assert
-        Assert.That(cross || stale, Is.False);
-        Assert.That(second.Read("items"), Is.Null);
-        Assert.That(Overwrite, Throws.TypeOf<InvalidOperationException>());
-        Assert.That(first.Read("items")!.Payload, Does.Contain("Milk"));
+        Assert.That(cross || stale, Is.False, "Both stale and cross-household writes should be rejected.");
+        Assert.That(second.Read("items"), Is.Null, "A different household should not see the staged grocery section.");
+        Assert.That(Overwrite, Throws.TypeOf<InvalidOperationException>(),
+            "Importing a different source over a staged snapshot should be rejected.");
+        Assert.That(first.Read("items")!.Payload, Does.Contain("Milk"),
+            "Rejected writes should leave the original groceries intact.");
     }
 
     [TestCase("{}", "[]")]
@@ -85,8 +91,9 @@ public sealed class HouseholdImportTests
         void Import() => store.Import(text);
 
         // Assert
-        Assert.That(Import, Throws.TypeOf<InvalidDataException>());
-        Assert.That(store.Read("rev"), Is.Null);
+        Assert.That(Import, Throws.TypeOf<InvalidDataException>(),
+            "A malformed household snapshot should be rejected.");
+        Assert.That(store.Read("rev"), Is.Null, "A rejected snapshot should leave the revision section unwritten.");
     }
 
     [Test]
@@ -103,8 +110,10 @@ public sealed class HouseholdImportTests
         void Import() => store.Import(Sample);
 
         // Assert
-        Assert.That(Import, Throws.TypeOf<SqliteException>());
-        Assert.That(store.Read("items"), Is.Null);
+        Assert.That(Import, Throws.TypeOf<SqliteException>(),
+            "The simulated SQLite failure should surface to the importer.");
+        Assert.That(store.Read("items"), Is.Null,
+            "A failure partway through staging should roll back the earlier grocery insert.");
     }
 
     [TestCase("[]")]
@@ -127,7 +136,8 @@ public sealed class HouseholdImportTests
         void Import() => sections.Import(input);
 
         // Assert
-        Assert.That(Import, Throws.TypeOf<InvalidDataException>());
+        Assert.That(Import, Throws.TypeOf<InvalidDataException>(),
+            "The invalid source section should prevent the import.");
     }
 
     [Test]
@@ -146,11 +156,14 @@ public sealed class HouseholdImportTests
             void Again() => HouseholdSections.Stage(source, target, Household);
 
             // Assert
-            Assert.That(Again, Throws.InstanceOf<IOException>());
-            Assert.That(File.ReadAllText(source), Is.EqualTo(Sample));
+            Assert.That(Again, Throws.InstanceOf<IOException>(),
+                "A second staging run should refuse to replace the existing output file.");
+            Assert.That(File.ReadAllText(source), Is.EqualTo(Sample),
+                "Staging should leave the source document byte-for-byte unchanged.");
             using var db = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = target, Pooling = false }.ToString());
             db.Open();
-            Assert.That(new HouseholdSections(db, Household).Read("recipes")!.Payload, Does.Contain("Soup"));
+            Assert.That(new HouseholdSections(db, Household).Read("recipes")!.Payload, Does.Contain("Soup"),
+                "The staged database should contain the original recipe.");
         }
         finally { root.Delete(true); }
     }
@@ -177,11 +190,16 @@ public sealed class HouseholdImportTests
 
             // Assert
             JsonElement[] entries = result!.RootElement.EnumerateArray().ToArray();
-            Assert.That(entries, Has.Length.EqualTo(2));
-            Assert.That(entries[0].GetProperty("time").GetString(), Is.EqualTo("08:15:00"));
-            Assert.That(entries[1].GetProperty("occurrence").GetString(), Is.EqualTo("2028-03-01"));
-            Assert.That(entries[0].GetProperty("id").GetString(), Is.EqualTo(entries[1].GetProperty("id").GetString()));
-            Assert.That(settings!.RootElement.GetProperty("owners")[0].GetString(), Is.EqualTo("Chris"));
+            Assert.That(entries, Has.Length.EqualTo(2),
+                "The converted recurring event should produce two visible occurrences.");
+            Assert.That(entries[0].GetProperty("time").GetString(), Is.EqualTo("08:15:00"),
+                "The converted event should preserve its local start time.");
+            Assert.That(entries[1].GetProperty("occurrence").GetString(), Is.EqualTo("2028-03-01"),
+                "The series should skip the excluded date.");
+            Assert.That(entries[0].GetProperty("id").GetString(), Is.EqualTo(entries[1].GetProperty("id").GetString()),
+                "Both converted occurrences should keep the same series ID.");
+            Assert.That(settings!.RootElement.GetProperty("owners")[0].GetString(), Is.EqualTo("Chris"),
+                "The preview should expose the staged household calendar owner.");
         }
         finally { root.Delete(true); }
     }
@@ -204,8 +222,9 @@ public sealed class HouseholdImportTests
             void Stage() => HouseholdSections.Stage(source, target, Household);
 
             // Assert
-            Assert.That(Stage, Throws.TypeOf<InvalidDataException>());
-            Assert.That(File.Exists(target), Is.False);
+            Assert.That(Stage, Throws.TypeOf<InvalidDataException>(),
+                "A malformed event should fail typed conversion.");
+            Assert.That(File.Exists(target), Is.False, "Failed typed conversion should leave no published database.");
         }
         finally { root.Delete(true); }
     }
@@ -228,7 +247,8 @@ public sealed class HouseholdImportTests
         void Convert() => LegacyCalendar.ConvertEvents(calendar, sections.Read("events")!.Payload);
 
         // Assert
-        Assert.That(Convert, Throws.TypeOf<InvalidDataException>());
+        Assert.That(Convert, Throws.TypeOf<InvalidDataException>(),
+            "Invalid owner assignments and names should fail conversion.");
     }
 
     [Test]
@@ -244,7 +264,8 @@ public sealed class HouseholdImportTests
 
         // Assert
         Appointment item = calendar.Snapshot().Single();
-        Assert.That(item.Person, Is.EqualTo("Family"));
-        Assert.That(item.Time, Is.Null);
+        Assert.That(item.Person, Is.EqualTo("Family"),
+            "An unspecified owner should map to the shared Family calendar.");
+        Assert.That(item.Time, Is.Null, "An unspecified time should remain an all-day event.");
     }
 }
