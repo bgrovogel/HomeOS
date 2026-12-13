@@ -63,7 +63,8 @@ Apply feature-level diagnostics as each migration slice lands. The diagnostics v
 - [x] MIG-11f Rename and remove profiles by stable ID through the API. Ownership transfers atomically in saved appointments, linked-calendar metadata and staged chores and reward history. Verified Family protection and reassigned cached occurrences.
 - [x] MIG-11g Rename and remove profiles from Angular. Verified keyboard-accessible editing, explicit removal confirmation, calendar refresh and preserving an appointment under Family.
 - [x] MIG-11h Read staged chore schedules and completion state through the API. Verified leap-day recurrence, Family visibility, owner filters and same-day completion.
-- [ ] MIG-11 Port the chore and reward screens, writes and overview cards.
+- [x] MIG-11i Show the chore schedule and completion state by date and profile in Angular. Verified empty, failed and recovered requests and route accessibility.
+- [ ] MIG-11 Port chore editing and completion, rewards and overview cards.
 - [ ] MIG-12 Port groceries, bulk paste, edit, hide, clear, undo and redo.
 - [ ] MIG-13 Port recipes, images, portions, favorites, meal planning and shopping review.
 - [ ] MIG-14 Port typed commands, local speech, timers and action review.

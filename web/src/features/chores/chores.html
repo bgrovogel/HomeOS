@@ -1,0 +1,26 @@
+<section aria-labelledby="chores-heading">
+ <h1 id="chores-heading">Chores</h1>
+ <div class="chores-filters">
+ <label for="chore-date">Chore date</label>
+ <input id="chore-date" type="date" #date [value]="day()" (change)="chooseDay(date.value)" />
+ <label for="chore-owner">Chore profile</label>
+ <select id="chore-owner" #profile (change)="owner.set(profile.value)">
+ @for(name of owners(); track name){
+ <option [value]="name" [selected]="owner() === name">{{name}}</option>
+ }
+ </select>
+ </div>
+ @if(loading()){<p aria-live="polite">Loading chores…</p>}
+ @else if(error()){
+ <p role="alert">Could not load chores.</p>
+ <button type="button" (click)="retry()">Retry</button>
+ }
+ @else if(items().length){
+ <ul>
+ @for(item of items(); track item.id){
+ <li><strong>{{item.name}}</strong> · {{item.person}} · {{item.points}} points · {{item.completed ? 'Done' : 'Open'}}</li>
+ }
+ </ul>
+ }
+ @else{<p aria-live="polite">No chores scheduled for this day.</p>}
+</section>

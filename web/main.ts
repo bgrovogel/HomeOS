@@ -4,6 +4,7 @@ import { routes } from "./dashboard-routes";
 import { hosting, profileOwners, readHosting } from "./src/core/hosting";
 import { Agenda } from "./src/features/calendar/agenda";
 import { formatDay, parseRange } from "./src/features/calendar/contract";
+import { Chores } from "./src/features/chores/chores";
 import { Profiles } from "./src/features/profiles/profiles";
 
 type Panel = "Import preview" | "Calendar";
@@ -18,7 +19,7 @@ const panelRoutes: Record<Panel, string> = {
 };
 
 @Component({
-	imports: [Agenda, Profiles],
+	imports: [Agenda, Chores, Profiles],
 	selector: "homeos-preview",
 	host: { "(window:hashchange)": "updateRoute()" },
 	templateUrl: "./dashboard.html",
@@ -28,7 +29,10 @@ class CalendarPreview {
 	protected readonly temporary = signal(false);
 	protected readonly availableRoutes = routes.filter(
 		(item) =>
-			(item.id !== "calendar" && item.id !== "profiles") || this.host?.calendar,
+			(item.id !== "calendar" &&
+				item.id !== "profiles" &&
+				item.id !== "chores") ||
+			this.host?.calendar,
 	);
 	protected readonly navigation = signal(this.initialNavigation());
 
