@@ -3,6 +3,7 @@
 Update this file with `node tools/check-docs.mjs --write-map`.
 
 - [.github](.github/README.md) — This directory defines the checks GitHub runs for HomeOS changes.
+- [docs](docs/README.md) — This directory records household rollout decisions and reference material for HomeOS.
 - [src](src/README.md) — This directory contains the HomeOS API and framework-independent Core libraries.
 - [src/HomeOS.Api](src/HomeOS.Api/README.md) — This project hosts versioned HTTP endpoints and adapts Core behavior to persistence and external services.
 - [src/HomeOS.Core](src/HomeOS.Core/README.md) — This project contains the calendar and household rules that run independently of HTTP and persistence.

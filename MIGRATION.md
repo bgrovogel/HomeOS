@@ -77,6 +77,6 @@ Apply feature-level diagnostics as each migration slice lands. The diagnostics v
 - [ ] MIG-14 Port typed commands, local speech, timers and action review.
 - [ ] MIG-15 Port HA account linking, entity summaries, device favorites and error states using mocks.
 - [ ] MIG-16 Port camera tiles, stream lifecycle, fallback and live viewer with synthetic media.
-- [ ] MIG-17 Port 3D scene, walkthrough, guided views and simulated controls. Retain asset licenses. Consult the owner-provided listing photo reference and later photos for layout corrections. Use the survey for the property and confirm disputed interior details.
+- [ ] MIG-17 Port 3D scene, walkthrough, guided views and simulated controls. Retain asset licenses. Use the [private 3D reference](docs/HOUSE-3D.md) for the listing photos and bedroom dimensions, and compare them with the survey and later owner measurements.
 - [ ] MIG-18 Verify clean install, startup, diagnostics, offline recovery, physical Pi behavior and feature-by-feature comparisons. Rehearse data migration on an isolated copy with permission.
 - [ ] MIG-19 Obtain owner approval for live backup, conversion and cutover. Verify recovery and retain rollback path before retiring legacy entry points.

@@ -4,7 +4,7 @@
 
 [Migration tracker](MIGRATION.md) — existing feature parity comes before new features.
 
-[Feature backlog and priorities](BACKLOG.md)
+[Feature backlog and priorities](BACKLOG.md) · [Project decisions and references](docs/README.md)
 
 Open Providence.html in a WebGL-capable browser with three.min.js in the same folder. No server or internet connection is required. Home.html provides the lightweight fallback.
 
