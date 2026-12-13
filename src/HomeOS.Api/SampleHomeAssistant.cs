@@ -23,13 +23,13 @@ internal sealed class SampleHomeAssistant : HttpMessageHandler
           {"entity_id":"media_player.living_room_tv","state":"paused","attributes":{"friendly_name":"Living room TV"}},
           {"entity_id":"sensor.living_room_temperature","state":"70.2","attributes":{"friendly_name":"Living room temperature","unit_of_measurement":"°F"}},
           {"entity_id":"sensor.outdoor_humidity","state":"48","attributes":{"friendly_name":"Outdoor humidity","unit_of_measurement":"%"}},
-          {"entity_id":"sensor.garage_power","state":"unavailable","attributes":{"friendly_name":"Garage power","unit_of_measurement":"W"}},
+          {"entity_id":"sensor.garage_power","state":"unavailable","attributes":{"friendly_name":"Garage power"}},
           {"entity_id":"binary_sensor.front_door","state":"off","attributes":{"friendly_name":"Front door"}},
           {"entity_id":"sensor.sun_next_dawn","state":"2026-12-14T12:52:00+00:00","attributes":{"friendly_name":"Next dawn"}},
           {"entity_id":"weather.home","state":"cloudy","attributes":{"friendly_name":"Home forecast","temperature":41,"temperature_unit":"°F"}},
-          {"entity_id":"person.sample_parent","state":"home","attributes":{"friendly_name":"Sample parent"}},
+          {"entity_id":"device_tracker.sample_phone","state":"home","attributes":{"friendly_name":"Sample phone"}},
           {"entity_id":"vacuum.downstairs","state":"docked","attributes":{"friendly_name":"Downstairs vacuum"}},
-          {"entity_id":"update.sample_hub","state":"off","attributes":{"friendly_name":"Hub firmware"}}
+          {"entity_id":"select.thermostat_mode","state":"eco","attributes":{"friendly_name":"Thermostat mode"}}
         ]
         """;
 
