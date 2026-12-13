@@ -7,6 +7,7 @@
  <a href="#{{item.id}}" [attr.aria-current]="route() === item.id ? 'page' : null">{{item.label}}</a>
  }
  </nav>
+ @if(host?.calendar){<homeos-assistant (calendarChanged)="calendarVersion.update(refreshCalendar)"/>}
  @if(host?.calendar && (route() === 'overview' || route() === 'settings')){
  <fieldset class="panel-order">
  <legend>Panel order</legend>
@@ -84,7 +85,7 @@
  @if(temporary()){<p>Display settings apply until reload. Browser storage is unavailable.</p>}
  @for(panel of panels(); track panel){
  <article [hidden]="!showsPanel(panel)" [attr.aria-label]="panel" [class.compact]="widths()[panel] === 'compact'">
- @if(panel === 'Calendar'){<homeos-calendar [primaryHeading]="route() === 'calendar'"/>}
+ @if(panel === 'Calendar'){<homeos-calendar [primaryHeading]="route() === 'calendar'" [refresh]="calendarVersion()"/>}
  @else if(cardKind(panel); as kind){
  @if(showsPanel(panel)){
  <homeos-overview-card [kind]="kind" />

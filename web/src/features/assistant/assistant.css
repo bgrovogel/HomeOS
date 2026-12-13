@@ -1,0 +1,74 @@
+:host {
+	display: contents;
+}
+.launch {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+button,
+select {
+	min-height: 44px;
+}
+.timer-button {
+	max-width: 14rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+.timer-button.ring {
+	background: #ffc483;
+	color: #15191b;
+}
+dialog {
+	width: min(36rem, 94vw);
+	box-sizing: border-box;
+	background: var(--surface);
+	color: var(--text);
+	border: 1px solid var(--border);
+	border-radius: 0.8rem;
+}
+dialog::backdrop {
+	background: rgb(0 0 0 / 0.6);
+}
+dialog select {
+	border: 0;
+	border-radius: 0.6rem;
+	padding: 0.7rem 1rem;
+}
+dialog header,
+.speech,
+.timers li,
+.examples {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+}
+dialog header {
+	justify-content: space-between;
+}
+dialog form {
+	margin: 1rem 0;
+}
+dialog input,
+dialog select {
+	box-sizing: border-box;
+	max-width: 100%;
+	font: inherit;
+}
+.timers {
+	list-style: none;
+	padding: 0;
+}
+.timers b {
+	font-variant-numeric: tabular-nums;
+}
+.review small {
+	width: 100%;
+}
+.examples button {
+	font-size: 0.9rem;
+	text-align: left;
+}
