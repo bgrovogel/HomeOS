@@ -74,12 +74,6 @@ internal sealed class Subscriptions(HostingProfile profile, TimeProvider clock, 
     {
         using var scope = scopes.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<CalendarDatabase>();
-        await db.Database.ExecuteSqlRawAsync("""
-            CREATE TABLE IF NOT EXISTS FeedLinks (
-                Household TEXT NOT NULL, Id TEXT NOT NULL, Provider TEXT NOT NULL,
-                Owner TEXT NOT NULL, ProtectedUrl TEXT NOT NULL, PRIMARY KEY (Household,Id)
-            )
-            """, cancellationToken);
         var rows = await db.FeedLinks.AsNoTracking().ToListAsync(cancellationToken);
         links = rows.Select(r => new Link(r.Id, r.Provider, r.Owner, r.ProtectedUrl, new FeedCache())).ToArray();
         await base.StartAsync(cancellationToken);
