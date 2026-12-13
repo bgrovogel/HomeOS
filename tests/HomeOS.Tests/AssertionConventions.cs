@@ -41,6 +41,61 @@ internal static class AssertionConventions
             ? qualified.Name.Identifier.ValueText
             : access.Expression.ToString();
 
+    internal static IEnumerable<string> FindUngroupedAssertions(string path, string source)
+    {
+        return CSharpSyntaxTree.ParseText(source, path: path).GetRoot().DescendantNodes().OfType<BlockSyntax>()
+            .Where(block => !block.Ancestors().Any(IsMultipleScope))
+            .SelectMany(block => FindRuns(path, block.Statements));
+    }
+
+    private static IEnumerable<string> FindRuns(string path, SyntaxList<StatementSyntax> statements)
+    {
+        List<StatementSyntax> run = [];
+        foreach (StatementSyntax statement in statements)
+        {
+            if (statement is LocalDeclarationStatementSyntax declaration && declaration.UsingKeyword.IsKind(SyntaxKind.UsingKeyword)
+                && declaration.Declaration.Variables.Any(variable => IsScopeInvocation(variable.Initializer?.Value)))
+                break;
+
+            if (statement is ExpressionStatementSyntax expression && expression.Expression is InvocationExpressionSyntax invocation
+                && IsAssertMethod(invocation, "That", "ThatAsync") && !Prerequisite(statement))
+            {
+                run.Add(statement);
+                continue;
+            }
+
+            if (run.Count > 1) yield return ReportRun(path, run);
+            run.Clear();
+        }
+
+        if (run.Count > 1) yield return ReportRun(path, run);
+    }
+
+    private static bool Prerequisite(StatementSyntax statement) => statement.GetLeadingTrivia()
+        .Any(trivia => trivia.IsKind(SyntaxKind.SingleLineCommentTrivia)
+            && trivia.ToString().StartsWith("// Prerequisite ", StringComparison.Ordinal));
+
+    private static bool IsMultipleScope(SyntaxNode node) => node switch
+    {
+        UsingStatementSyntax scope => IsScopeInvocation(scope.Expression),
+        InvocationExpressionSyntax invocation => IsAssertMethod(invocation, "Multiple", "MultipleAsync"),
+        _ => false,
+    };
+
+    private static bool IsScopeInvocation(ExpressionSyntax? expression) =>
+        expression is InvocationExpressionSyntax invocation && IsAssertMethod(invocation, "EnterMultipleScope");
+
+    private static bool IsAssertMethod(InvocationExpressionSyntax invocation, params string[] methods) =>
+        invocation.Expression is MemberAccessExpressionSyntax access && Receiver(access) == "Assert"
+        && methods.Contains(access.Name.Identifier.ValueText, StringComparer.Ordinal);
+
+    private static string ReportRun(string path, List<StatementSyntax> run)
+    {
+        int start = run[0].GetLocation().GetLineSpan().StartLinePosition.Line + 1;
+        int end = run[^1].GetLocation().GetLineSpan().EndLinePosition.Line + 1;
+        return $"{path}:{start}-{end} group these independent NUnit assertions";
+    }
+
     private static bool IsLegacyCall(InvocationExpressionSyntax invocation)
     {
         if (invocation.Expression is not MemberAccessExpressionSyntax access)

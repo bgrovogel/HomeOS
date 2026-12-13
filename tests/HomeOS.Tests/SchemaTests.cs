@@ -45,22 +45,28 @@ public sealed class SchemaTests
         Schema.RestoreCopy(backup!, recovered);
 
         // Assert
-        Assert.That(original, Is.EqualTo("original"),
-            "An upgrade backup should keep the database state before later updates.");
-        Assert.That(repeated, Is.Null, "Reopening an upgraded database should not produce another backup.");
-        Assert.That(Sql(db, "PRAGMA user_version"), Is.EqualTo(2), "The database should finish at schema version two.");
-        Assert.That(Sql(db, "SELECT count(*) FROM FeedLinks"), Is.EqualTo(0),
-            "Upgrading an existing database should initialize an empty subscriptions table.");
-        Assert.That(Sql(db, "SELECT Payload FROM Rows"), Is.EqualTo("updated"),
-            "The active database should still contain the subsequent update.");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(original, Is.EqualTo("original"),
+                "An upgrade backup should keep the database state before later updates.");
+            Assert.That(repeated, Is.Null, "Reopening an upgraded database should not produce another backup.");
+            Assert.That(Sql(db, "PRAGMA user_version"), Is.EqualTo(2), "The database should finish at schema version two.");
+            Assert.That(Sql(db, "SELECT count(*) FROM FeedLinks"), Is.EqualTo(0),
+                "Upgrading an existing database should initialize an empty subscriptions table.");
+            Assert.That(Sql(db, "SELECT Payload FROM Rows"), Is.EqualTo("updated"),
+                "The active database should still contain the subsequent update.");
+        }
         using var copy = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = recovered, Pooling = false }.ToString());
         copy.Open();
-        Assert.That(Sql(copy, "SELECT Payload FROM Rows"), Is.EqualTo("original"),
-            "A restored copy should contain the pre-upgrade appointment value.");
-        Assert.That(Sql(copy, "PRAGMA user_version"), Is.EqualTo(0),
-            "A restored copy should preserve the source schema version.");
-        Assert.That(() => Schema.RestoreCopy(backup!, Database), Throws.InstanceOf<IOException>(),
-            "Restore should refuse to overwrite an existing database file.");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Sql(copy, "SELECT Payload FROM Rows"), Is.EqualTo("original"),
+                "A restored copy should contain the pre-upgrade appointment value.");
+            Assert.That(Sql(copy, "PRAGMA user_version"), Is.EqualTo(0),
+                "A restored copy should preserve the source schema version.");
+            Assert.That(() => Schema.RestoreCopy(backup!, Database), Throws.InstanceOf<IOException>(),
+                "Restore should refuse to overwrite an existing database file.");
+        }
     }
 
     [TestCase("PRAGMA user_version=999")]
@@ -78,12 +84,15 @@ public sealed class SchemaTests
         void Upgrade() => Schema.Upgrade(db);
 
         // Assert
-        Assert.That(Upgrade, Throws.TypeOf<InvalidDataException>(),
-            "Unexpected tables or columns should prevent automatic upgrade.");
-        Assert.That(Sql(db, "PRAGMA schema_version"), Is.EqualTo(before),
-            "The failed upgrade should leave schema metadata unchanged.");
-        Assert.That(root.GetFiles(), Has.Length.EqualTo(1),
-            "The failed upgrade should not leave a backup or an extra data file.");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Upgrade, Throws.TypeOf<InvalidDataException>(),
+                "Unexpected tables or columns should prevent automatic upgrade.");
+            Assert.That(Sql(db, "PRAGMA schema_version"), Is.EqualTo(before),
+                "The failed upgrade should leave schema metadata unchanged.");
+            Assert.That(root.GetFiles(), Has.Length.EqualTo(1),
+                "The failed upgrade should not leave a backup or an extra data file.");
+        }
     }
 
     [Test]
@@ -100,9 +109,12 @@ public sealed class SchemaTests
         string? backup = Schema.Upgrade(db);
 
         // Assert
-        Assert.That(File.Exists(backup), Is.True, "A recognized older database should be backed up before upgrade.");
-        Assert.That(Sql(db, "PRAGMA user_version"), Is.EqualTo(2),
-            "A recognized older database should upgrade to version two.");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(File.Exists(backup), Is.True, "A recognized older database should be backed up before upgrade.");
+            Assert.That(Sql(db, "PRAGMA user_version"), Is.EqualTo(2),
+                "A recognized older database should upgrade to version two.");
+        }
     }
 
     [Test]

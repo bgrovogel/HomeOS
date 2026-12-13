@@ -68,12 +68,15 @@ public sealed class CalendarTests
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
 
         // Assert
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK),
-            "The calendar window endpoint should accept a valid leap day.");
-        Assert.That(json.RootElement.GetProperty("start").GetString(), Is.EqualTo("2028-02-22"),
-            "The import window should start seven days before the reference date.");
-        Assert.That(json.RootElement.GetProperty("end").GetString(), Is.EqualTo("2028-05-31"),
-            "The import window should end ninety-two days after the reference date.");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK),
+                "The calendar window endpoint should accept a valid leap day.");
+            Assert.That(json.RootElement.GetProperty("start").GetString(), Is.EqualTo("2028-02-22"),
+                "The import window should start seven days before the reference date.");
+            Assert.That(json.RootElement.GetProperty("end").GetString(), Is.EqualTo("2028-05-31"),
+                "The import window should end ninety-two days after the reference date.");
+        }
     }
 
     [TestCase("")]
@@ -91,10 +94,13 @@ public sealed class CalendarTests
         using HttpResponseMessage response = await client.GetAsync(url);
 
         // Assert
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest),
-            "The calendar window endpoint should reject this invalid request.");
-        Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo("application/problem+json"),
-            "Invalid dates should return a machine-readable Problem Details response.");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest),
+                "The calendar window endpoint should reject this invalid request.");
+            Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo("application/problem+json"),
+                "Invalid dates should return a machine-readable Problem Details response.");
+        }
     }
 }
 

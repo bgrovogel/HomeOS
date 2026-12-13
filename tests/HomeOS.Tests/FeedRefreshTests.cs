@@ -44,8 +44,11 @@ public sealed class FeedRefreshTests
             clock.Advance(TimeSpan.FromMinutes(10));
 
             // Assert
-            Assert.That(early.Stale, Is.False, "A successful initial refresh should report fresh data.");
-            Assert.That(retained.Name, Is.EqualTo("Trip"), "A failed refresh should retain the last successful event.");
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(early.Stale, Is.False, "A successful initial refresh should report fresh data.");
+                Assert.That(retained.Name, Is.EqualTo("Trip"), "A failed refresh should retain the last successful event.");
+            }
             await AwaitStatusAsync(feed, false);
             Assert.That(feed.Events.Single().Name, Is.EqualTo("Picnic"),
                 "After recovery the next refresh should replace the old event.");
