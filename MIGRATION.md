@@ -28,7 +28,8 @@ For each slice record the source behavior, write and run a failing test, impleme
 - [x] QA-04g Validate pinned source citations and report moved code, missing pins and ambiguous references. The Swagger guard now has a checked source citation.
 
 - [x] QA-06 Added a root agent entry point, README discovery and common agent pointers. Verified that the documentation gate checks these paths.
-- [ ] QA-05 Add local structured diagnostics and bounded operational metrics to the API. Keep household usage analytics separate.
+- [x] QA-05 API request counts, durations and structured outcome logs use fixed route templates, method and status. Integration tests verify the metrics and exclude private query data from captured logs.
+Apply feature-level diagnostics as each migration slice lands. The diagnostics viewer, retention and household usage analytics belong to the [operations backlog](BACKLOG.md#ops).
 
 ## Calendar parity
 

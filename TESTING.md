@@ -2,6 +2,8 @@
 
 Apply these conventions to new and changed code. Use source scanners or build checks where the rule can be measured reliably. Prove each new scanner on a passing sample and a failing sample, and include file and line in diagnostics. Record existing violations by rule before enabling a gate. Reduce the recorded baseline as code improves.
 
+For behavior with a broad input space, add deterministic cases with a reproducible seed and test invariants such as calendar bounds or layout state round trips. Use independently prepared expected values and legacy parity fixtures when comparing an algorithm or migrating a module.
+
 ## Enforced in the build
 
 - .NET treats warnings as errors with the latest recommended analyzers and nullable reference types. Test projects run NUnit and NSubstitute analyzers. Roslyn rejects classic NUnit assertions and constraint assertions without failure messages. Angular uses strict TypeScript and strict template checking.

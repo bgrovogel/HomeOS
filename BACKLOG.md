@@ -263,6 +263,9 @@
 - [ ] OPS-12 Test touch, audio, video and offline operation before rolling out more stations
 - [ ] OPS-13 Document repeatable station provisioning, updates and rollback
 
+- [ ] Add a local diagnostics viewer with log and metric retention, explicit export and redacted support bundles.
+- [ ] Design household feature usage analytics with a defined purpose, consent and retention before collecting activity.
+
 <a id="qa"></a>
 
 ## Testing and release quality

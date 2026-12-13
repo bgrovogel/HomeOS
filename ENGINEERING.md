@@ -88,3 +88,9 @@ Staging converts local appointments and household names for the pilot. It checks
 The isolated Development preview serves Swagger UI at http://127.0.0.1:5187/swagger and its generated contract at http://127.0.0.1:5187/openapi/v1.json. The reference uses endpoint metadata and production C# XML comments. Both routes require the ASP.NET Development environment and the HomeOS Development profile. Example requests use the preview's synthetic data.
 
 See the [preview documentation guard](src/HomeOS.Api/Program.cs#L20) for the exact environment and profile condition. <!-- pin: builder.Environment.IsDevelopment() && profile.Samples -->
+
+## Local diagnostics
+
+Matched versioned API routes emit the `homeos.api.requests` counter and the `homeos.api.duration` histogram in milliseconds through the `HomeOS.Api` meter. Labels are the application route template, bounded HTTP method and response code. Routine outcomes are logged at Debug, with server failures at Warning. The default host suppresses routine framework request messages that can include query strings.
+
+For an isolated troubleshooting run, set the `Logging:LogLevel:HomeOS.Api.RequestTelemetry` configuration key to `Debug`. The API publishes metrics in process for a local listener. Persistent storage, a viewer and external export are separate configuration work. Household usage analytics remain a separate feature.
