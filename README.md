@@ -18,14 +18,22 @@ Choose Walk for an eye-level perspective. Use the arrows beside the viewpoint na
 
 ## Household dashboard
 
-Use Node 22 or newer. On a new checkout run npm ci --ignore-scripts. Start Start-HomeOS.cmd and leave the window open. Open http://127.0.0.1:4177/ on this computer. Use Ctrl+C in the server window to stop it. The address only accepts local connections. There is no account authentication or automatic startup. Keep this service off the network.
+Use Node 22 or newer. On a new checkout run npm ci --ignore-scripts. Run Start-HomeOS.cmd. It starts an existing powered-off or saved HomeOS-HA VM if available, launches the dashboard if needed and opens your browser. Leave the server running. Open http://127.0.0.1:4177/ on this computer. Use Ctrl+C in the server window to stop it. The address only accepts local connections. There is no account authentication or automatic startup. Keep this service off the network.
 
 Add names under Family members. Names organize the shared calendar and do not restrict access. Local events stay here. In Connections choose the owner and paste an ICS feed URL. Google secret iCal URLs, Apple public webcal links and Outlook published ICS links are intended for one-way sync. Anyone with a published link may read your events. Prefer a separate family calendar. Refresh runs every ten minutes and covers event start dates from the past week through the next 92 days. Multi-day entries appear on their start date. Do not commit subscription links.
 
-Add a recipe with one ingredient per line. Select a date, expand the recipe and choose Plan dinner. Add ingredients skips identical lines and reopens purchased items. Data is stored under private/house.json with one previous revision. Back up that folder separately. private/connections.json contains plaintext credentials. Protect access to this Windows account and do not share that file.
+Add a recipe with one ingredient per line. Select a date, expand the recipe and choose Plan dinner. Add ingredients skips identical lines and reopens purchased items. Data is stored under private/house.json with one previous revision. Back up that folder separately. private/connections.json contains plaintext calendar URLs and any manually supplied tokens. Windows protects linked Home Assistant refresh tokens with current-user DPAPI. Protect access to this Windows account and do not share that file.
 
 ## Home Assistant OS on Windows
 
 Follow https://www.home-assistant.io/installation/windows/ for the current VirtualBox instructions. Download VirtualBox and the official Home Assistant OS VDI from that guide. Extract the VDI. Create a Linux 64-bit VM with 2 CPUs and 4 GB memory, enable EFI and attach the extracted disk as an existing disk. Select Bridged Adapter and the active Ethernet interface. Boot and visit http://homeassistant.local:8123 or use the VM address on port 8123. Create an owner account and add devices under Settings > Devices & services. The PC and VM need to stay awake.
 
-For HomeOS create a dedicated non-admin Home Assistant user and generate a long-lived access token in that user's profile. Enter it only in the local dashboard under Smart home. Prefer HTTPS. The dashboard polls supported device states every 30 seconds. The token itself may allow additional actions, even though this app only reads states. Revoke it in Home Assistant when retiring the connection.
+### Installed VM and account linking
+
+The local HomeOS-HA guest uses EFI, 4 GB RAM, a 64 GB dynamic disk and bridged Wi-Fi. One vCPU and VMSVGA allowed this host to get past an EFI hang. Keep the host awake and signed in. No public port forwarding is required. Use Home Assistant's system shutdown before turning off the host.
+
+Complete Home Assistant onboarding, then visit http://127.0.0.1:4177/#smart on this PC and choose Link account. Prefer a dedicated non-admin account. Sign in on the Home Assistant page. HomeOS reads supported states every 30 seconds. This does not provide a restricted-scope credential. Disconnect locally and revoke the session in the Home Assistant security profile when retiring it.
+
+The private/ha-url.json file holds the VM origin as a quoted JSON string. If its IP changes, verify the address in the VM console before changing the file and restarting the dashboard. Prefer an address reservation and HTTPS. The current local HTTP connection is unencrypted. To avoid credential mixups, link again after an address change.
+
+Run node ha-auth.test.mjs on Windows to exercise credential protection and callback replay handling without a real account.
