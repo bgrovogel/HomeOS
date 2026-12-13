@@ -1,0 +1,84 @@
+import { Component, computed, DestroyRef, inject, signal } from "@angular/core";
+import { DeviceFeed } from "./device-feed";
+import { statusText } from "./device-model";
+
+const results: Record<string, string> = {
+	linked: "Account linked. Check the refresh status below.",
+	failed: "Sign-in expired or failed. Try linking again.",
+};
+
+/** The Settings card that links Home Assistant by account or long-lived token. */
+@Component({
+	selector: "homeos-home-assistant",
+	templateUrl: "./home-assistant.html",
+	styleUrl: "./devices.css",
+})
+export class HomeAssistant {
+	protected readonly feed = inject(DeviceFeed);
+	protected readonly busy = signal(false);
+	protected readonly error = signal("");
+	protected readonly result = signal(this.takeResult());
+	protected readonly status = computed(() => {
+		const snapshot = this.feed.snapshot();
+		return snapshot ? statusText(snapshot) : "Checking…";
+	});
+	protected readonly linked = computed(
+		() => this.feed.snapshot()?.status === "updated",
+	);
+
+	constructor() {
+		this.feed.watch(inject(DestroyRef));
+	}
+
+	protected async link() {
+		if (this.busy()) return;
+		this.busy.set(true);
+		this.error.set("");
+		const location = await this.feed.beginAccountLink();
+		if (location) {
+			window.location.assign(location);
+			return;
+		}
+		this.busy.set(false);
+		this.error.set("Could not start sign-in. Check HomeOS.");
+	}
+
+	protected async connect(url: HTMLInputElement, token: HTMLInputElement) {
+		if (this.busy()) return;
+		this.busy.set(true);
+		this.error.set("");
+		this.result.set("");
+		const saved = await this.feed.connect(url.value.trim(), token.value);
+		this.busy.set(false);
+		if (!saved) {
+			this.error.set("Could not save. Check your entries or connection.");
+			return;
+		}
+		token.value = "";
+	}
+
+	protected async disconnect() {
+		if (this.busy()) return;
+		this.busy.set(true);
+		this.error.set("");
+		this.result.set("");
+		const saved = await this.feed.disconnect();
+		this.busy.set(false);
+		if (!saved)
+			this.error.set("Could not save. Check your entries or connection.");
+	}
+
+	private takeResult() {
+		const query = new URLSearchParams(window.location.search);
+		const outcome = query.get("ha");
+		if (outcome === null) return "";
+		query.delete("ha");
+		const search = query.size ? `?${query}` : "";
+		history.replaceState(
+			history.state,
+			"",
+			`${window.location.pathname}${search}${window.location.hash}`,
+		);
+		return results[outcome] ?? "";
+	}
+}

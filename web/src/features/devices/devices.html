@@ -1,0 +1,50 @@
+<section class="devices" aria-labelledby="devices-heading">
+ <h1 id="devices-heading">Device states</h1>
+ <p class="health" aria-live="polite">{{health()}}</p>
+ @if(feed.unreachable()){
+ <p role="alert">Could not load devices. Try again.</p>
+ <button type="button" (click)="feed.refresh()">Try again</button>
+ }
+ @if(connected()){
+ <div class="filters">
+ <input type="search" aria-label="Filter entities" placeholder="Search devices or states" [value]="query()" (input)="search(searchBox.value)" #searchBox />
+ <select aria-label="Entity category" #category (change)="choose(category.value)">
+ <option value="" [selected]="group() === ''">All categories</option>
+ @for(option of options(); track option.group){
+ <option [value]="option.group" [selected]="group() === option.group">{{option.group}} · {{option.count}}</option>
+ }
+ </select>
+ <fieldset class="chips">
+ <legend>Quick categories</legend>
+ <button type="button" [attr.aria-pressed]="group() === ''" (click)="choose('')">All</button>
+ @for(option of chips(); track option.group){
+ <button type="button" [attr.aria-pressed]="group() === option.group" (click)="choose(option.group)">{{option.group}}</button>
+ }
+ </fieldset>
+ <div class="chips">
+ <button type="button" [attr.aria-pressed]="favoritesOnly()" (click)="favoritesOnly.set(!favoritesOnly())">☆ Favorites</button>
+ <button type="button" [attr.aria-pressed]="unavailableOnly()" (click)="unavailableOnly.set(!unavailableOnly())">Unavailable</button>
+ </div>
+ <p class="counter">{{matches().length}} of {{entities().length}} states</p>
+ </div>
+ @if(shown().length){
+ <ul class="tiles">
+ @for(entity of shown(); track key(entity)){
+ <li>
+ <span class="group">{{entity.group}}</span>
+ <button type="button" class="star" [attr.aria-label]="'Favorite ' + entity.name" [attr.aria-pressed]="starred().has(key(entity))" (click)="feed.toggleFavorite(key(entity))">{{starred().has(key(entity)) ? '★' : '☆'}}</button>
+ <strong>{{entity.name}}</strong>
+ <span>{{entity.value}}</span>
+ </li>
+ }
+ </ul>
+ @if(matches().length > shown().length){
+ <button type="button" (click)="showMore()">Show more</button>
+ }
+ } @else {
+ <p>No matching states. Try clearing a filter.</p>
+ }
+ } @else if(feed.snapshot()){
+ <p>Home Assistant is not linked. <a href="#settings">Open Settings</a></p>
+ }
+</section>

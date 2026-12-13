@@ -1,0 +1,121 @@
+import { type DestroyRef, Injectable, signal } from "@angular/core";
+import * as v from "valibot";
+import {
+	type DeviceSnapshot,
+	parseSnapshot,
+	readFavorites,
+	toggleFavorite,
+} from "./device-model";
+
+const endpoint = "/api/v1/devices";
+const favoritesKey = "homeos.preview.deviceFavorites.v1";
+const pollInterval = 10_000;
+const signInShape = v.strictObject({ location: v.pipe(v.string(), v.url()) });
+
+/** Shares Home Assistant status, entity summaries and browser favorites across device views. */
+@Injectable({ providedIn: "root" })
+export class DeviceFeed {
+	/** The latest snapshot from HomeOS, or null before the first answer. */
+	readonly snapshot = signal<DeviceSnapshot | null>(null);
+	/** True when HomeOS itself could not be reached or answered badly. */
+	readonly unreachable = signal(false);
+	/** Favorite keys saved in this browser with the legacy group, name and camera format. */
+	readonly favorites = signal<string[]>(this.readFavorites());
+	/** A search to apply when the Devices page opens, set by an Overview favorite. */
+	readonly pendingQuery = signal("");
+	private watchers = 0;
+	private timer: ReturnType<typeof setInterval> | undefined;
+
+	/** Polls every 10 seconds while at least one view is open. */
+	watch(lifecycle: DestroyRef) {
+		this.watchers += 1;
+		if (this.watchers === 1) {
+			void this.refresh();
+			this.timer = setInterval(() => void this.refresh(), pollInterval);
+		}
+		lifecycle.onDestroy(() => {
+			this.watchers -= 1;
+			if (this.watchers === 0) clearInterval(this.timer);
+		});
+	}
+
+	/** Reads the current status and summaries from HomeOS. */
+	async refresh() {
+		try {
+			const response = await fetch(endpoint, {
+				cache: "no-store",
+				signal: AbortSignal.timeout(5000),
+			});
+			if (!response.ok) throw new Error();
+			this.accept(await response.json());
+		} catch {
+			this.unreachable.set(true);
+		}
+	}
+
+	/** Saves a manual link; the token goes only to HomeOS and is never kept in the page. */
+	async connect(url: string, token: string) {
+		return this.send("PUT", `${endpoint}/connection`, { url, token });
+	}
+
+	/** Removes the saved Home Assistant link. */
+	async disconnect() {
+		return this.send("DELETE", `${endpoint}/connection`);
+	}
+
+	/** Asks HomeOS for the Home Assistant sign-in address, or null when it cannot start. */
+	async beginAccountLink() {
+		try {
+			const response = await fetch(`${endpoint}/account`, {
+				method: "POST",
+				signal: AbortSignal.timeout(5000),
+			});
+			if (!response.ok) return null;
+			return v.parse(signInShape, await response.json()).location;
+		} catch {
+			return null;
+		}
+	}
+
+	/** Stars or unstars one entity in this browser. */
+	toggleFavorite(key: string) {
+		this.favorites.update((favorites) => toggleFavorite(favorites, key));
+		try {
+			localStorage.setItem(favoritesKey, JSON.stringify(this.favorites()));
+		} catch {
+			/* Favorites stay for this page when browser storage is blocked. */
+		}
+	}
+
+	private async send(method: string, path: string, body?: unknown) {
+		try {
+			const request: RequestInit = {
+				method,
+				signal: AbortSignal.timeout(20_000),
+			};
+			if (body !== undefined) {
+				request.headers = { "Content-Type": "application/json" };
+				request.body = JSON.stringify(body);
+			}
+			const response = await fetch(path, request);
+			if (!response.ok) return false;
+			this.accept(await response.json());
+			return true;
+		} catch {
+			return false;
+		}
+	}
+
+	private accept(data: unknown) {
+		this.snapshot.set(parseSnapshot(data));
+		this.unreachable.set(false);
+	}
+
+	private readFavorites() {
+		try {
+			return readFavorites(localStorage.getItem(favoritesKey));
+		} catch {
+			return [];
+		}
+	}
+}
