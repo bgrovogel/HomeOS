@@ -42,6 +42,7 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
         services.AddDbContext<CalendarDatabase>(options => options.UseSqlite(Connection));
         services.AddScoped<CalendarAppointments>();
         services.AddScoped<ProfileCatalog>();
+        services.AddScoped<ChoreAgenda>();
         services.AddSingleton<HouseholdWriteGate>();
         services.AddSingleton(TimeProvider.System);
         services.AddDataProtection();
@@ -82,6 +83,7 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
         if (Samples) seedStore.Seed();
         CalendarAppointments.Map(app);
         ProfileEndpoints.Map(app);
+        ChoreEndpoints.Map(app);
         RouteGroupBuilder feeds = HouseholdWriteGate.SerializeWrites(app.MapGroup("/api/v1/calendar/feeds"));
         feeds.MapGet("", (CalendarFeed feed, Subscriptions subscriptions, CalendarDatabase store) =>
             feed.Status.Cast<object>().Concat(subscriptions.Status(store)));
