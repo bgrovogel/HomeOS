@@ -33,8 +33,11 @@ async function stop(child,signal){
 const tokenIn=dir=>readFileSync(join(dir,'launch-token'),'utf8').trim()
 const temporaryDir=()=>mkdtempSync(join(tmpdir(),'homeos-token-'))
 
+// Node cannot deliver SIGTERM or SIGINT to a child process on Windows (kill ends it at once), so these cases run where signals exist.
+// A real Ctrl+C in the server's console window raises SIGINT on Windows; start-up cleanup in the launcher covers the cases that skip it.
+const signals={skip:process.platform==='win32'&&'signals cannot be delivered to a child process on Windows'}
 for(const signal of ['SIGTERM','SIGINT']){
- test('the launch token file is removed when the server stops on '+signal,async()=>{
+ test('the launch token file is removed when the server stops on '+signal,signals,async()=>{
   // Arrange
   const dir=temporaryDir()
   const {child}=await startServer(dir)
@@ -82,7 +85,7 @@ test('a stale token file left by a crash is replaced at start',async()=>{
  }finally{child.kill();rmSync(dir,{recursive:true,force:true})}
 })
 
-test('a server leaves a newer token file alone when it stops',async()=>{
+test('a server leaves a newer token file alone when it stops',signals,async()=>{
  // Arrange
  const dir=temporaryDir()
  const {child}=await startServer(dir)
