@@ -20,8 +20,25 @@ public sealed class AssertionConventionTests
             "Constraint assertions and multiple-assert scopes should pass, while classic assertions should produce a diagnostic.");
     }
 
+    [TestCase("Assert.That(actual, Is.True);", true)]
+    [TestCase("Assert.That(actual, Is.True, \"\");", true)]
+    [TestCase("Assert.That(actual, Is.True, \"The camera tile should be visible.\");", false)]
+    [TestCase("Assert.That(actual, message: reason);", false)]
+    public void RecognizesAssertionsMissingFailureMessages(string snippet, bool invalid)
+    {
+        // Arrange
+        string source = $"class Example {{ void Check() {{ {snippet} }} }}";
+
+        // Act
+        string[] issues = AssertionConventions.FindMissingMessages("Example.cs", source).ToArray();
+
+        // Assert
+        Assert.That(issues, Has.Length.EqualTo(invalid ? 1 : 0),
+            "The scanner should reject absent and blank assertion messages.");
+    }
+
     [Test]
-    public void EveryNUnitSourceUsesTheConstraintModel()
+    public void EveryNUnitSourceUsesConstraintAssertionsWithMessages()
     {
         // Arrange
         string root = ConventionSources.FindRoot();
@@ -29,7 +46,7 @@ public sealed class AssertionConventionTests
 
         // Act
         string[] issues = paths
-            .SelectMany(path => AssertionConventions.FindLegacyCalls(Path.GetRelativePath(root, path), File.ReadAllText(path)))
+             .SelectMany(path => CheckSource(root, path))
             .ToArray();
 
         // Assert
@@ -38,5 +55,12 @@ public sealed class AssertionConventionTests
             Assert.That(paths, Is.Not.Empty, "The gate must inspect actual NUnit test files.");
             Assert.That(issues, Is.Empty, string.Join(Environment.NewLine, issues));
         }
+    }
+    private static IEnumerable<string> CheckSource(string root, string path)
+    {
+        string relative = Path.GetRelativePath(root, path);
+        string source = File.ReadAllText(path);
+        return AssertionConventions.FindLegacyCalls(relative, source)
+            .Concat(AssertionConventions.FindMissingMessages(relative, source));
     }
 }

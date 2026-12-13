@@ -31,7 +31,7 @@ public sealed class RecurrenceTests
         bool actual = schedule.OccursOn(day);
 
         // Assert
-        Assert.That(actual, Is.EqualTo(expected));
+        Assert.That(actual, Is.EqualTo(expected), "The recurrence should include only the requested dates.");
     }
 
     [TestCase(0, true)]
@@ -50,6 +50,6 @@ public sealed class RecurrenceTests
         bool actual = schedule.OccursOn(day);
 
         // Assert
-        Assert.That(actual, Is.EqualTo(expected));
+        Assert.That(actual, Is.EqualTo(expected), "The recurrence should honor range and exception rules.");
     }
 }

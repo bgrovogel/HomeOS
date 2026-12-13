@@ -27,11 +27,14 @@ public sealed class FeedTests
         IReadOnlyList<ImportedEvent> events = CalendarImport.Parse(input, "Alex", Today, Chicago);
 
         // Assert
-        Assert.That(events.Select(e => e.Time), Is.EqualTo(new TimeOnly?[] { new(8, 0), new(9, 0), null, new(8, 0) }));
-        Assert.That(events[2].Name, Is.EqualTo("Busy"));
-        Assert.That(events[2].Day, Is.EqualTo(new DateOnly(2027, 3, 15)));
-        Assert.That(events.Select(e => e.Person), Is.All.EqualTo("Alex"));
-        Assert.That(events.Select(e => e.Id), Is.Unique);
+        Assert.That(events.Select(e => e.Time), Is.EqualTo(new TimeOnly?[] { new(8, 0), new(9, 0), null, new(8, 0) }),
+            "Imported occurrences should preserve their local times and all-day status across DST.");
+        Assert.That(events[2].Name, Is.EqualTo("Busy"), "An event without a title should display Busy.");
+        Assert.That(events[2].Day, Is.EqualTo(new DateOnly(2027, 3, 15)),
+            "The all-day event should keep its original local date.");
+        Assert.That(events.Select(e => e.Person), Is.All.EqualTo("Alex"),
+            "Every imported event should use the assigned feed owner.");
+        Assert.That(events.Select(e => e.Id), Is.Unique, "Each imported occurrence should have a unique agenda ID.");
     }
 
     [Test]
@@ -47,7 +50,8 @@ public sealed class FeedTests
         IReadOnlyList<ImportedEvent> events = CalendarImport.Parse(input, "Sam", Today, Chicago);
 
         // Assert
-        Assert.That(events.Select(e => e.Day.Day), Is.EqualTo(new List<int> { 11, 15 }));
+        Assert.That(events.Select(e => e.Day.Day), Is.EqualTo(new List<int> { 11, 15 }),
+            "The feed should omit cancelled dates and include moved occurrences.");
     }
 
     [Test]
@@ -61,8 +65,10 @@ public sealed class FeedTests
         IReadOnlyList<ImportedEvent> events = CalendarImport.Parse(input, "Family", Today, Chicago);
 
         // Assert
-        Assert.That(events.Select(e => e.Day), Is.EqualTo(new[] { Today.AddDays(-7), Today.AddDays(92) }));
-        Assert.That(events[1].Time, Is.EqualTo(new TimeOnly(8, 30)));
+        Assert.That(events.Select(e => e.Day), Is.EqualTo(new[] { Today.AddDays(-7), Today.AddDays(92) }),
+            "The import should include both endpoints of the configured date window.");
+        Assert.That(events[1].Time, Is.EqualTo(new TimeOnly(8, 30)),
+            "The last imported occurrence should keep its local start time.");
     }
 
     [Test]
@@ -79,10 +85,12 @@ public sealed class FeedTests
         feed.Refresh(Calendar(), "Alex", Today, Chicago);
 
         // Assert
-        Assert.That(stale.Stale, Is.True);
-        Assert.That(stale.Events, Has.Count.EqualTo(1));
-        Assert.That(feed.Current.Stale, Is.False);
-        Assert.That(feed.Current.Events, Is.Empty);
+        Assert.That(stale.Stale, Is.True, "A failed refresh should mark cached events stale.");
+        Assert.That(stale.Events, Has.Count.EqualTo(1),
+            "A failed refresh should retain the existing cached occurrence.");
+        Assert.That(feed.Current.Stale, Is.False, "A successful refresh should clear the stale marker.");
+        Assert.That(feed.Current.Events, Is.Empty,
+            "A successful refresh with an empty feed should clear cached events.");
     }
 
     [Test]
@@ -97,7 +105,9 @@ public sealed class FeedTests
 
         // Assert
         JsonElement feed = result!.RootElement[0];
-        Assert.That(feed.GetProperty("owner").GetString(), Is.EqualTo("Family"));
-        Assert.That(feed.GetProperty("stale").GetBoolean(), Is.False);
+        Assert.That(feed.GetProperty("owner").GetString(), Is.EqualTo("Family"),
+            "The development feed should identify Family as its owner.");
+        Assert.That(feed.GetProperty("stale").GetBoolean(), Is.False,
+            "The sample feed should report a healthy refresh.");
     }
 }

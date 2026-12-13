@@ -29,14 +29,20 @@ public sealed class SubscriptionTests
         string other = await client.GetStringAsync(sam);
 
         // Assert
-        Assert.That(created.StatusCode, Is.EqualTo(HttpStatusCode.Created));
-        Assert.That(duplicate.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
-        Assert.That(listing, Does.Not.Contain("private-test").And.Contain(provider));
-        Assert.That(own, Does.Contain("Sample appointment"));
-        Assert.That(other, Does.Not.Contain("Sample appointment"));
+        Assert.That(created.StatusCode, Is.EqualTo(HttpStatusCode.Created),
+            "Linking the first subscription should succeed.");
+        Assert.That(duplicate.StatusCode, Is.EqualTo(HttpStatusCode.Conflict),
+            "Linking the same source again should return Conflict.");
+        Assert.That(listing, Does.Not.Contain("private-test").And.Contain(provider),
+            "The subscription list should identify the provider without leaking the URL credential.");
+        Assert.That(own, Does.Contain("Sample appointment"), "The selected owner should see the imported appointment.");
+        Assert.That(other, Does.Not.Contain("Sample appointment"),
+            "An unrelated owner should not see the imported appointment.");
         using HttpResponseMessage deleted = await client.DeleteAsync(created.Headers.Location);
-        Assert.That(deleted.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
-        Assert.That(await client.GetStringAsync(alex), Does.Not.Contain("Sample appointment"));
+        Assert.That(deleted.StatusCode, Is.EqualTo(HttpStatusCode.NoContent),
+            "Removing an existing subscription should return No Content.");
+        Assert.That(await client.GetStringAsync(alex), Does.Not.Contain("Sample appointment"),
+            "Removing the subscription should clear its imported appointment.");
     }
 
     [TestCase("Apple", "https://icloud.com.invalid/example")]
@@ -54,6 +60,7 @@ public sealed class SubscriptionTests
         using HttpResponseMessage response = await client.PostAsJsonAsync(Feeds, new { provider, owner = "Family", url });
 
         // Assert
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest),
+            "The link endpoint should reject an unsupported or unsafe feed URL.");
     }
 }

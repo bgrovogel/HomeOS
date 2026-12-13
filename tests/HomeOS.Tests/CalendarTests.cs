@@ -22,7 +22,7 @@ public sealed class CalendarTests
         var actual = CalendarWindow.Around(day);
 
         // Assert
-        Assert.That(actual, Is.EqualTo(expected));
+        Assert.That(actual, Is.EqualTo(expected), "The import window should include the expected first and last days.");
     }
 
     [Test]
@@ -38,7 +38,7 @@ public sealed class CalendarTests
             && window.End.DayNumber - window.Start.DayNumber == 99);
 
         // Assert
-        Assert.That(valid, Is.True);
+        Assert.That(valid, Is.True, "The window bounds should hold for every day in a Gregorian calendar cycle.");
     }
 
     [Test]
@@ -51,7 +51,8 @@ public sealed class CalendarTests
         IEnumerable<string?> references = assembly.GetReferencedAssemblies().Select(reference => reference.Name);
 
         // Assert
-        Assert.That(references.Except(["netstandard"]), Is.All.StartsWith("System."));
+        Assert.That(references.Except(["netstandard"]), Is.All.StartsWith("System."),
+            "The Core assembly should depend only on runtime assemblies.");
     }
 
     [Test]
@@ -67,9 +68,12 @@ public sealed class CalendarTests
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
 
         // Assert
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
-        Assert.That(json.RootElement.GetProperty("start").GetString(), Is.EqualTo("2028-02-22"));
-        Assert.That(json.RootElement.GetProperty("end").GetString(), Is.EqualTo("2028-05-31"));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK),
+            "The calendar window endpoint should accept a valid leap day.");
+        Assert.That(json.RootElement.GetProperty("start").GetString(), Is.EqualTo("2028-02-22"),
+            "The import window should start seven days before the reference date.");
+        Assert.That(json.RootElement.GetProperty("end").GetString(), Is.EqualTo("2028-05-31"),
+            "The import window should end ninety-two days after the reference date.");
     }
 
     [TestCase("")]
@@ -87,8 +91,10 @@ public sealed class CalendarTests
         using HttpResponseMessage response = await client.GetAsync(url);
 
         // Assert
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
-        Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo("application/problem+json"));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest),
+            "The calendar window endpoint should reject this invalid request.");
+        Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo("application/problem+json"),
+            "Invalid dates should return a machine-readable Problem Details response.");
     }
 }
 

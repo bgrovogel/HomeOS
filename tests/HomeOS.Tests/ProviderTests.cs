@@ -44,7 +44,8 @@ public sealed class ProviderTests
             {
                 using HttpClient client = app.CreateClient();
                 using HttpResponseMessage response = await client.PostAsJsonAsync(Route, Request);
-                Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+                Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created),
+                    "A valid provider link should be created.");
             }
 
             // Act
@@ -58,10 +59,12 @@ public sealed class ProviderTests
             string hidden = await outsider.GetStringAsync(Route);
 
             // Assert
-            Assert.That(Encoding.UTF8.GetString(bytes), Does.Not.Contain(Secret));
-            Assert.That(listing, Does.Contain("Jordan").And.Not.Contain(Secret));
-            Assert.That(address.Scheme, Is.EqualTo("https"));
-            Assert.That(hidden, Is.EqualTo("[]"));
+            Assert.That(Encoding.UTF8.GetString(bytes), Does.Not.Contain(Secret),
+                "The persisted SQLite bytes should not contain the private feed credential.");
+            Assert.That(listing, Does.Contain("Jordan").And.Not.Contain(Secret),
+                "The restarted preview should list the owner without exposing the private credential.");
+            Assert.That(address.Scheme, Is.EqualTo("https"), "The provider should be read over HTTPS.");
+            Assert.That(hidden, Is.EqualTo("[]"), "The imported events should remain hidden for an unrelated owner.");
         }
         finally { root.Delete(true); }
     }
@@ -83,9 +86,11 @@ public sealed class ProviderTests
             string listing = await client.GetStringAsync(Route);
 
             // Assert
-            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadGateway));
-            Assert.That(body, Does.Not.Contain(Secret));
-            Assert.That(listing, Is.EqualTo("[]"));
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadGateway),
+                "A provider fetch failure should surface as Bad Gateway.");
+            Assert.That(body, Does.Not.Contain(Secret),
+                "The provider error response should omit the private credential.");
+            Assert.That(listing, Is.EqualTo("[]"), "A failed provider fetch should leave no subscription behind.");
         }
         finally { root.Delete(true); }
     }
