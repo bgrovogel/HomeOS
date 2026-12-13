@@ -19,7 +19,7 @@ internal sealed record TokenLinkRequest(string? Url, string? Token)
     {
         if (string.IsNullOrWhiteSpace(value) || value.Length > MaximumUrl) return null;
         if (!Uri.TryCreate(value.Trim(), UriKind.Absolute, out Uri? address)) return null;
-        if (address.Scheme is not ("http" or "https") || address.UserInfo.Length != 0) return null;
+        if (address.Scheme is not ("http" or "https") || address.UserInfo.Length != 0 || HomeAssistantTarget.Refuses(address.Host)) return null;
         return address.GetLeftPart(UriPartial.Authority);
     }
 }

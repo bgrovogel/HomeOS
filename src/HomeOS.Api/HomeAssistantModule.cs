@@ -7,7 +7,13 @@ internal static class HomeAssistantModule
     {
         HttpMessageHandler handler = samples
             ? new SampleHomeAssistant()
-            : new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false, PooledConnectionLifetime = TimeSpan.FromMinutes(5) };
+            : new SocketsHttpHandler
+            {
+                AllowAutoRedirect = false,
+                UseCookies = false,
+                PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+                ConnectCallback = HomeAssistantTarget.ConnectAsync
+            };
         services.AddSingleton(new HomeAssistantTransport(handler));
         services.AddSingleton<HomeAssistantLinkStore>();
         services.AddSingleton<HomeAssistantAccount>();
