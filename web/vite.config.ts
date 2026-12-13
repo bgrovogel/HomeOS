@@ -1,7 +1,16 @@
 import { defineConfig } from "vitest/config";
+import { apiPort, webPort } from "./dev-ports";
+
+const apiTarget = `http://127.0.0.1:${apiPort()}`;
+
 export default defineConfig({
-	preview: { headers: { "Content-Security-Policy": "frame-ancestors 'self'" } },
-	server: { host: "127.0.0.1", proxy: { "/api": "http://127.0.0.1:5187" } },
+	preview: {
+		port: webPort(),
+		strictPort: true,
+		headers: { "Content-Security-Policy": "frame-ancestors 'self'" },
+		proxy: { "/api": apiTarget },
+	},
+	server: { host: "127.0.0.1", proxy: { "/api": apiTarget } },
 	test: {
 		include: ["*.test.ts"],
 		coverage: {

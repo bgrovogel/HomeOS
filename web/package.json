@@ -6,7 +6,7 @@
 		"build": "tsc --noEmit && ng build",
 		"test": "vitest run --coverage",
 		"e2e": "playwright test",
-		"preview": "vite preview --outDir dist/browser --host 127.0.0.1 --port 5188 --strictPort",
+		"preview": "vite preview --outDir dist/browser --host 127.0.0.1 --strictPort",
 		"check": "biome check . --error-on-warnings"
 	},
 	"dependencies": {
