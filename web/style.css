@@ -80,6 +80,10 @@ main > header button[aria-pressed="false"] {
 	background: var(--secondary);
 	color: var(--text);
 }
+main:has(> homeos-house) {
+	max-width: 120rem;
+	margin-top: 2rem;
+}
 main > article {
 	margin-bottom: var(--panel-spacing, 2rem);
 }

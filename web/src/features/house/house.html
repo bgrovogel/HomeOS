@@ -1,0 +1,114 @@
+<section class="house" [attr.data-renderer]="renderer()" aria-labelledby="house-title">
+	<header class="house-head">
+		<div>
+			<p class="eyebrow">Simulation</p>
+			<h1 id="house-title">3D house</h1>
+		</div>
+		<nav aria-label="Camera views">
+			<button type="button" (click)="overview()">Overview</button>
+			<button type="button" (click)="top()">Top view</button>
+			<button type="button" [attr.aria-pressed]="walking()" (click)="toggleWalk()">Walk</button>
+			<button type="button" (click)="toggleTour()">{{ touring() ? "Stop tour" : "Tour" }}</button>
+			@if (renderer() === "plan") {
+				<button type="button" (click)="usePlan(false)">3D view</button>
+			} @else {
+				<button type="button" (click)="usePlan(true)">2D plan</button>
+			}
+		</nav>
+	</header>
+	<div class="layout">
+		<div class="viewport">
+			<div #stage class="stage" [hidden]="renderer() === 'plan'" [attr.data-mode]="walking() ? 'walk' : 'orbit'">
+				<div #labelLayer class="labels" data-testid="room-labels">
+					@if (labels() && !walking() && renderer() === "webgl") {
+						@for (room of rooms; track room.name; let index = $index) {
+							@if (room.labelled) {
+								<button type="button" hidden tabindex="-1" [attr.data-room]="index" [class.on]="state().lights[index]" (click)="chooseRoom(index)">{{ room.name }}</button>
+							}
+						}
+					}
+				</div>
+				@if (renderer() === "loading") {
+					<p class="loading" role="status">Loading 3D house…</p>
+				}
+			</div>
+			@if (renderer() === "plan") {
+				<figure class="plan">
+					<svg [attr.viewBox]="planViewBox" role="img" aria-label="2D floor plan of the house. Lit rooms are highlighted.">
+						@for (room of rooms; track room.name; let index = $index) {
+							<g (click)="chooseRoom(index)" [class.selected]="selected() === index">
+								<rect [attr.x]="room.east" [attr.y]="room.south" [attr.width]="room.width" [attr.height]="room.depth" [attr.fill]="planFill(index)" [attr.fill-opacity]="planOpacity(index)" />
+								@if (room.labelled) {
+									<text [class.lit]="(state().lights[index] ?? 0) > 0" [attr.x]="room.east + room.width / 2" [attr.y]="room.south + room.depth / 2">{{ room.name }}</text>
+								}
+							</g>
+						}
+					</svg>
+					@if (webglMissing()) {
+						<figcaption>3D is unavailable on this screen. Showing the 2D plan.</figcaption>
+					}
+				</figure>
+			} @else {
+				<div class="scene-tools">
+					<button type="button" aria-label="Rotate left" (click)="rotate(-1)">↶</button>
+					<button type="button" aria-label="Rotate right" (click)="rotate(1)">↷</button>
+					<button type="button" aria-label="Zoom out" (click)="zoom(1.25)">−</button>
+					<button type="button" aria-label="Zoom in" (click)="zoom(0.8)">+</button>
+					@if (!walking()) {
+						<button type="button" [attr.aria-pressed]="labels()" (click)="toggleLabels()">Labels</button>
+					}
+					<span class="hint">{{ walking() ? "Drag to look around · Arrow keys change view · Esc leaves" : "Drag to orbit · Scroll to zoom · Click a room" }}</span>
+				</div>
+			}
+		</div>
+		<aside class="controls" aria-label="Simulated controls">
+			@if (walking()) {
+				<nav class="steps" aria-label="Guided views">
+					<button type="button" aria-label="Previous view" (click)="visit(stop() - 1)">‹</button>
+					<b data-testid="guided-place" aria-live="polite">{{ place() }}</b>
+					<button type="button" aria-label="Next view" (click)="visit(stop() + 1)">›</button>
+				</nav>
+			}
+			<section aria-labelledby="house-room">
+				<h2 id="house-room">Room control</h2>
+				<select aria-label="Select room" #roomChoice (change)="chooseRoomValue(roomChoice.value)">
+					@for (room of rooms; track room.name; let index = $index) {
+						<option [value]="index" [selected]="selected() === index">{{ room.name }}</option>
+					}
+				</select>
+				<div class="row">
+					<button type="button" [attr.aria-pressed]="level() > 0" (click)="toggleLight()">Light</button>
+					<button type="button" (click)="chooseRoom(selected())">Close-up</button>
+					<strong data-testid="room-level">{{ level() }}%</strong>
+				</div>
+				<input #slider type="range" min="0" max="100" aria-label="Brightness" [value]="level()" (input)="dim(slider.value)" />
+			</section>
+			<section aria-labelledby="house-devices">
+				<h2 id="house-devices">Fan, shades and garage</h2>
+				<div class="row">
+					<button type="button" (click)="shades()">{{ state().shadesClosed ? "Raise shades" : "Lower shades" }}</button>
+					<button type="button" [attr.aria-pressed]="state().fan" (click)="fan()">Fan</button>
+					<button type="button" (click)="garage()">{{ state().garageOpen ? "Close garage" : "Open garage" }}</button>
+				</div>
+			</section>
+			<section aria-labelledby="house-scenes">
+				<h2 id="house-scenes">Whole home</h2>
+				<p data-testid="lit-count" aria-live="polite">{{ lit() }} of {{ rooms.length }} lights on</p>
+				<div class="row">
+					<button type="button" [attr.aria-pressed]="!state().night" (click)="scenePreset('day')">Day</button>
+					<button type="button" [attr.aria-pressed]="state().night" (click)="scenePreset('evening')">Evening</button>
+					<button type="button" (click)="scenePreset('off')">All lights off</button>
+				</div>
+			</section>
+			<section aria-labelledby="house-climate">
+				<h2 id="house-climate">Climate</h2>
+				<div class="row">
+					<button type="button" aria-label="Lower temperature" (click)="temperature(-1)">−</button>
+					<strong data-testid="temperature" aria-live="polite">{{ state().temperature }}°F</strong>
+					<button type="button" aria-label="Raise temperature" (click)="temperature(1)">+</button>
+				</div>
+			</section>
+			<p class="note">All controls are simulated and never reach a real device. Layout and finishes are approximate.</p>
+		</aside>
+	</div>
+</section>
