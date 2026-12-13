@@ -406,6 +406,7 @@ test("install copies only committed files and records the commit", { skip }, asy
 // Log text. Raw lines never enter the report. Only level and category headers pass an allowlist.
 const sensitiveLogLines = [
  "info: HomeOS.Api.RequestTelemetry[0]",
+ "\u001b[40m\u001b[32minfo\u001b[39m\u001b[22m\u001b[49m: HomeOS.Api.Colored[20101]",
  "      GET /api/v1/household/profiles person.synthetic@example.test homeassistant.local",
  "warn: HomeOS.Api.Subscriptions[12]",
  "      Cookie: sid=SYNTHLOGCOOKIE",
@@ -438,6 +439,7 @@ test("opted-in log text shows only level and category lines", { skip }, async ()
  const tail = checkFor(report, "logs", "tail api.out.log");
  assert.match(tail.detail, /info HomeOS\.Api\.RequestTelemetry/);
  assert.match(tail.detail, /warn HomeOS\.Api\.Subscriptions/);
+ assert.match(tail.detail, /info HomeOS\.Api\.Colored/, "Colored console output is recognized");
  assert.match(tail.detail, /7 lines withheld/, tail.detail);
  for (const leak of [...logLeaks, "SYNTHNOTES"]) assert.ok(!result.output.includes(leak), "Opted-in log text leaked " + leak);
 });

@@ -69,7 +69,8 @@ function Get-SafeLogLines {
     param([string[]]$Lines)
     $shown = @()
     $withheld = 0
-    foreach ($line in $Lines) {
+    foreach ($raw in $Lines) {
+        $line = [regex]::Replace($raw, '\x1b\[[0-9;]*m', '')
         if ($line -match '^(trce|dbug|info|warn|fail|crit): ([A-Za-z_][A-Za-z0-9_.]{0,120})\[\d{1,5}\]\s*$') { $shown += "$($Matches[1]) $($Matches[2])" }
         else { $withheld++ }
     }
