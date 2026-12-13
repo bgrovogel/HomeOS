@@ -71,21 +71,21 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
             new { profile = Name, calendar = true, owners = calendar.Owners() });
         if (Samples) app.Services.GetRequiredService<SqliteConnection>().Open();
         using IServiceScope scope = app.Services.CreateScope();
-        CalendarDatabase db = scope.ServiceProvider.GetRequiredService<CalendarDatabase>();
+        CalendarDatabase seedStore = scope.ServiceProvider.GetRequiredService<CalendarDatabase>();
         using (var connection = new SqliteConnection(Connection))
         {
             connection.Open();
             Schema.Upgrade(connection);
         }
-        if (Samples) db.Seed();
+        if (Samples) seedStore.Seed();
         CalendarAppointments.Map(app);
         RouteGroupBuilder feeds = app.MapGroup("/api/v1/calendar/feeds");
         feeds.MapGet("", (CalendarFeed feed, Subscriptions subscriptions) =>
             feed.Status.Cast<object>().Concat(subscriptions.Status));
-        feeds.MapPost("", (LinkRequest body, CalendarDatabase db, Subscriptions subscriptions, CancellationToken token) =>
-            subscriptions.AddAsync(body, db, token));
-        feeds.MapDelete("/{id:guid}", (Guid id, CalendarDatabase db, Subscriptions subscriptions, CancellationToken token) =>
-            subscriptions.RemoveAsync(id, db, token));
+        feeds.MapPost("", (LinkRequest body, CalendarDatabase store, Subscriptions subscriptions, CancellationToken token) =>
+            subscriptions.AddAsync(body, store, token));
+        feeds.MapDelete("/{id:guid}", (Guid id, CalendarDatabase store, Subscriptions subscriptions, CancellationToken token) =>
+            subscriptions.RemoveAsync(id, store, token));
         app.MapGet("/api/v1/calendar/agenda", PreviewAgenda.Get);
     }
 }

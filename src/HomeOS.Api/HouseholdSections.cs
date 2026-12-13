@@ -7,7 +7,7 @@ using System.Text.Json;
 namespace HomeOS.Api;
 
 // Staging boundary for the original Node household document. No HTTP access.
-internal sealed class HouseholdSections(SqliteConnection db, Guid household)
+internal sealed class HouseholdSections(SqliteConnection connection, Guid household)
 {
     private const string Fingerprint = "$source";
 
@@ -28,8 +28,8 @@ internal sealed class HouseholdSections(SqliteConnection db, Guid household)
         var sections = new HouseholdSections(staging, household);
         sections.Import(File.ReadAllText(source));
         DbContextOptions<CalendarDatabase> options = new DbContextOptionsBuilder<CalendarDatabase>().UseSqlite(staging).Options;
-        using var db = new CalendarDatabase(options, new HostingProfile("Local", household, staging.ConnectionString));
-        LegacyCalendar.ConvertEvents(db, sections.Read("events")!.Payload);
+        using var calendar = new CalendarDatabase(options, new HostingProfile("Local", household, staging.ConnectionString));
+        LegacyCalendar.ConvertEvents(calendar, sections.Read("events")!.Payload);
         Schema.Copy(staging, target);
     }
 
@@ -50,7 +50,7 @@ internal sealed class HouseholdSections(SqliteConnection db, Guid household)
             throw new InvalidDataException("Missing required household section.");
 
         string digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
-        using SqliteTransaction transaction = db.BeginTransaction();
+        using SqliteTransaction transaction = connection.BeginTransaction();
         Section? existing = Read(Fingerprint, transaction);
         if (existing is not null)
         {
@@ -97,7 +97,7 @@ internal sealed class HouseholdSections(SqliteConnection db, Guid household)
 
     private SqliteCommand Statement(string name, SqliteTransaction? transaction = null)
     {
-        SqliteCommand command = db.CreateCommand();
+        SqliteCommand command = connection.CreateCommand();
         command.Transaction = transaction;
         command.Parameters.AddWithValue("$household", household);
         command.Parameters.AddWithValue("$name", name);

@@ -17,9 +17,9 @@ internal static class LegacyCalendar
             ? time : throw new InvalidDataException("Invalid appointment time.");
     }
 
-    public static void ConvertEvents(CalendarDatabase db, string events)
+    public static void ConvertEvents(CalendarDatabase store, string events)
     {
-        string[] owners = db.Owners();
+        string[] owners = store.Owners();
         LegacyEvent[] rows = JsonSerializer.Deserialize<LegacyEvent[]>(events, JsonSerializerOptions.Web)
             ?? throw new InvalidDataException("Expected events.");
         foreach (LegacyEvent row in rows)
@@ -36,11 +36,11 @@ internal static class LegacyCalendar
                 repeat.ToString(), string.IsNullOrEmpty(row.Until) ? null : Date(row.Until), row.Location, row.Notes);
             Appointment item = draft.Build(Guid.NewGuid().ToString("N"), row.Skip?.Select(Date).ToHashSet())
                 ?? throw new InvalidDataException("Invalid appointment.");
-            db.Insert(item, draft);
+            store.Insert(item, draft);
         }
-        db.SaveChanges();
-        db.ChangeTracker.Clear();
-        if (db.Snapshot().Length != rows.Length)
+        store.SaveChanges();
+        store.ChangeTracker.Clear();
+        if (store.Snapshot().Length != rows.Length)
             throw new InvalidDataException("Event count mismatch.");
     }
 }

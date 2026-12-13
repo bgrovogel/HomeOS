@@ -59,8 +59,8 @@ export class Agenda {
 		...new Set([
 			...this.profiles,
 			...this.feeds()
-				.filter((f) => f.id)
-				.map((f) => f.owner),
+				.filter((feed) => feed.id)
+				.map((feed) => feed.owner),
 		]),
 	]);
 	readonly profiles = ["Everyone", ...(inject(hosting)?.owners ?? [])];
@@ -101,7 +101,10 @@ export class Agenda {
 
 	constructor() {
 		effect((cleanup) => {
-			const timer = setInterval(() => this.reload.update((n) => n + 1), 600000);
+			const timer = setInterval(
+				() => this.reload.update((version) => version + 1),
+				600000,
+			);
 			cleanup(() => clearInterval(timer));
 		});
 		effect(() => {
