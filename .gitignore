@@ -13,6 +13,8 @@ survey/
 *.jpeg
 *.heic
 *.png
+!docs/mig-13-grocery-list.png
+!docs/mig-13-meals.png
 *.webp
 *.pdf
 .dotnet/
