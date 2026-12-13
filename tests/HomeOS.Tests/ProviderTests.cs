@@ -1,0 +1,92 @@
+using Microsoft.AspNetCore.DataProtection;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+
+namespace HomeOS.Tests;
+
+[TestFixture]
+public sealed class ProviderTests
+{
+    private static readonly Uri Route = new("/api/v1/calendar/feeds", UriKind.Relative);
+    private const string Secret = "synthetic-unique-private-url";
+    private static readonly object Request = new { provider = "Apple", owner = "Jordan", url = $"webcal://p01-caldav.icloud.com/published/2/{Secret}" };
+
+    private sealed class FakeTransport : HttpMessageHandler
+    {
+        public HttpStatusCode Status { get; set; } = HttpStatusCode.OK;
+        public TaskCompletionSource<Uri> Contacted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            Contacted.TrySetResult(request.RequestUri!);
+            var result = new HttpResponseMessage(Status)
+            {
+                Content = new StringContent("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR", Encoding.UTF8, "text/calendar")
+            };
+            return Task.FromResult(result);
+        }
+    }
+
+    [Test]
+    public async Task LocalSubscriptionsAreProtectedReloadedAndHouseholdScoped()
+    {
+        // Arrange
+        var root = Directory.CreateTempSubdirectory("homeos-feed-");
+        var database = Path.Combine(root.FullName, "calendar.db");
+        var household = Guid.NewGuid().ToString();
+        using var first = new FakeTransport();
+        using var second = new FakeTransport();
+        var keys = new EphemeralDataProtectionProvider();
+        try
+        {
+            await using (var app = new IsolatedHost("Local", database, household, first, keys))
+            {
+                using var client = app.CreateClient();
+                using var response = await client.PostAsJsonAsync(Route, Request);
+                Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+            }
+
+            // Act
+            var bytes = await File.ReadAllBytesAsync(database);
+            await using var reopened = new IsolatedHost("Local", database, household, second, keys);
+            using var reader = reopened.CreateClient();
+            var address = await second.Contacted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            var listing = await reader.GetStringAsync(Route);
+            await using var other = new IsolatedHost("Local", database, Guid.NewGuid().ToString(), second, keys);
+            using var outsider = other.CreateClient();
+            var hidden = await outsider.GetStringAsync(Route);
+
+            // Assert
+            Assert.That(Encoding.UTF8.GetString(bytes), Does.Not.Contain(Secret));
+            Assert.That(listing, Does.Contain("Jordan").And.Not.Contain(Secret));
+            Assert.That(address.Scheme, Is.EqualTo("https"));
+            Assert.That(hidden, Is.EqualTo("[]"));
+        }
+        finally { root.Delete(true); }
+    }
+
+    [Test]
+    public async Task FailedFirstDownloadDoesNotRegisterOrEchoLink()
+    {
+        // Arrange
+        var root = Directory.CreateTempSubdirectory("homeos-failed-feed-");
+        using var handler = new FakeTransport { Status = HttpStatusCode.ServiceUnavailable };
+        try
+        {
+            await using var app = new IsolatedHost("Hybrid", Path.Combine(root.FullName, "test.db"), Guid.NewGuid().ToString(), handler);
+            using var client = app.CreateClient();
+
+            // Act
+            using var response = await client.PostAsJsonAsync(Route, Request);
+            var body = await response.Content.ReadAsStringAsync();
+            var listing = await client.GetStringAsync(Route);
+
+            // Assert
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadGateway));
+            Assert.That(body, Does.Not.Contain(Secret));
+            Assert.That(listing, Is.EqualTo("[]"));
+        }
+        finally { root.Delete(true); }
+    }
+}

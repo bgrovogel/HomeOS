@@ -1,13 +1,14 @@
 <section aria-labelledby="agenda-heading">
  <h2 id="agenda-heading">Family calendar</h2>
  @if(demo){<p>Sample events only · February 28 to March 1, 2028</p>}
+ <homeos-subscriptions [demo]="demo" [feeds]="feeds()" (changed)="reload.set(reload()+1)"/>
  <div class="tools">
   @for(period of periods;track period){
    <button type="button" [attr.aria-pressed]="settings().mode===period" (click)="update({mode:period})">{{period.charAt(0).toUpperCase() + period.slice(1)}}</button>
   }
   <label>Profile
    <select #profile (change)="update({owner:profile.value})">
-   @for(owner of profiles;track owner){<option [selected]="owner===settings().owner">{{owner}}</option>}
+   @for(owner of owners();track owner){<option [selected]="owner===settings().owner">{{owner}}</option>}
    </select>
   </label>
   <label><input #monday type="checkbox" [checked]="settings().monday" (change)="update({monday:monday.checked})">Start on Monday</label>

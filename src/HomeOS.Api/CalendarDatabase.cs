@@ -4,6 +4,8 @@ using System.Text.Json;
 
 namespace HomeOS.Api;
 
+internal sealed record FeedLink(Guid Household, Guid Id, string Provider, string Owner, string ProtectedUrl);
+
 internal sealed class StoredAppointment
 {
     public required Guid Household { get; init; }
@@ -22,10 +24,13 @@ internal sealed class CalendarDatabase(DbContextOptions<CalendarDatabase> option
     : DbContext(options)
 {
     private Guid Household => profile.Household;
+    public DbSet<FeedLink> FeedLinks => Set<FeedLink>();
     public DbSet<StoredAppointment> Rows => Set<StoredAppointment>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<FeedLink>().HasKey(row => new { row.Household, row.Id });
+        modelBuilder.Entity<FeedLink>().HasQueryFilter(row => row.Household == Household);
         var entity = modelBuilder.Entity<StoredAppointment>();
         entity.HasKey(row => new { row.Household, row.Id });
         entity.HasQueryFilter(row => row.Household == Household);

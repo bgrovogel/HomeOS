@@ -15,7 +15,7 @@ internal static class PreviewAgenda
             new Recurrence(new DateOnly(2028, 2, 29), RepeatPattern.None))
     ];
 
-    public static IResult Get(CalendarDatabase store, CalendarFeed feed, string? day, string? days, string? owner)
+    public static IResult Get(CalendarDatabase store, CalendarFeed feed, Subscriptions subscriptions, string? day, string? days, string? owner)
     {
         owner ??= "Everyone";
         if (!DateOnly.TryParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var first)
@@ -27,7 +27,7 @@ internal static class PreviewAgenda
         }
 
         var local = store.Snapshot();
-        var external = feed.Events;
+        var external = feed.Events.Concat(subscriptions.Events).ToArray();
         return Results.Ok(Enumerable.Range(0, count)
             .SelectMany(offset => DailyAgenda.ForDay(first.AddDays(offset), owner, local, external)));
     }
