@@ -67,7 +67,11 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
         if (Samples) app.Services.GetRequiredService<SqliteConnection>().Open();
         using var scope = app.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<CalendarDatabase>();
-        db.Database.EnsureCreated();
+        using (var connection = new SqliteConnection(Connection))
+        {
+            connection.Open();
+            Schema.Upgrade(connection);
+        }
         if (Samples) db.Seed();
         CalendarAppointments.Map(app);
         var feeds = app.MapGroup("/api/v1/calendar/feeds");

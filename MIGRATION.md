@@ -23,7 +23,8 @@ For each slice record the source behavior, write and run a failing test, impleme
 
 ## Remaining parity and rollout
 
-- [ ] MIG-09 Complete household-scoped SQLite persistence beyond the isolated calendar pilot, versioned contracts, isolated migrations, backup and tested rollback against synthetic records.
+- [x] MIG-09a SQLite version 1, known-schema adoption, pre-upgrade backup, integrity check and separate-file recovery. Verified using synthetic data with 84 NUnit, 25 Vitest and 13 browser tests.
+- [ ] MIG-09b Migrate the remaining household records using versioned contracts and household-scoped persistence. Test isolated imports, repeatability, rollback and concurrency before replacing any source.
 - [ ] MIG-10 Port navigation, layouts, per-screen preferences, themes, resizing and settings with accessible alternatives.
 - [ ] MIG-11 Port profiles, photos, chores, rewards and overview cards.
 - [ ] MIG-12 Port groceries, bulk paste, edit, hide, clear, undo and redo.

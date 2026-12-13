@@ -1,6 +1,12 @@
 using HomeOS.Core;
 using System.Globalization;
 
+if (args is ["restore-copy", var source, var destination])
+{
+    HomeOS.Api.Schema.RestoreCopy(Path.GetFullPath(source), Path.GetFullPath(destination));
+    return;
+}
+
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(server => server.AddServerHeader = false);
 var profile = HomeOS.Api.HostingProfile.Load(builder.Configuration);

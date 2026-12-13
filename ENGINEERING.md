@@ -45,7 +45,7 @@ For a Local pilot run the following in a separate PowerShell terminal from the r
 
 Launch the web preview as above. For Hybrid use the same household ID and database path. Persistent profiles support the shared Family owner only until the profile migration. Never put the SQLite file, sidecars or configuration secrets in source control.
 
-Scope is fixed by server configuration. Every row uses a household and appointment composite key. A database concurrency token enforces stale-write rejection and detached dates use a single SaveChanges transaction. This boundary assumes one trusted installation per host. It is not authentication. Keep all deployments on loopback. Initial schema creation uses EnsureCreated. Versioned upgrades, restore rehearsal and migration of household records remain open in MIG-09.
+Scope is fixed by server configuration. Every row uses a household and appointment composite key. A database concurrency token enforces stale-write rejection and detached dates use a single SaveChanges transaction. This boundary assumes one trusted installation per host. It is not authentication. Keep all deployments on loopback. The pilot uses SQLite schema version 1. Remaining record migration and live rehearsal are tracked separately.
 
 Cloud is a stateless capability demonstration. Before offering hosted calendar writes, implement authenticated household resolution, shared durable storage with conditional writes, request deduplication and a managed scheduling adapter. Verify multiple worker instances and cold starts using the same tests. Before enabling Hybrid connectivity require explicit pairing, revocation, encrypted transport and offline reconciliation tests. No provider resources are provisioned by these settings.
 
@@ -62,3 +62,13 @@ Import covers event starts from seven local days ago through 92 days ahead. Name
 Open Family calendar, then Calendar subscriptions. In Development the sample buttons never send provider requests. In Local and Hybrid paste an ICS subscription link for Google, Apple or Outlook, select an owner name and link it. Reject redirects and non-provider hosts. Imported events are visible to everyone using the installation. The owner field filters the display and does not grant privacy. Remove a connection to stop its imports. This is one-way import. Provider account sign-in and calendar writes remain separate backlog work.
 
 The API uses ASP.NET Data Protection scoped by household to protect subscription URLs in SQLite. Preserve the server key ring securely along with backups. A lost key ring requires relinking. Do not put private links in logs, screenshots or commits. The last good event snapshot lives in memory and refreshes every ten minutes. The pilot allows up to 24 distinct links and expects one active application instance per installation. Cloud exposes no feed endpoints.
+
+## Pilot database recovery
+
+New pilot databases start at version 1. On first upgrade of a recognized unversioned SQLite pilot database, HomeOS writes a sibling snapshot ending in .pre-v1-<unique ID>.db before changing tables in a transaction. Unknown tables, incompatible column layouts and newer versions stop startup. Backups contain household data. Restrict access and retain the Data Protection key ring separately.
+
+For offline rollback stop the pilot, keep the current database untouched and restore a snapshot to a fresh path. Use absolute paths with this command.
+
+    dotnet run --project src/HomeOS.Api -- restore-copy "<snapshot>" "<new database path>"
+
+The command opens the source read-only, uses the SQLite backup API and checks the copy. It refuses an existing destination. Reopen the restored copy using the matching previous release, household ID and key ring. Running the current release against an older copy upgrades it again. The snapshot covers the full pilot database including every household in that file. It excludes offline feed files and the original Node dashboard.
