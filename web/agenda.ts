@@ -1,4 +1,12 @@
-import { Component, computed, effect, inject, signal } from "@angular/core";
+import {
+	Component,
+	computed,
+	type ElementRef,
+	effect,
+	inject,
+	signal,
+	viewChild,
+} from "@angular/core";
 import * as v from "valibot";
 import { move, type Period, visibleDays } from "./calendar";
 import { parseAgenda } from "./contract";
@@ -118,6 +126,8 @@ export class Agenda {
 	update(change: Partial<ReturnType<typeof preferences>>) {
 		this.settings.update((current) => ({ ...current, ...change }));
 	}
+	private readonly dateInput =
+		viewChild.required<ElementRef<HTMLInputElement>>("date");
 	select(value: string) {
 		if (
 			/^\d{4}-\d{2}-\d{2}$/.test(value) &&
@@ -125,6 +135,8 @@ export class Agenda {
 			value <= "9998-12-31"
 		)
 			this.day.set(value);
+		// Native edits can round-trip to the previous signal value before Angular renders.
+		this.dateInput().nativeElement.value = this.day();
 	}
 	shift(step: -1 | 1) {
 		this.select(move({ day: this.day(), mode: this.settings().mode }, step));

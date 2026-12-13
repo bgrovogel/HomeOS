@@ -15,7 +15,7 @@
  </div>
  <div class="tools">
   <button type="button" aria-label="Previous period" (click)="shift(-1)">←</button>
-  <label>Selected date<input #date type="date" min="0002-01-01" max="9998-12-31" [value]="day()" (change)="select(date.value); date.value=day()"></label>
+  <label>Selected date<input #date type="date" min="0002-01-01" max="9998-12-31" [value]="day()" (change)="select(date.value)"></label>
   <button type="button" aria-label="Next period" (click)="shift(1)">→</button>
  </div>
  @if(feedWarning()){<p role="alert">{{feedWarning()}}</p>}

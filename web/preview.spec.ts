@@ -304,3 +304,26 @@ test("links a read-only sample calendar and removes only that connection", async
 	await expect(appointment).toHaveCount(0);
 	await expect(calendar.getByText("Holiday", { exact: true })).toBeVisible();
 });
+
+test("date input and navigation stay in sync within a single render", async ({
+	page,
+}) => {
+	// Arrange
+	await page.goto("/");
+	const calendar = page.getByRole("region", { name: "Family calendar" });
+	await calendar.getByRole("button", { name: "Month", exact: true }).click();
+	await expect(calendar.locator("[data-date]")).toHaveCount(42);
+	const selected = calendar.getByLabel("Selected date");
+	// Act
+	await selected.evaluate((element) => {
+		const input = element as HTMLInputElement;
+		input.value = "2028-01-31";
+		input.dispatchEvent(new Event("change", { bubbles: true }));
+		input
+			.closest("section")
+			?.querySelector<HTMLButtonElement>('[aria-label="Next period"]')
+			?.click();
+	});
+	// Assert
+	await expect(selected).toHaveValue("2028-02-29", { timeout: 1500 });
+});
