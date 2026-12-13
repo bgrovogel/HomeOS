@@ -4,6 +4,7 @@
 #assistant{max-width:min(600px,96vw)}#reply{flex:1}#timerButton.ring{background:#ffc483;color:#15191b}#player{width:100%;max-height:64vh;background:black}#assistant [data-example]{font-size:14px;text-align:left}#review small{width:100%}#timerButton{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#assistant #timers b{font-variant-numeric:tabular-nums}#wall .tile img{background:#05080e}
 #player{width:100%;max-height:64vh;background:black}.tile video{display:block;aspect-ratio:16/9;object-fit:contain;width:100%;margin-bottom:12px;background:black}.tile>button.playHere{display:block;padding:12px 15px;text-align:center;background:#2b414a;color:#beefdf}.tile>button.playHere:hover{background:#385963}button:disabled{opacity:.42;cursor:default}#list .row button{font-size:14px;border:1px solid #ffffff14;padding:8px 12px}#list .row button:hover{color:#15232a}#clear{margin-top:12px}
 #upcoming{margin:12px 0}.mealRow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:5px 0;background:#121b28}.mealRow small{min-width:95px;letter-spacing:.4px}.mealRow span:first-of-type{flex:1;overflow-wrap:anywhere}.mealRow:hover small{color:inherit}#shoppingChecks{max-height:45vh;overflow:auto;margin-bottom:15px}#shoppingChecks label{cursor:pointer}
+#jobFields{width:100%}#jobFields label,#jobForm label{display:flex;align-items:center;justify-content:space-between;width:100%;gap:10px;margin:8px 0}#jobFields select,#jobFields input,#jobForm input[type=number]{width:60%;flex:none}#scoreHistory,#jobLibrary{max-height:290px;overflow:auto}#jobWidget button{margin-top:auto}
 </style><link rel=stylesheet href="/shell.css">
 <aside class=rail><div class=logo><span data-icon=house></span>HomeOS</div><nav id=routes></nav><div class=bottom><strong id=clock></strong><br><small>Home dashboard</small></div></aside>
 <div class=workspace><header class=top><div><small id=eyebrow></small><h1 id=heading></h1></div><nav><div class=badge id=health>Connecting…</div><button id=timerButton hidden></button><button id=ask class=primary>Ask HomeOS</button><button id=switchProfile aria-label="Switch profile"><strong id=avatar>F</strong><span id=profileName>Family</span></button><button id=customize>Customize</button></nav></header>
@@ -20,7 +21,11 @@
 <div id=list></div><button id=clear>Clear checked</button></article>
 <article id=recipes><small>COOKBOOK</small><h2>Recipes</h2><div id=book></div>
 <details id=editor><summary>Add or edit a recipe</summary><form id=recipe><input name=name required placeholder="Recipe name"><textarea name=ingredients required placeholder="Ingredients, one per line"></textarea><textarea name=method required placeholder="Cooking instructions"></textarea><button class=primary>Save recipe</button></form></details>
-</article></main></section>
+</article><article id=jobs data-label="Chores"><header><h2>Chores · <span id=jobDate></span></h2><button id=newJob class=primary>Add chore</button></header>
+<p>Choose a date and person in the family calendar.</p><div id=jobRows></div><details><summary>All chores & schedules</summary><div id=jobLibrary></div></details></article>
+<article id=prizes data-label="Rewards"><header><h2>Rewards</h2><button id=newReward>Add reward</button></header>
+<nav><select id=pointsFor aria-label="Points for"></select><b id=score></b></nav><div id=rewardRows></div>
+<details><summary>Points history</summary><div id=scoreHistory></div></details></article></main></section>
 <section data-view=smart>
 <div id=board class=arrange>
 <article id=outlook><svg class="land" viewBox="0 0 760 300" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
@@ -60,13 +65,17 @@
 <article id=supper><header><small>TONIGHT</small><span data-icon=food></span></header><h2 id=mealName></h2><a id=mealLink href="#family"></a></article>
 <article id=basket><header><h2>Groceries</h2><b id=leftCount>0</b></header><p id=buy></p><form id=fastAdd><input name=item aria-label="Quick grocery item" placeholder="Add an item" required><button class=primary aria-label="Add grocery">+</button></form><a href="#family">Shopping list →</a></article>
 <article id=equipment><header><small>DEVICE STATES</small><span data-icon=System></span></header><strong id=statesCount>—</strong><a href="#devices" id=missing></a></article>
-<article id=quickLinks data-label="Shortcuts"><h2>Shortcuts</h2><nav id=links><a href="#recipes">Recipes</a><a href="#settings">Settings</a><a href="#house">3D house</a><a href="#devices">Devices</a></nav></article><article id=pinned><header><h2>Favorites</h2><a href="#devices">Manage →</a></header><div id=pinList></div></article>
+<article id=jobWidget data-label="Today’s chores"><small>TODAY’S CHORES</small><strong id=jobCount></strong><p id=jobPreview></p><button id=jobsLink>Open chores →</button></article><article id=quickLinks data-label="Shortcuts"><h2>Shortcuts</h2><nav id=links><a href="#recipes">Recipes</a><a href="#settings">Settings</a><a href="#house">3D house</a><a href="#devices">Devices</a></nav></article><article id=pinned><header><h2>Favorites</h2><a href="#devices">Manage →</a></header><div id=pinList></div></article>
 </div></section>
 <section data-view=devices><article class=inventory><header><h2>Device states</h2><p id=matches></p></header><nav><input type=search id=findDevice placeholder="Search devices or states" aria-label="Filter entities"><select id=category aria-label="Entity category"></select></nav><nav id=chips></nav><nav class=traits><button id=onlyStar>☆ Favorites</button><button id=onlyMissing>Unavailable</button></nav><div id=devices class=arrange></div><button id=more>Show more</button></article></section>
 <section data-view=cameras><header><p id=camNote></p><button id=reload>Refresh snapshots</button></header><div id=wall class=arrange></div></section>
 <dialog id=mealPlanner style="max-width:min(96vw,540px)"><header><h2 id=mealHeading></h2><button id=closeMeal>Close ×</button></header><form id=planForm><input name=dish list=dishes required aria-label="Dinner" placeholder="Recipe or dinner"><button class=primary>Save</button></form><button id=unplan>Remove dinner</button><p id=planStatus role=status></p></dialog>
 <dialog id=shoppingReview style="max-width:min(96vw,570px)"><header><h2>Shop for the week</h2><button id=closeReview>Close ×</button></header><p id=reviewNotes></p><div id=shoppingChecks></div><button id=acceptWeek class=primary>Add selected items</button><p id=reviewStatus role=status></p></dialog>
-<dialog id=renameItem style="max-width:min(96vw,470px)"><h2>Edit grocery</h2><form id=renameForm><input name=label required aria-label="Grocery name"><button class=primary>Save</button><button type=button id=cancelRename>Cancel</button></form><p id=editNote role=status></p></dialog><dialog id=styleEditor>
+<dialog id=renameItem style="max-width:min(96vw,470px)"><h2>Edit grocery</h2><form id=renameForm><input name=label required aria-label="Grocery name"><button class=primary>Save</button><button type=button id=cancelRename>Cancel</button></form><p id=editNote role=status></p></dialog><dialog id=jobDialog style="max-width:min(95vw,470px)"><header><h2 id=jobTitle></h2><button id=jobCancel>Close ×</button></header>
+<form id=jobForm><input id=jobName required maxlength=90 placeholder="Name" aria-label="Name"><label>Points <input id=jobPoints type=number required min=1 max=10000></label>
+<div id=jobFields><label>Assigned to <select id=jobPerson></select></label><label>Starts <input id=jobStart type=date required></label><label>Repeat <select id=jobRepeat><option value=once>Once</option><option value=daily>Daily</option><option value=weekly>Weekly</option></select></label></div>
+<button class=primary>Save</button><button id=jobDelete type=button>Remove</button></form><p id=jobError role=status></p></dialog>
+<dialog id=styleEditor>
 <header><h2 id=tileHeading>Tile style</h2><button id=cancelStyle>Cancel</button></header>
 <form id=appearance>
 <div id=sample><small>PREVIEW</small><h2 id=sampleName></h2></div>
@@ -157,6 +166,7 @@ function render(){
   if(opts.includes(value))$(id).value=value
  }
  profileUI()
+ presentJobs()
  rows('members',db.people,(n,i)=>'<span>'+esc(n)+'</span><button type=button data-person-index='+i+'>Edit</button>')
  $('members').onclick=e=>{const n=db.people[e.target.dataset.personIndex];if(n)editPerson(n)}
  $('week').innerHTML=Array.from({length:7},(_,i)=>'<button data-act="day" data-i="'+(i-1)+'" class="'+(i===1?'primary':'')+'">'+offset(i-1).toLocaleDateString('en-US',{weekday:'short'})+'<br>'+offset(i-1).getDate()+'</button>').join('')
@@ -238,6 +248,112 @@ $('acceptWeek').onclick=async()=>{
  if(await change(d=>names.forEach(name=>add(d,name))))$('shoppingReview').close()
  else $('reviewStatus').textContent='Could not save. Please try again.'
 }
+// Use local calendar dates. Completed instances retain the original points and recipient.
+function dueChore(c,date){
+ if(c.start>date)return false
+ if(c.repeat==='daily')return true
+ if(c.repeat==='weekly')return new Date(c.start+'T12:00').getDay()===new Date(date+'T12:00').getDay()
+ return c.start===date
+}
+function balance(name){return (db.ledger||[]).filter(x=>x.person===name).reduce((sum,x)=>sum+x.points,0)}
+function presentJobs(){
+ const people=['Family',...db.people]
+ const owner=$('pointsFor').value
+ $('pointsFor').replaceChildren(...people.map(n=>new Option(n,n)))
+ $('pointsFor').value=people.includes(owner)?owner:profile||'Family'
+ const view=$('pointsFor').value
+ const who=$('filter').value
+ const jobs=db.chores||[],ledger=db.ledger||[]
+ const visible=jobs.filter(x=>who==='Everyone'||who===x.person||x.person==='Family')
+ const done=(c,d)=>ledger.find(x=>x.job===c.id&&x.day===d)
+ const today=iso(new Date())
+ const scheduled=visible.filter(c=>dueChore(c,day))
+ $('jobDate').textContent=offset(0).toLocaleDateString('en-US',{month:'short',day:'numeric'})
+ $('jobRows').replaceChildren(...scheduled.map(c=>jobRow(c,day)))
+ if(!scheduled.length)$('jobRows').textContent='No chores scheduled for this day.'
+ $('jobLibrary').replaceChildren(...jobs.map(c=>jobRow(c,null)))
+ const todays=jobs.filter(c=>dueChore(c,today)&&(!profile||profile===c.person||c.person==='Family'))
+ $('jobCount').textContent=todays.filter(c=>done(c,today)).length+' / '+todays.length
+ $('jobPreview').textContent=todays.filter(c=>!done(c,today)).map(c=>c.name).slice(0,2).join(' · ')||(todays.length?'All done today':'No chores today')
+ $('score').textContent=balance(view)+' points'
+ $('rewardRows').replaceChildren(...(db.rewards||[]).map(c=>{
+  const row=line(c.name,c.points+' pts')
+  const redeem=control('Redeem',()=>{
+   if(!confirm('Redeem '+c.name+' for '+view+' using '+c.points+' points?'))return
+   change(d=>{
+    if(balance(view)<c.points)return false
+    ;(d.ledger??=[]).push({id:crypto.randomUUID(),name:c.name,points:-c.points,person:view,day:today})
+   })
+  })
+  redeem.disabled=balance(view)<c.points
+  row.append(redeem,control('Edit',()=>editJob(c,true)));return row
+ }))
+ $('scoreHistory').replaceChildren(...ledger.filter(x=>x.person===view).reverse().map(x=>{
+  const row=line(x.name,x.day+' · '+(x.points>0?'+':'')+x.points)
+  row.append(control('Undo',()=>undoPoints(x)));return row
+ }))
+ function control(text,fn){const b=document.createElement('button');b.textContent=text;b.onclick=fn;return b}
+ function line(name,caption){
+  const row=document.createElement('div');row.className='row'
+  row.innerHTML='<span>'+esc(name)+'<br><small>'+esc(caption)+'</small></span>'
+  return row
+ }
+ function jobRow(c,date){
+  const row=line(c.name,c.person+' · '+c.points+' pts · '+c.repeat+(date?'':' · '+c.start))
+  if(date){
+   const record=done(c,date)
+   const mark=control(record?'✓ Done':'Complete',()=>record?undoPoints(record):change(d=>{
+    if((d.ledger||[]).some(x=>x.job===c.id&&x.day===date))return false
+    ;(d.ledger??=[]).push({id:crypto.randomUUID(),job:c.id,person:c.person,points:c.points,name:c.name,day:date})
+   }))
+   mark.className=record?'primary':'';mark.disabled=date>today;row.append(mark)
+  }
+  row.append(control('Edit',()=>editJob(c,false)))
+  return row
+ }
+}
+function undoPoints(item){
+ if(item.points>0&&balance(item.person)<item.points){alert('Undo the related reward redemption before removing these points.');return}
+ if(confirm('Undo '+item.name+' for '+item.person+'?'))change(d=>{d.ledger=d.ledger.filter(x=>x.id!==item.id)})
+}
+let jobEdit
+function editJob(c,reward){
+ jobEdit={key:reward?'rewards':'chores',id:c?.id,rev:db.rev}
+ $('jobTitle').textContent=(c?'Edit ':'Add ')+(reward?'reward':'chore')
+ $('jobName').value=c?.name||''
+ $('jobPoints').value=c?.points??(reward?25:5)
+ $('jobPerson').replaceChildren(...['Family',...db.people].map(n=>new Option(n,n)))
+ $('jobPerson').value=c?.person||profile||'Family'
+ $('jobStart').value=c?.start||day
+ $('jobRepeat').value=c?.repeat||'once'
+ $('jobFields').hidden=reward;$('jobStart').disabled=reward
+ $('jobError').textContent='';$('jobDelete').hidden=!c
+ $('jobDialog').showModal()
+}
+async function saveJob(remove){
+ const {key,id,rev}=jobEdit
+ if(rev!==db.rev){$('jobError').textContent='Records changed. Reopen to update.';return}
+ if(remove&&!confirm('Remove this entry and its future schedule? Earned and spent points stay in the history.'))return
+ const item={id:id||crypto.randomUUID(),name:$('jobName').value.trim(),points:Number($('jobPoints').value)}
+ if(!remove&&!item.name)return
+ if(key==='chores')Object.assign(item,{person:$('jobPerson').value,start:$('jobStart').value,repeat:$('jobRepeat').value})
+ const ok=await change(d=>{
+  d[key]??=[]
+  if(remove)d[key]=d[key].filter(x=>x.id!==id)
+  else if(id)d[key]=d[key].map(x=>x.id===id?item:x)
+  else d[key].push(item)
+ })
+ if(ok)$('jobDialog').close()
+ else $('jobError').textContent='Unable to save. Please retry.'
+}
+$('jobForm').onsubmit=e=>{e.preventDefault();saveJob(false)}
+$('jobDelete').onclick=()=>saveJob(true)
+$('jobCancel').onclick=()=>$('jobDialog').close()
+$('newJob').onclick=()=>editJob(null,false)
+$('newReward').onclick=()=>editJob(null,true)
+$('pointsFor').onchange=presentJobs
+$('jobsLink').onclick=()=>{day=iso(new Date());render();location.hash='family';requestAnimationFrame(()=>$('jobs').scrollIntoView({block:'start'}))}
+
 async function sync(body,path='/data'){
  if(busy)return false
  busy=true

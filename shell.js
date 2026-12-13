@@ -255,7 +255,7 @@ async function updatePerson(remove){
    d.profiles.push({name,key,photo:pendingPicture})
    d.profileColors.push({name,color})
   }
-  for(const item of [...d.events,...(d.chores||[])])if(item.person===old)item.person=name
+  for(const item of [...d.events,...(d.chores||[]),...(d.ledger||[])])if(item.person===old)item.person=name
   for(const f of info.feeds)if(f.person===old)(d.feedOwners??={})[f.id]=name
  })
  if(!ok)return error('Could not save. Check the dashboard and reopen this editor.')
@@ -270,7 +270,7 @@ let activeKey=""
 const layoutKey=()=>profile?storageKey+'.person.'+encodeURIComponent(activeKey):storageKey
 const colors=['#b6efdc','#ffc897','#c9bdff','#9bd4ff','#ffb5cf','#ffe289']
 function loadProfile(name){
- profile=name;activeKey=identity(name)
+ profile=name;activeKey=identity(name);$('pointsFor').replaceChildren()
  prefs={}
  try{prefs=JSON.parse(localStorage.getItem(layoutKey()))||{}}catch{}
  for(const card of $('board').querySelectorAll('[data-camera]'))card.remove()
