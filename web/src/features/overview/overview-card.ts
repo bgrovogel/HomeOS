@@ -12,6 +12,26 @@ import { hosting } from "../../core/hosting";
 const choresShape = v.array(
 	v.object({ name: v.string(), completed: v.boolean() }),
 );
+const groceryShape = v.array(v.object({ name: v.string(), done: v.boolean() }));
+const cards = {
+	chores: {
+		title: "Chores today",
+		destination: "chores",
+		label: "Open chores",
+	},
+	points: {
+		title: "Reward points",
+		destination: "rewards",
+		label: "Open rewards",
+	},
+	groceries: {
+		title: "Groceries left",
+		destination: "groceries",
+		label: "Open groceries",
+	},
+} as const;
+type Card = keyof typeof cards;
+
 const pointsShape = v.object({ balance: v.number() });
 
 @Component({
@@ -20,14 +40,9 @@ const pointsShape = v.object({ balance: v.number() });
 })
 export class OverviewCard {
 	/** Chooses which household summary the card displays. */
-	readonly kind = input.required<"chores" | "points">();
+	readonly kind = input.required<Card>();
 	private readonly sample = inject(hosting)?.profile === "Development";
-	protected readonly title = computed(() =>
-		this.kind() === "chores" ? "Chores today" : "Reward points",
-	);
-	protected readonly destination = computed(() =>
-		this.kind() === "chores" ? "chores" : "rewards",
-	);
+	protected readonly card = computed(() => cards[this.kind()]);
 	protected readonly summary = signal<{
 		total: string;
 		detail?: string;
@@ -43,7 +58,7 @@ export class OverviewCard {
 		});
 	}
 
-	private async load(kind: "chores" | "points", signal: AbortSignal) {
+	private async load(kind: Card, signal: AbortSignal) {
 		this.summary.set(null);
 		this.unavailable.set(false);
 		const day = this.sample
@@ -52,7 +67,9 @@ export class OverviewCard {
 		const path =
 			kind === "chores"
 				? `/api/v1/household/chores/agenda?${new URLSearchParams({ day, owner: "Everyone" })}`
-				: "/api/v1/household/rewards?owner=Family";
+				: kind === "points"
+					? "/api/v1/household/rewards?owner=Family"
+					: "/api/v1/household/groceries";
 		try {
 			const response = await fetch(path, {
 				cache: "no-store",
@@ -60,15 +77,20 @@ export class OverviewCard {
 			});
 			if (!response.ok) throw new Error();
 			const data: unknown = await response.json();
-			if (!signal.aborted)
-				this.summary.set(
-					kind === "chores"
-						? this.choreSummary(data)
-						: this.pointsSummary(data),
-				);
+			if (!signal.aborted) this.summary.set(this.summarize(kind, data));
 		} catch {
 			if (!signal.aborted) this.unavailable.set(true);
 		}
+	}
+
+	private summarize(kind: Card, data: unknown) {
+		if (kind === "chores") return this.choreSummary(data);
+		if (kind === "points") return this.pointsSummary(data);
+		const open = v.parse(groceryShape, data).filter((item) => !item.done);
+		return {
+			total: `${open.length} left to buy`,
+			detail: open[0]?.name ?? "Shopping list clear",
+		};
 	}
 
 	private choreSummary(data: unknown) {

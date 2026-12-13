@@ -1174,6 +1174,14 @@ test("household overview cards show chores and points and can be reordered", asy
 	await page.route("**/api/v1/household/rewards?*", (route) =>
 		route.fulfill({ json: { balance: 12, rewards: [], history: [] } }),
 	);
+	await page.route("**/api/v1/household/groceries", (route) =>
+		route.fulfill({
+			json: [
+				{ name: "Cereal", done: false },
+				{ name: "Apples", done: true },
+			],
+		}),
+	);
 	await page.goto("/");
 	const chores = page.getByRole("article", { name: "Chores today" });
 	const points = page.getByRole("article", { name: "Reward points" });
@@ -1201,4 +1209,106 @@ test("household overview cards show chores and points and can be reordered", asy
 		chores.getByText("Water plants"),
 		"The next open chore should be visible",
 	).toBeVisible();
+	await expect(
+		page
+			.getByRole("article", { name: "Groceries left" })
+			.getByText("1 left to buy"),
+		"The overview should count only unchecked groceries",
+	).toBeVisible();
+});
+
+test("groceries support bulk paste, rename, hide, clear, undo and redo", async ({
+	page,
+}) => {
+	// Arrange
+	await page.goto("/#groceries");
+	const list = page.getByRole("region", { name: "Groceries" });
+	const milk = list.getByRole("listitem").filter({ hasText: "Milk" });
+
+	// Act
+	await list.getByText("Paste items", { exact: true }).click({ timeout: 3000 });
+	await list.getByLabel("One item per line").fill("- Milk\n• Apples\nmilk");
+	await list.getByRole("button", { name: "Add pasted items" }).click();
+
+	// Assert
+	await expect(
+		milk,
+		"Bulk paste should remove bullets and merge duplicate names",
+	).toHaveCount(1);
+	await list.getByLabel("Purchased Milk").check();
+	await expect(
+		list.getByLabel("Purchased Milk"),
+		"Checking an item should persist its purchased state",
+	).toBeChecked();
+	await list.getByRole("button", { name: "Hide checked" }).click();
+	await expect(
+		milk,
+		"Hide checked should filter purchased items from view",
+	).toHaveCount(0);
+	await list.getByRole("button", { name: "Edit Apples" }).click();
+	await list.getByLabel("New item name").fill("Pears");
+	await list.getByRole("button", { name: "Save item" }).click();
+	await expect(
+		list.getByText("Pears", { exact: true }),
+		"Renaming should update the item in place",
+	).toBeVisible();
+	await list.getByRole("button", { name: "Clear checked" }).click();
+	await list.getByRole("button", { name: "Undo" }).click();
+	await list.getByRole("button", { name: "Show checked" }).click();
+	await expect(
+		list.getByLabel("Purchased Milk"),
+		"Undo should restore the cleared purchased item",
+	).toBeChecked();
+	await list.getByRole("button", { name: "Redo" }).click();
+	await page.reload();
+	await expect(
+		milk,
+		"Redo should persist the removal after a reload",
+	).toHaveCount(0);
+	await expect(
+		list.getByText("Pears", { exact: true }),
+		"Clearing checked items must preserve unchecked groceries",
+	).toBeVisible();
+});
+
+test("a stale grocery screen keeps its draft and reloads newer groceries", async ({
+	page,
+	request,
+}) => {
+	// Arrange
+	await page.goto("/#groceries");
+	const list = page.getByRole("region", { name: "Groceries" });
+	const item = list.getByLabel("Grocery item");
+	await expect(
+		item,
+		"The grocery screen should load before creating a competing edit",
+	).toBeEnabled();
+	const saved = await request.get("/api/v1/household/groceries");
+	const groceries = await saved.json();
+	const other = await request.put("/api/v1/household/groceries", {
+		headers: { "If-Match": saved.headers().etag ?? "" },
+		data: [...groceries, { name: "Added elsewhere", done: false }],
+	});
+	expect(
+		other.status(),
+		"The competing screen should save against the latest revision",
+	).toBe(204);
+
+	// Act
+	await item.fill("My unsaved draft");
+	await list.getByRole("button", { name: "Add item" }).click();
+
+	// Assert
+	await expect(
+		list.getByRole("alert"),
+		"The stale write should explain that another screen changed the list",
+	).toContainText("another screen");
+	await expect(
+		list.getByText("Added elsewhere"),
+		"The stale screen should reload the persisted list",
+	).toBeVisible();
+	await expect(
+		item,
+		"The unsaved item should remain available to resubmit",
+	).toHaveValue("My unsaved draft");
 });
