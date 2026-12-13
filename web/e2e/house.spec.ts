@@ -250,6 +250,72 @@ test.describe("3D house with WebGL", () => {
 		});
 	});
 
+	test("never sends a device or service request from any control", async ({
+		page,
+	}) => {
+		// Arrange
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await openHouse(page);
+		await expect(
+			page.locator("[data-renderer]"),
+			"The scene should start the WebGL renderer",
+		).toHaveAttribute("data-renderer", "webgl", { timeout: 15000 });
+		const origin = new URL(page.url()).origin;
+		const requests: string[] = [];
+		const sockets: string[] = [];
+		page.on("request", (request) => {
+			const target = new URL(request.url());
+			if (target.origin !== origin || target.pathname.startsWith("/api/"))
+				requests.push(`${request.method()} ${request.url()}`);
+		});
+		page.on("websocket", (socket) => sockets.push(socket.url()));
+		const press = (name: string) =>
+			page.getByRole("button", { name, exact: true }).click();
+		// Act
+		await page.getByLabel("Select room").selectOption({ label: "Kitchen" });
+		for (const name of [
+			"Light",
+			"Close-up",
+			"Lower shades",
+			"Fan",
+			"Open garage",
+			"Evening",
+			"Day",
+			"All lights off",
+			"Raise temperature",
+			"Lower temperature",
+			"Overview",
+			"Top view",
+			"Rotate left",
+			"Rotate right",
+			"Zoom in",
+			"Zoom out",
+			"Labels",
+			"Labels",
+			"Walk",
+			"Next view",
+			"Previous view",
+		])
+			await press(name);
+		await page.getByLabel("Brightness").fill("30");
+		await page.keyboard.press("Escape");
+		await press("Tour");
+		await press("Stop tour");
+		await press("2D plan");
+		await press("Light");
+		await press("3D view");
+		await expect(
+			page.locator("[data-renderer]"),
+			"The scene should return after the plan",
+		).toHaveAttribute("data-renderer", "webgl", { timeout: 15000 });
+		// Assert
+		expect(
+			requests,
+			"Simulated controls must not call the API, Home Assistant or any device",
+		).toEqual([]);
+		expect(sockets, "Simulated controls must not open a WebSocket").toEqual([]);
+	});
+
 	test("keeps touch targets usable on a Pi kiosk", async ({ page }) => {
 		// Arrange
 		await page.setViewportSize({ width: 1024, height: 600 });
