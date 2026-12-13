@@ -117,3 +117,14 @@ dialog{width:min(96vw,1100px)}dialog::backdrop{background:#070b10e8}#big{width:1
 #appointmentError{color:#ffc789}#appointment p{margin:0}#appointment p:empty{display:none}
 @container(max-width:345px){.periods button{font-size:13px;padding:7px 3px}#week{gap:2px}#week button{font-size:13px}#week small{font-size:9px}}
 @media(max-width:480px){#appointmentForm,#repeatFields{grid-template-columns:1fr}#appointment{padding:16px}}
+#book summary{display:flex;align-items:center;gap:12px;min-height:54px;cursor:pointer}
+#book summary img,#dishPreview{width:72px;height:58px;object-fit:cover;border-radius:12px}
+#book summary span{flex:1;overflow-wrap:anywhere;font-weight:650}
+#book details[open] summary,#starsOnly[aria-pressed=true]{color:#ffce85}
+#findDish{width:100%;margin-bottom:8px}
+#recipe,#planForm{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#recipe textarea,#recipe input[name=name],#planForm input[name=dish],#shopLabel{flex:1 1 100%}
+#recipe label,#dishPhoto{max-width:100%;min-width:0}
+#recipe input[type=number],#portions{width:80px}
+#shopNow{width:22px;height:22px;vertical-align:middle}
+#mealPlanner [hidden],#recipe [hidden]{display:none}

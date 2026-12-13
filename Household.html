@@ -22,8 +22,8 @@
 <article id=shopping><small>SHOPPING</small><h2 id=how>Groceries</h2><form id=add><input name=name required placeholder="Add milk, 1 gallon"><button class=primary>+ Add</button></form><details id=batch><summary>Paste a grocery list</summary><form id=pasteList><textarea name=items placeholder="One item per line" aria-label="Grocery items" required></textarea><button class=primary>Add all</button></form></details>
 <nav><button id=remaining>Hide checked</button><button id=undoList disabled>Undo</button><button id=redoList disabled>Redo</button></nav>
 <div id=list></div><button id=clear>Clear checked</button></article>
-<article id=recipes><small>COOKBOOK</small><h2>Recipes</h2><div id=book></div>
-<details id=editor><summary>Add or edit a recipe</summary><form id=recipe><input name=name required placeholder="Recipe name"><textarea name=ingredients required placeholder="Ingredients, one per line"></textarea><textarea name=method required placeholder="Cooking instructions"></textarea><button class=primary>Save recipe</button></form></details>
+<article id=recipes><small>COOKBOOK</small><h2>Recipes</h2><input id=findDish type=search placeholder="Search recipes or ingredients" aria-label="Search recipes"><button id=starsOnly aria-pressed=false>☆ Favorites</button><div id=book></div>
+<details id=editor><summary>Add or edit a recipe</summary><form id=recipe><input name=name required placeholder="Recipe name"><label>Serves <input name=serves type=number min=1 max=100 value=4 required></label><label>Photo <input type=file id=dishPhoto accept="image/jpeg,image/png,image/webp"></label><input type=hidden name=photo><input type=hidden name=star><img id=dishPreview hidden width=100 alt="Recipe preview"><button type=button id=noPhoto>Remove photo</button><textarea name=ingredients required placeholder="Ingredients, one per line"></textarea><textarea name=method required placeholder="Cooking instructions"></textarea><button class=primary>Save recipe</button><button type=button id=cancelDish>Cancel</button></form></details>
 </article><article id=jobs data-label="Chores"><header><h2>Chores · <span id=jobDate></span></h2><button id=newJob class=primary>Add chore</button></header>
 <p>Choose a date and person in the family calendar.</p><div id=jobRows></div><details><summary>All chores & schedules</summary><div id=jobLibrary></div></details></article>
 <article id=prizes data-label="Rewards"><header><h2>Rewards</h2><button id=newReward>Add reward</button></header>
@@ -72,7 +72,7 @@
 </div></section>
 <section data-view=devices><article class=inventory><header><h2>Device states</h2><p id=matches></p></header><nav><input type=search id=findDevice placeholder="Search devices or states" aria-label="Filter entities"><select id=category aria-label="Entity category"></select></nav><nav id=chips></nav><nav class=traits><button id=onlyStar>☆ Favorites</button><button id=onlyMissing>Unavailable</button></nav><div id=devices class=arrange></div><button id=more>Show more</button></article></section>
 <section data-view=cameras><header><p id=camNote></p><button id=reload>Refresh snapshots</button></header><div id=wall class=arrange></div></section>
-<dialog id=mealPlanner style="max-width:min(96vw,540px)"><header><h2 id=mealHeading></h2><button id=closeMeal>Close ×</button></header><form id=planForm><input name=dish list=dishes required aria-label="Dinner" placeholder="Recipe or dinner"><button class=primary>Save</button></form><button id=unplan>Remove dinner</button><p id=planStatus role=status></p></dialog>
+<dialog id=mealPlanner style="max-width:min(96vw,540px)"><header><h2 id=mealHeading></h2><button id=closeMeal>Close ×</button></header><form id=planForm><input name=dish list=dishes required aria-label="Dinner" placeholder="Recipe or dinner"><label id=portionLabel>Serves <input id=portions type=number min=1 max=100 required></label><button type=button id=suggestDish>Suggest dinner</button><label id=shopLabel><input type=checkbox id=shopNow> Add ingredients to groceries</label><pre id=dishAmounts style="width:100%;white-space:pre-wrap;overflow-wrap:anywhere;max-height:24vh;overflow:auto"></pre><button class=primary>Save</button></form><button id=unplan>Remove dinner</button><p id=planStatus role=status></p></dialog>
 <dialog id=shoppingReview style="max-width:min(96vw,570px)"><header><h2>Shop for the week</h2><button id=closeReview>Close ×</button></header><p id=reviewNotes></p><div id=shoppingChecks></div><button id=acceptWeek class=primary>Add selected items</button><p id=reviewStatus role=status></p></dialog>
 <dialog id=renameItem style="max-width:min(96vw,470px)"><h2>Edit grocery</h2><form id=renameForm><input name=label required aria-label="Grocery name"><button class=primary>Save</button><button type=button id=cancelRename>Cancel</button></form><p id=editNote role=status></p></dialog><dialog id=appointment>
 <header><h2 id=appointmentTitle>New event</h2><button id=cancelEvent>Close ×</button></header>
@@ -193,6 +193,82 @@ function eventsFor(key,owner='Everyone'){
  return events.sort((a,b)=>a.time.localeCompare(b.time)||a.name.localeCompare(b.name))
 }
 function calendarMode(){return prefs.calendarMode||'week'}
+
+function scaledLines(r,date,qty=db.portions?.[date]){
+ const base=Number(r.serves)||4,ratio=qty?qty/base:1
+ return r.ingredients.split('\n').map(line=>ratio===1?line:line.trim().replace(/^(\d*)\s*([½¼¾⅓⅔⅛⅜⅝⅞])(?=\s|$)/,(_,n,v)=>(n?n+' ':'')+({'½':'1/2','¼':'1/4','¾':'3/4','⅓':'1/3','⅔':'2/3','⅛':'1/8','⅜':'3/8','⅝':'5/8','⅞':'7/8'})[v]).replace(/^(?:(\d+)\s+)?(\d+\/\d+|\d+(?:\.\d+)?)(?=\s|$)/, (all,whole,amount)=>{
+  if(whole&&!amount.includes('/'))return all
+  const [a,b=1]=amount.split('/').map(Number)
+  return b?String(Math.round(((+whole||0)+a/b)*ratio*100)/100):all
+ }))
+}
+function drawBook(){
+ const q=$('findDish').value.trim().toLowerCase(),stars=$('starsOnly').getAttribute('aria-pressed')==='true'
+ const opened=new Set([...$('book').querySelectorAll('details[open]')].map(el=>el.dataset.name))
+ $('book').innerHTML=db.recipes.map((r,i)=>{
+  if((stars&&!r.star)||!(r.name+' '+r.ingredients).toLowerCase().includes(q))return ''
+  const photo=r.photo?.startsWith('data:image/jpeg;base64,')?'<img alt="" src="'+esc(r.photo)+'">':''
+  return '<details><summary>'+photo+'<span>'+(r.star?'★ ':'')+esc(r.name)+'</span><small>Serves '+(Number(r.serves)||4)+'</small></summary><pre>'+esc(r.ingredients+'\n\n'+r.method)+'</pre><nav>'+button(r.star?'★ Unfavorite':'☆ Favorite','star',i)+button('Plan dinner','plan',i)+button('Add ingredients','shop',i)+button('Edit','edit',i)+button('Delete','delete',i)+'</nav></details>'
+ }).join('')||'<p>'+(db.recipes.length?'No matching recipes':'Add your first recipe below to start planning.')+'</p>'
+ for(const el of $('book').children)if(el.tagName==='DETAILS'){
+  el.dataset.name=el.querySelector('span').textContent.replace(/^★ /,'')
+  el.open=opened.has(el.dataset.name)
+ }
+}
+$('findDish').oninput=drawBook
+$('starsOnly').onclick=e=>{
+ const on=e.target.getAttribute('aria-pressed')!=='true'
+ e.target.setAttribute('aria-pressed',on)
+ e.target.textContent=(on?'★':'☆')+' Favorites'
+ drawBook()
+}
+function previewDish(photo){
+ $('recipe').elements.photo.value=photo
+ $('dishPreview').hidden=$('noPhoto').hidden=!photo
+ if(photo)$('dishPreview').src=photo
+ else $('dishPreview').removeAttribute('src')
+}
+$('noPhoto').onclick=()=>{previewDish('');$('dishPhoto').value=''}
+$('cancelDish').onclick=()=>{editing=-1;$('recipe').reset();$('recipe').elements.star.value='';previewDish('');$('editor').open=false}
+previewDish('')
+$('dishPhoto').onchange=async e=>{
+ const file=e.target.files[0]
+ if(!file)return
+ try{
+  const img=await createImageBitmap(file)
+  if($('dishPhoto').files[0]!==file){img.close();return}
+  const canvas=document.createElement('canvas'),s=Math.min(1,220/Math.max(img.width,img.height))
+  canvas.width=Math.max(1,img.width*s);canvas.height=Math.max(1,img.height*s)
+  canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);img.close()
+  previewDish(canvas.toDataURL('image/jpeg',.68))
+ }catch{alert('Choose a JPEG, PNG or WebP photo.')}
+}
+function plannedRecipe(){return db.recipes.find(r=>r.name===$('planForm').elements.dish.value.trim())}
+function refreshPortions(){
+ const r=plannedRecipe()
+ $('portionLabel').hidden=$('shopLabel').hidden=$('portions').disabled=!r
+ $('portions').value=(r&&db.meals[mealDate]===r.name&&db.portions?.[mealDate])||r?.serves||4
+ $('shopNow').checked=false
+ showAmounts()
+}
+$('portions').oninput=showAmounts
+function showAmounts(){
+ const r=plannedRecipe(),qty=$('portions')
+ $('dishAmounts').hidden=!r||!qty.validity.valid
+ $('dishAmounts').textContent=$('dishAmounts').hidden?'':scaledLines(r,mealDate,Number(qty.value)).join('\n')
+}
+$('planForm').elements.dish.oninput=refreshPortions
+$('suggestDish').onclick=()=>{
+ const pool=db.recipes.filter(r=>r!==plannedRecipe())
+ const fresh=pool.filter(r=>!Array.from({length:7},(_,i)=>db.meals[iso(offset(i))]).includes(r.name))
+ const options=fresh.length?fresh:pool
+ const favorites=options.filter(r=>r.star)
+ const choices=favorites.length?favorites:options
+ if(!choices.length){$('planStatus').textContent='Add more recipes for suggestions.';return}
+ $('planForm').elements.dish.value=choices[Math.floor(Math.random()*choices.length)].name
+ $('planStatus').textContent=''
+ refreshPortions()
+}
 function changePeriod(n){
  const mode=calendarMode(),d=offset(0)
  if(mode==='month'){
@@ -348,7 +424,7 @@ function render(){
  renderMeals()
  $('how').textContent='Groceries · '+db.items.filter(x=>!x.done).length+' left'
  drawList()
- $('book').innerHTML=db.recipes.map((x,i)=>'<details><summary>'+esc(x.name)+'</summary><pre>'+esc(x.ingredients+'\n\n'+x.method)+'</pre><nav>'+button('Plan dinner','plan',i)+button('Add ingredients','shop',i)+button('Edit','edit',i)+button('Delete','delete',i)+'</nav></details>').join('')
+  drawBook()
  rows('feeds',info.feeds,(x,i)=>'<span>'+esc(x.person+' · '+x.provider+' · '+x.status)+'</span>'+button('Disconnect','unlink',i))
  $('ha').textContent=info.ha
  drawDevices()
@@ -359,13 +435,13 @@ function renderMeals(){
  $('upcoming').replaceChildren(...week.map(d=>{
   const key=iso(d),meal=db.meals[key]
   const b=document.createElement('button');b.className='mealRow'
-  b.innerHTML='<small>'+esc(d.toLocaleDateString('en-US',{weekday:'short',day:'numeric',month:'short'}))+'</small><span>'+esc(meal||'Choose dinner')+'</span><span>'+(meal?'Edit':'+')+'</span>'
+  b.innerHTML='<small>'+esc(d.toLocaleDateString('en-US',{weekday:'short',day:'numeric',month:'short'}))+'</small><span>'+esc(meal||'Choose dinner')+(meal&&db.portions?.[key]?' · serves '+Number(db.portions[key]):'')+'</span><span>'+(meal?'Edit':'+')+'</span>'
   b.onclick=()=>{
    mealDate=key;mealRev=db.rev
    $('mealHeading').textContent=d.toLocaleDateString('en-US',{weekday:'long',day:'numeric',month:'short'})
    $('planForm').elements.dish.value=meal||''
    $('unplan').hidden=!meal;$('planStatus').textContent=''
-   $('mealPlanner').showModal()
+   refreshPortions();$('mealPlanner').showModal()
   }
   return b
  }))
@@ -376,7 +452,17 @@ $('closeMeal').onclick=()=>$('mealPlanner').close()
 $('closeReview').onclick=()=>$('shoppingReview').close()
 async function saveMeal(value){
  if(db.rev!==mealRev){$('planStatus').textContent='Plans changed. Close and reopen this dinner.';return}
- if(await change(d=>{if(value)d.meals[mealDate]=value;else delete d.meals[mealDate]}))$('mealPlanner').close()
+ if(await change(d=>{
+  d.portions??={}
+  delete d.portions[mealDate]
+  if(!value){delete d.meals[mealDate];return}
+  d.meals[mealDate]=value
+  const r=plannedRecipe()
+  if(r){
+   const qty=Number($('portions').value)
+   d.portions[mealDate]=qty
+   if($('shopNow').checked)scaledLines(r,mealDate,qty).forEach(line=>add(d,line.trim()))
+  }}))$('mealPlanner').close()
  else $('planStatus').textContent='Unable to save. Please try again.'
 }
 $('planForm').onsubmit=e=>{e.preventDefault();const dish=e.target.elements.dish.value.trim();if(dish)saveMeal(dish)}
@@ -391,7 +477,7 @@ $('weekShop').onclick=()=>{
   const r=db.recipes.find(x=>x.name===meal)
   if(!r){missing.add(meal);continue}
   count++
-  for(const line of r.ingredients.split('\n')){
+  for(const line of scaledLines(r,iso(offset(i)))){
    let name=line.trim(),key=name.toLowerCase()
    if(!key)continue
    if(!ingredients.has(key))ingredients.set(key,{name,uses:0})
@@ -603,16 +689,17 @@ function form(id,fn){$(id).onsubmit=async e=>{
  e.preventDefault();let f=e.currentTarget,v=Object.fromEntries(new FormData(f))
  for(let k in v)v[k]=v[k].trim()
  if(v.name==='')return
- if(await fn(v)){f.reset();if(id==='recipe'){editing=-1;$('editor').open=false}}
+ if(await fn(v)){f.reset();if(id==='recipe'){editing=-1;previewDish('');$('recipe').elements.star.value='';$('editor').open=false}}
 }}
 form('add',v=>change(d=>add(d,v.name)))
 form('event',v=>change(d=>d.events.push({...v,person:$('who').value,day})))
 form('family',v=>change(d=>addPerson(d,v.name)))
-form('meal',v=>change(d=>{d.meals[day]=v.name}))
+form('meal',v=>change(d=>{if(d.portions)delete d.portions[day];d.meals[day]=v.name}))
 form('recipe',v=>change(d=>{
  if(d.recipes.some((x,i)=>i!==editing&&x.name===v.name)){alert('Choose a different recipe name.');return false}
  if(editing<0)d.recipes.push(v)
  else{for(let k in d.meals)if(d.meals[k]===d.recipes[editing].name)d.meals[k]=v.name;d.recipes[editing]=v}
+ if(v.photo&&JSON.stringify(d).length>1800000){alert('Household storage is nearly full. Remove a recipe photo before saving.');return false}
 }))
 form('feed',v=>sync({...v,kind:'calendar',person:$('owner').value},'/connect'))
 form('connect',v=>sync({...v,kind:'ha'},'/connect'))
@@ -631,15 +718,26 @@ document.addEventListener('click',e=>{
  }
  if(act==='day'){day=iso(offset(i));render();return}
  if(act==='unlink')return sync({kind:'calendar',id:info.feeds[i].id},'/connect')
- if(act==='edit'){editing=i;for(let k in db.recipes[i])$('recipe').elements[k].value=db.recipes[i][k];$('editor').open=true;return}
+ 
+ if(['star','delete'].includes(act)&&editing>=0){alert('Save or cancel your recipe edit first.');return}
+ if(act==='star')return change(d=>{d.recipes[i].star=d.recipes[i].star?'':'yes'})
+ if(act==='edit'){
+  editing=i
+  const r=db.recipes[i],f=$('recipe')
+  f.reset()
+  for(const k of ['name','ingredients','method','star'])f.elements[k].value=r[k]||''
+  f.elements.serves.value=r.serves||4
+  previewDish(r.photo||'')
+ $('editor').open=true;f.elements.name.focus();return
+ }
  change(d=>{
   if(act==='item')d.items.splice(i,1)
   if(act==='check')d.items[i].done=e.target.checked
 
-  if(act==='remove')delete d.meals[day]
+  if(['remove','plan'].includes(act)&&d.portions)delete d.portions[day];if(act==='remove')delete d.meals[day]
   if(act==='delete'){if(!confirm('Delete this recipe?'))return false;editing=-1;d.recipes.splice(i,1)}
   if(act==='plan')d.meals[day]=d.recipes[i].name
-  if(act==='shop')d.recipes[i].ingredients.split('\n').forEach(s=>add(d,s.trim()))
+  if(act==='shop')scaledLines(d.recipes[i],day,d.meals[day]===d.recipes[i].name?db.portions?.[day]:null).forEach(s=>add(d,s.trim()))
  })
 })
 </script><script src="/hls.js"></script><script src="/shell.js"></script><script src="/commands.js"></script><script>sync();setInterval(()=>{if(!document.hidden&&!customizing)sync()},10000)

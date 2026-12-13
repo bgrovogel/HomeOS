@@ -85,3 +85,13 @@ Choose a day, week or month view and a Sunday or Monday start. Each browser reme
 Editing one occurrence creates an independent event. Later series changes or deletion leave that event alone. Removing one occurrence skips only that date. Use the calendar editor to move recurring events or appointments with end times. Imported subscriptions remain read-only.
 
 Run node calendar.test.mjs from the repository root with dependencies installed, Chrome on Windows and port 4199 available. The test uses a temporary data directory.
+
+## Dinner planning
+
+In Household, add recipes with one ingredient per line. Set the original serving count (older recipes default to four). Optional photos are stored as small JPEG thumbnails in household data. Search by name or ingredient and star favorites.
+
+Tap a date under Seven dinners. Choose a saved recipe or use Suggest dinner, which prefers dishes absent from the displayed week and then favorites. Change the serving count and check the preview. Scaling recognizes leading quantities separated from units by a space, including decimals and common fractions. Check ranges, packaged items and seasonings manually.
+
+Select Add ingredients to groceries when saving or review the whole week later. Identical lines are listed once, so check quantities for repeated meals. Changing a dinner does not remove existing groceries.
+
+Run node meals.test.mjs with the same setup as the calendar test.
