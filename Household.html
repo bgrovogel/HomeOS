@@ -1,0 +1,125 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>HomeOS · Household</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1300px;padding:3vw;background:#10191b;color:#f6f4ec;font:16px 'Segoe UI',sans-serif}header,nav,form,.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header{justify-content:space-between}main{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;margin-top:22px}article{padding:23px;background:#1b292c;border:1px solid #304044;border-radius:22px;min-width:0}h1,h2{font-weight:500;letter-spacing:-.04em;margin:8px 0 16px}h1{font-size:36px}h2{font-size:26px}small,b{color:#95dcca;font-size:12px;letter-spacing:1.4px}p,summary{color:#b1c5c4;line-height:1.5}a{color:#b9eada}button,input,select,textarea,a.pill{font:inherit;color:inherit;background:#2b4044;border:1px solid #ffffff14;border-radius:12px;padding:11px;min-height:44px;max-width:100%;min-width:0}input,textarea{background:#101c1f;flex:1;min-width:110px}select{max-width:100%}button,summary{cursor:pointer}button:hover,.primary{background:#ace5ce;color:#132826}form{margin:14px 0}textarea{min-width:100%;height:100px}.row{border-top:1px solid #ffffff18;padding:10px 0}.row span{flex:1;overflow-wrap:anywhere}input[type=checkbox]{min-width:23px;flex:none;accent-color:#9cdfbd}.hero{background:linear-gradient(130deg,#394c3f,#213439);border-radius:14px;padding:18px;margin-top:12px}.hero h2{color:#ffe1ae}#week{display:flex;gap:5px;margin:15px 0}#week button{flex:1;padding:12px 2px;font-size:14px}details{padding:10px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.6}#msg{color:#ffcc93;position:sticky;top:0;background:#10191b;z-index:1}summary{font-weight:600}#devices{max-height:300px;overflow:auto}@media(max-width:800px){main{display:block}article{margin-bottom:14px;padding:16px}}
+</style>
+<header><div><small>HOMEOS &nbsp; / &nbsp; PROVIDENCE</small><h1 id=title>Household</h1></div><nav><a href="#recipes">Recipes</a><a href="#settings">Connections</a><a class=pill href="/Providence.html">3D house ↗</a></nav></header>
+<div id=msg role=status></div>
+<main><div><article><header><small>FAMILY CALENDAR</small><select id=filter aria-label="Filter family calendar"></select></header>
+<nav><button id=today>Today</button><input type=date id=date aria-label=Date></nav><div id=week></div><div id=agenda></div>
+<form id=event><input name=name required placeholder="New event"><input name=time type=time aria-label="Time"><select id=who aria-label=Member></select><button>+ Add</button></form>
+<details><summary>Family members</summary><form id=family><input name=name placeholder="First name" required><button>Add member</button></form><div id=members></div></details></article>
+<article style="margin-top:18px"><small>MEAL PLAN</small><div id=dinner class=hero></div>
+<form id=meal><input list=dishes name=name placeholder="Choose or type a dinner" required><datalist id=dishes></datalist><button class=primary>Plan dinner</button></form>
+<div id=upcoming></div></article></div>
+<div><article><small>SHOPPING</small><h2 id=how>Groceries</h2><form id=add><input name=name required placeholder="Add milk, 1 gallon"><button class=primary>+ Add</button></form><div id=list></div><button id=clear>Clear checked</button></article>
+<article id=recipes style="margin-top:18px"><small>COOKBOOK</small><h2>Recipes</h2><div id=book></div>
+<details id=editor><summary>Add or edit a recipe</summary><form id=recipe><input name=name required placeholder="Recipe name"><textarea name=ingredients required placeholder="Ingredients, one per line"></textarea><textarea name=method required placeholder="Cooking instructions"></textarea><button class=primary>Save recipe</button></form></details>
+</article></div>
+<article id=settings><small>CONNECTIONS</small><h2>Calendar subscriptions</h2>
+<p>Choose a family member and paste their ICS subscription link. Read-only, refreshed every 10 minutes. Anyone using this dashboard can see imported events.</p>
+<form id=feed><select id=owner required aria-label="Calendar owner"></select><select name=provider><option>Google</option><option>Apple</option><option>Outlook</option></select><input type=password name=url placeholder="ICS subscription URL" required autocomplete=off><button>Connect</button></form><div id=feeds></div>
+<details><summary>Where to find the link</summary><p>Google Calendar → calendar settings → Integrate calendar → Secret address in iCal format. Outlook → Settings → Calendar → Shared calendars → Publish → ICS. Apple Calendar → iCloud calendar sharing → Public Calendar → Copy Link. Publishing may expose events to anyone with the link. Only use a calendar you are comfortable sharing. Keep links private.</p></details></article>
+<article><small>SMART HOME</small><h2>Home Assistant</h2><p id=ha></p><div id=devices></div>
+<details><summary>Configure read-only display</summary><p>Use a dedicated non-admin account. Enter the trusted server address and long-lived access token locally. Prefer HTTPS. Credentials are saved in a local plaintext file outside Git.</p><form id=connect><input name=url required type=url placeholder="https://home.example"><input name=token required type=password autocomplete=off placeholder="Access token"><button>Connect</button></form><button id=disconnect>Disconnect</button></details></article></main>
+<p>Local to this PC · Shared family view · The 3D controls remain simulated.</p>
+<script>
+const $=id=>document.getElementById(id),esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
+let day=iso(new Date()),db,info,busy=false,editing=-1
+function offset(n){let d=new Date(day+'T12:00');d.setDate(d.getDate()+n);return d}
+function button(label,action,i){return '<button data-act="'+action+'" data-i="'+i+'">'+label+'</button>'}
+function rows(id,arr,fn){$(id).innerHTML=arr.map((x,i)=>'<div class=row>'+fn(x,i)+'</div>').join('')}
+function render(){
+ db.people??=[]
+ $('date').value=day
+ $('title').textContent=offset(0).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})
+ for(let id of ['who','owner','filter']){
+  let value=$(id).value,opts=[id==='filter'?'Everyone':'Family',...db.people]
+  $(id).replaceChildren(...opts.map(n=>new Option(n,n)))
+  if(opts.includes(value))$(id).value=value
+ }
+ rows('members',db.people,n=>esc(n))
+ $('week').innerHTML=Array.from({length:7},(_,i)=>'<button data-act="day" data-i="'+(i-1)+'" class="'+(i===1?'primary':'')+'">'+offset(i-1).toLocaleDateString('en-US',{weekday:'short'})+'<br>'+offset(i-1).getDate()+'</button>').join('')
+ let events=[...db.events.map((e,i)=>({...e,i})),...info.external].filter(e=>e.day===day&&(['Everyone',e.person].includes($('filter').value)||e.person==='Family')).sort((a,b)=>a.time.localeCompare(b.time))
+ rows('agenda',events,e=>'<b>'+esc(e.time||'ALL DAY')+'</b><span>'+esc(e.name)+'<br><small>'+esc(e.person)+'</small></span>'+(e.remote?'↻':button('×','event',e.i)))
+ if(!events.length)$('agenda').innerHTML='<p>No events for this day.</p>'
+ let meal=db.meals[day],r=db.recipes.findIndex(x=>x.name===meal)
+ $('dinner').innerHTML='<small>'+(day===iso(new Date())?'TONIGHT':'DINNER')+'</small><h2>'+esc(meal||'What’s for dinner?')+'</h2>'+(r>=0?button('Add ingredients','shop',r):'')+(meal?button('Remove','remove',0):'')
+ $('dishes').replaceChildren(...db.recipes.map(x=>new Option(x.name,x.name)))
+ rows('upcoming',Object.keys(db.meals).filter(d=>d>day).sort().slice(0,5),d=>esc(d)+'<span>'+esc(db.meals[d])+'</span>')
+ $('how').textContent='Groceries · '+db.items.filter(x=>!x.done).length+' left'
+ rows('list',db.items,(x,i)=>'<input aria-label="Purchased" type=checkbox data-act=check data-i='+i+(x.done?' checked':'')+'><span style="text-decoration:'+(x.done?'line-through':'none')+'">'+esc(x.name)+'</span>'+button('×','item',i))
+ $('book').innerHTML=db.recipes.map((x,i)=>'<details><summary>'+esc(x.name)+'</summary><pre>'+esc(x.ingredients+'\n\n'+x.method)+'</pre><nav>'+button('Plan dinner','plan',i)+button('Add ingredients','shop',i)+button('Edit','edit',i)+button('Delete','delete',i)+'</nav></details>').join('')
+ rows('feeds',info.feeds,(x,i)=>'<span>'+esc(x.person+' · '+x.provider+' · '+x.status)+'</span>'+button('Disconnect','unlink',i))
+ $('ha').textContent=info.ha
+ rows('devices',info.devices,x=>'<span>'+esc(x.name)+'</span>'+esc(x.value))
+}
+async function sync(body,path='/data'){
+ if(busy)return false
+ busy=true
+ try{
+  let res=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
+  if(!res.ok)throw Error(res.status===409?'Another window changed the list. Review and retry.':'Could not save. Check your entries or connection.')
+  let next=await res.json()
+  if(!body&&info&&next.db.rev===db.rev&&JSON.stringify(next.external)===JSON.stringify(info.external)&&JSON.stringify(next.feeds)===JSON.stringify(info.feeds)){
+   info=next;$('ha').textContent=info.ha;rows('devices',info.devices,x=>'<span>'+esc(x.name)+'</span>'+esc(x.value))
+  }else{info=next;db=next.db;render()}
+  $('msg').textContent='';return true
+ }catch(e){
+  $('msg').textContent=e.message
+  if(body){try{info=await (await fetch('/data')).json();db=info.db}catch{}}
+  if(info){db=structuredClone(info.db);render()}
+  return false
+ }finally{busy=false}
+}
+function change(fn){
+ if(busy||!db)return false
+ let copy=structuredClone(db)
+ if(fn(copy)===false)return false
+ return sync(copy)
+}
+function add(d,name){
+ if(!name)return
+ let item=d.items.find(x=>x.name.toLowerCase()===name.toLowerCase())
+ if(item)item.done=false;else d.items.push({name,done:false})
+}
+function form(id,fn){$(id).onsubmit=async e=>{
+ e.preventDefault();let f=e.currentTarget,v=Object.fromEntries(new FormData(f))
+ for(let k in v)v[k]=v[k].trim()
+ if(v.name==='')return
+ if(await fn(v)){f.reset();if(id==='recipe'){editing=-1;$('editor').open=false}}
+}}
+form('add',v=>change(d=>add(d,v.name)))
+form('event',v=>change(d=>d.events.push({...v,person:$('who').value,day})))
+form('family',v=>change(d=>{if(!['Family','Everyone',...d.people].includes(v.name))d.people.push(v.name)}))
+form('meal',v=>change(d=>{d.meals[day]=v.name}))
+form('recipe',v=>change(d=>{
+ if(d.recipes.some((x,i)=>i!==editing&&x.name===v.name)){alert('Choose a different recipe name.');return false}
+ if(editing<0)d.recipes.push(v)
+ else{for(let k in d.meals)if(d.meals[k]===d.recipes[editing].name)d.meals[k]=v.name;d.recipes[editing]=v}
+}))
+form('feed',v=>sync({...v,kind:'calendar',person:$('owner').value},'/connect'))
+form('connect',v=>sync({...v,kind:'ha'},'/connect'))
+$('disconnect').onclick=()=>sync({kind:'ha'},'/connect')
+$('clear').onclick=()=>change(d=>{d.items=d.items.filter(x=>!x.done)})
+$('filter').onchange=render
+$('date').onchange=e=>{if(e.target.value){day=e.target.value;render()}}
+$('today').onclick=()=>{day=iso(new Date());render()}
+document.addEventListener('click',e=>{
+ let {act,i}=e.target.dataset;i=+i
+ if(!act||busy)return
+ if(act==='day'){day=iso(offset(i));render();return}
+ if(act==='unlink')return sync({kind:'calendar',id:info.feeds[i].id},'/connect')
+ if(act==='edit'){editing=i;for(let k in db.recipes[i])$('recipe').elements[k].value=db.recipes[i][k];$('editor').open=true;return}
+ change(d=>{
+  if(act==='item')d.items.splice(i,1)
+  if(act==='check')d.items[i].done=e.target.checked
+  if(act==='event')d.events.splice(i,1)
+  if(act==='remove')delete d.meals[day]
+  if(act==='delete'){if(!confirm('Delete this recipe?'))return false;editing=-1;d.recipes.splice(i,1)}
+  if(act==='plan')d.meals[day]=d.recipes[i].name
+  if(act==='shop')d.recipes[i].ingredients.split('\n').forEach(s=>add(d,s.trim()))
+ })
+})
+sync();setInterval(()=>{if(!document.hidden&&!$('editor').open)sync()},10000)
+</script></html>

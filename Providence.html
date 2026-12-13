@@ -8,7 +8,7 @@
 <aside><nav id=steps style="margin-bottom:18px;justify-content:space-between"><button id=prev aria-label="Previous view">‹</button><b id=place></b><button id=next aria-label="Next view">›</button></nav><small>ROOM CONTROL</small>
 <select id=room aria-label="Select room"></select><nav><button id=light>Light</button><button id=focusRoom>Close-up</button><strong id=pct></strong></nav>
 <input type=range min=0 max=100 id=dim aria-label=Brightness>
-<nav><button id=fan>Fan</button><button id=door>Garage</button></nav>
+<nav><a id=back hidden href="/">Household</a><button id=shades>Lower shades</button><button id=fan>Fan</button><button id=door>Garage</button></nav>
 <hr><small>WHOLE HOME</small><p id=count></p><nav><button id=day>Day</button><button id=dusk>Evening</button><button id=off>All lights off</button></nav>
 <hr><small>CLIMATE &nbsp; / &nbsp; ECOBEE</small><p><nav><button id=cold>−</button><strong id=temp>72°F</strong><button id=hot>+</button></nav>
 <hr><details><summary>Protect · 7 cameras</summary><p>Locations and feeds pending</p>G6 Pro Entry · G6 PTZ · 2 G6 Instant · G6 Turret · 2 G6 Pro Turret</details>
@@ -121,6 +121,38 @@ for(let z of [15,18,21]){
   box(40,z,1.18,1.18,.12,0xffeaba,6.2,cyl,shell)
 }
 box(25,17,.15,.15,3,coal,7,cyl,shell)
+// Generate a seamless grain pattern locally, with a fixed seed.
+const grain=document.createElement('canvas')
+grain.width=512;grain.height=512
+const pen=grain.getContext('2d')
+pen.fillStyle='#fff';pen.fillRect(0,0,512,512)
+let seed=237
+function rand(){seed=(seed*16807)%2147483647;return seed/2147483647}
+for(let n=0;n<830;n++){
+ let x=rand()*512
+ pen.strokeStyle='rgba(102,67,34,'+(rand()*.32)+')'
+ pen.beginPath()
+ for(let y=0;y<=512;y+=4)pen.lineTo(x+Math.sin(y*Math.PI/128+x*.03)*3+rand()*1.2,y)
+ pen.stroke()
+}
+const woodMap=new T.CanvasTexture(grain)
+woodMap.colorSpace=T.SRGBColorSpace
+woodMap.wrapS=woodMap.wrapT=T.RepeatWrapping
+woodMap.repeat.set(2,1)
+for(let key of [oak,walnut,0xc49a73])mats[key].map=woodMap
+const shade=new T.Group()
+shell.add(shade)
+shade.position.set(26,8,9.28)
+for(let n=0;n<4;n++)box(-6.6+4.4*n,0,4.32,.08,6.8,stone,-6.8,cube,shade)
+let closed=false
+shade.scale.y=.045
+$('shades').onclick=()=>{
+ closed=!closed
+ $('shades').textContent=closed?'Raise shades':'Lower shades'
+ if(!walking)visit(0)
+ aim=0.43;pitch=-.08
+}
+if(location.protocol!=='file:')$('back').hidden=false
 const lamps=[5,6,2].map((j,i)=>{
   const light=new T.PointLight(0xffbd70,0,22,1.65)
   light.position.set([25,40,42][i],6,[18,18,5][i])
@@ -220,7 +252,7 @@ for(let a in now)now[a]+=(goal[a]-now[a])*k
 let {x,z,yaw,e,size}=now,L=size/2*Math.max(1,.9*H/W)
 cam.top=L;cam.bottom=-L;cam.right=L*W/H;cam.left=-cam.right;cam.updateProjectionMatrix()
 cam.position.set(x+160*Math.cos(e)*Math.sin(yaw),160*Math.sin(e),z+160*Math.cos(e)*Math.cos(yaw));cam.lookAt(x,1,z);cam.updateMatrixWorld()
-if(fanOn)fan.rotation.y+=dt*2
+shade.scale.y+=((closed?1:.045)-shade.scale.y)*k*.45; if(fanOn)fan.rotation.y+=dt*2
 garage.rotation.x+=((opened?1.57:0)-garage.rotation.x)*k*.65
 sky.intensity+=((night?.56:1.8)-sky.intensity)*k;sun.intensity+=((night?.34:2)-sun.intensity)*k
 let used=[]
