@@ -57,6 +57,7 @@ Apply feature-level diagnostics as each migration slice lands. The diagnostics v
 - [x] MIG-10 Common dashboard layout and navigation controls migrated. Add widget-specific styling, sizing and layout parity as remaining modules introduce their panels.
 - [x] MIG-11a Stage legacy profile color overrides with their existing profile identifiers. Accept the legacy color array and retain support for previously accepted object snapshots.
 - [x] MIG-11b Add household-scoped profile listing and creation with stable IDs, reserved-name validation and calendar owner updates. Verified API persistence across restart and household isolation.
+- [x] MIG-11c Add a Profiles screen for listing and creating profiles. New names become available to the calendar and appointment editor during the same session.
 - [ ] MIG-11 Port profile editing, photos, chores, rewards and overview cards.
 - [ ] MIG-12 Port groceries, bulk paste, edit, hide, clear, undo and redo.
 - [ ] MIG-13 Port recipes, images, portions, favorites, meal planning and shopping review.
