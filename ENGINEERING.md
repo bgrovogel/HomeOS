@@ -89,6 +89,12 @@ The isolated Development preview serves Swagger UI at http://127.0.0.1:5187/swag
 
 See the [preview documentation guard](src/HomeOS.Api/Program.cs#L20) for the exact environment and profile condition. <!-- pin: builder.Environment.IsDevelopment() && profile.Samples -->
 
+## Commands, speech and timers
+
+Ask HomeOS appears in the dashboard header when household storage is available. POST /api/v1/assistant/commands interprets the legacy command grammar against the screen's local date and never writes household data. Timer requests return a duration. Grocery requests return item names, which the dashboard adds through POST /api/v1/household/groceries/additions with the current list version. Scheduling and move requests return a draft appointment for review. A move includes the appointment version, so a change made on another screen is rejected with "Calendar changed. Please start again." Moving works only for one non-repeating local appointment without an end time, as in the legacy dashboard.
+
+Device phrases such as "turn on the kitchen lights" are refused and nothing is sent to Home Assistant or any device. Timers are stored as deadlines in browser storage, chime through Web Audio and require the tab to stay open. Speech uses the browser Web Speech API only when it reports on-device recognition for US English, installing the browser's free language pack when offered. Browsers that would send audio to a remote recognizer, or have no recognizer, keep the typed command. A spoken grocery addition waits until the family checks the transcript and taps Run.
+
 ## Local diagnostics
 
 Matched versioned API routes emit the `homeos.api.requests` counter and the `homeos.api.duration` histogram in milliseconds through the `HomeOS.Api` meter. Labels are the application route template, bounded HTTP method and response code. Routine outcomes are logged at Debug, with server failures at Warning. The default host suppresses routine framework request messages that can include query strings.

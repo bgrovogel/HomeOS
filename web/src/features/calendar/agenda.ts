@@ -49,6 +49,8 @@ function preferences(key: string) {
 export class Agenda {
 	/** Promotes the calendar heading when it is the only dashboard panel shown. */
 	readonly primaryHeading = input(false);
+	/** Reloads the visible dates when another feature saves an appointment. */
+	readonly refresh = input(0);
 	protected readonly periods = periods;
 	protected readonly demo = inject(hosting)?.profile === "Development";
 	private readonly key = this.demo
@@ -118,6 +120,7 @@ export class Agenda {
 		});
 		effect((cleanup) => {
 			this.reload();
+			this.refresh();
 			this.people();
 			const dates = this.dates();
 			const controller = new AbortController();
