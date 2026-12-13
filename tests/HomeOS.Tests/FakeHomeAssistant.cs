@@ -40,6 +40,9 @@ internal sealed class FakeHomeAssistant : HttpMessageHandler
 
     private HttpResponseMessage Token(string form)
     {
+        if (form.Contains("action=revoke", StringComparison.Ordinal))
+            return form.Contains($"token={HomeAssistantFixtures.RefreshToken}", StringComparison.Ordinal)
+                ? new HttpResponseMessage(HttpStatusCode.OK) : new HttpResponseMessage(HttpStatusCode.BadRequest);
         bool code = form.Contains("grant_type=authorization_code", StringComparison.Ordinal)
             && form.Contains($"code={HomeAssistantFixtures.AuthorizationCode}", StringComparison.Ordinal) && !RejectCodes;
         bool refresh = form.Contains("grant_type=refresh_token", StringComparison.Ordinal)

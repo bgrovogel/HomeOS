@@ -26,6 +26,12 @@ internal sealed class HomeAssistantLinkStore(HostingProfile profile, IDataProtec
     {
         using var connection = new SqliteConnection(profile.Connection);
         connection.Open();
+        using (SqliteCommand scrub = connection.CreateCommand())
+        {
+            // Zero freed pages so a replaced or removed protected secret cannot be recovered from the file.
+            scrub.CommandText = "PRAGMA secure_delete = ON";
+            scrub.ExecuteNonQuery();
+        }
         using SqliteTransaction transaction = connection.BeginTransaction();
         new HouseholdSections(connection, profile.Household)
             .SaveOwnedSection(SectionName, JsonSerializer.Serialize(link, JsonSerializerOptions.Web), transaction);

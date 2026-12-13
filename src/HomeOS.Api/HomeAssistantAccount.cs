@@ -8,6 +8,7 @@ namespace HomeOS.Api;
 internal sealed class HomeAssistantAccount : IDisposable
 {
     internal const string CallbackPath = "api/v1/devices/account/callback";
+    private const int MaximumPending = 16;
     private static readonly TimeSpan PendingLifetime = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan RefreshMargin = TimeSpan.FromSeconds(60);
     private const double MaximumLifetimeSeconds = 86_400;
@@ -30,6 +31,9 @@ internal sealed class HomeAssistantAccount : IDisposable
     /// <summary>The configured Home Assistant origin for account linking, or null when account linking is off.</summary>
     internal string? Server { get; }
 
+    /// <summary>True while an access token is cached in memory.</summary>
+    internal bool HoldsAccessToken => access is not null;
+
     internal static string? ServerOrigin(string? value)
     {
         if (string.IsNullOrEmpty(value)) return null;
@@ -47,6 +51,7 @@ internal sealed class HomeAssistantAccount : IDisposable
         {
             foreach (string expired in pending.Where(entry => entry.Value.Until <= now).Select(entry => entry.Key).ToArray())
                 pending.Remove(expired);
+            while (pending.Count >= MaximumPending) pending.Remove(pending.MinBy(entry => entry.Value.Until).Key);
             pending[state] = new PendingSignIn(clientId, now + PendingLifetime);
         }
         QueryString query = QueryString.Create(new Dictionary<string, string?>
@@ -89,6 +94,28 @@ internal sealed class HomeAssistantAccount : IDisposable
             ["refresh_token"] = store.Unprotect(link.Secret)
         }, token);
         return Remember(link, grant);
+    }
+
+    /// <summary>Drops the cached access token so a removed link cannot keep reading states.</summary>
+    internal void Forget() => access = null;
+
+    /// <summary>Asks the configured server to revoke an account link's refresh token; failures never block removal.</summary>
+    internal async Task RevokeAsync(HomeAssistantLink link, CancellationToken token)
+    {
+        if (link.ClientId is null || Server is null || !string.Equals(link.Url, Server, StringComparison.Ordinal)) return;
+        try
+        {
+            using var content = new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["token"] = store.Unprotect(link.Secret),
+                ["action"] = "revoke"
+            });
+            using HttpResponseMessage response = await client.PostAsync(new Uri(Server + "/auth/token"), content, token);
+        }
+        catch (Exception error) when (!token.IsCancellationRequested && error is HttpRequestException or TaskCanceledException or CryptographicException)
+        {
+            // The local link is already removed; the dashboard still tells the user to end the session in Home Assistant.
+        }
     }
 
     public void Dispose() => client.Dispose();

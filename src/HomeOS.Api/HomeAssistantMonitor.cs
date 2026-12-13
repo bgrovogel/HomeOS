@@ -33,8 +33,11 @@ internal sealed partial class HomeAssistantMonitor(HomeAssistantLinkStore store,
         await gate.WaitAsync(token);
         try
         {
+            HomeAssistantLink? link = store.Read();
             store.Save(null);
             current = DeviceSnapshot.Disconnected;
+            account.Forget();
+            if (link is not null) await account.RevokeAsync(link, token);
             return current;
         }
         finally { gate.Release(); }
