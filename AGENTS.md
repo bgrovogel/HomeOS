@@ -14,6 +14,7 @@ Read these guides before implementing or reviewing a change. They apply to peopl
 - Write a failing regression test for a behavior change, then implement and verify it. Use NUnit with Arrange, Act, Assert for C# and the shared Playwright fixture for browser tests.
 - Instrument new behavior with useful structured diagnostics and bounded metrics where appropriate. Follow the logging and analytics rules in the engineering standards. Use synthetic data for verification.
 - Run `npm.cmd test` and `./Verify.ps1` from the repository root before committing a migration or implementation change. Record the verification in the migration tracker, keep each commit focused, and check CI.
+- Follow the change workflow in the engineering standards for branches, commits, pull requests, worktrees and changes to main.
 - Use the isolated preview for development. Live household data, accounts, devices, deployments and cutover require explicit authorization.
 
 Update the detailed guides when an agreed standard changes. Keep this file focused on where to find the rules and how to begin.
