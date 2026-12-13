@@ -1,18 +1,24 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Providence • HomeOS</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#10181c;color:#f6f5ee;font:15px 'Segoe UI',sans-serif}main{display:grid;grid-template-columns:1fr 310px;height:100dvh}section{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#405258,#152126 75%)}canvas{display:block;touch-action:none;cursor:grab}aside{padding:24px;overflow:auto;border-left:1px solid #334348}header,footer,nav{display:flex;gap:7px;align-items:center;flex-wrap:wrap}header,footer{position:absolute;left:4%;right:4%;pointer-events:none;justify-content:space-between}header{top:20px}footer{bottom:18px}nav,button{pointer-events:auto}button,select{border:1px solid #ffffff19;background:#202e33eb;color:inherit;border-radius:13px;padding:12px 14px;font:inherit;cursor:pointer;min-height:46px}button:hover,button.on{background:#b6efd9;color:#12332e}h1{font-size:26px;letter-spacing:-1px;font-weight:500;margin:2px 0}small{font-size:11px;letter-spacing:2px;color:#a6dfcc;font-weight:600}p,summary,a{color:#a7b9bb;line-height:1.5}summary{cursor:pointer}select,input{width:100%;margin:14px 0}input{accent-color:#ffd08a;height:30px}hr{border:0;border-top:1px solid #ffffff18;margin:22px 0}strong{font-size:23px;font-weight:500}#tags{position:absolute;inset:0;pointer-events:none}#tags button{position:absolute;transform:translate(-50%,-50%);padding:5px 9px;font-size:12px;min-height:28px;background:#102026e6;color:white;white-space:nowrap;border-radius:20px}#tags button.on{background:#ffe0a4;color:#3c2d1a}#tags button:hover{outline:2px solid white}#status{background:#132024dc;padding:10px;border-radius:12px;font-size:13px} @media(max-width:850px){main{display:block;height:auto}section{height:66dvh}aside{padding:15px}header{top:8px}footer{bottom:6px}h1{font-size:19px}button{padding:9px}#status{display:none}header small{display:none}}
+#sceneTools{display:flex;flex-direction:column;gap:16px}
+#sceneTools .moves{display:flex;gap:4px;margin-bottom:12px}
+#sceneTools .moves button{flex:1;padding:6px}
+#sceneTools .target{outline:2px dashed #a6e7ce}
+#sceneTools>div[draggable=true]{border:1px dashed #67c1ad;border-radius:12px;padding:10px}
+#sceneTools>div[draggable=true]>:not(.moves){pointer-events:none}
 </style>
 <main><section id=view><div id=tags></div>
 <header><div><small>HOMEOS &nbsp; / &nbsp; SIMULATION</small><h1>Providence</h1></div><nav><button id=home>Overview</button><button id=plan>Top view</button><button id=walk>Walk</button><button id=tour>▶ Tour</button></nav></header>
 <footer><nav><button id=left aria-label="Rotate left">↶</button><button id=right aria-label="Rotate right">↷</button><button id=minus>−</button><button id=plus>+</button><button id=labels>Labels</button></nav><span id=status>Drag to orbit · Scroll to zoom</span></footer></section>
-<aside><nav id=steps style="margin-bottom:18px;justify-content:space-between"><button id=prev aria-label="Previous view">‹</button><b id=place></b><button id=next aria-label="Next view">›</button></nav><small>ROOM CONTROL</small>
+<aside><nav id=steps style="margin-bottom:18px;justify-content:space-between"><button id=prev aria-label="Previous view">‹</button><b id=place></b><button id=next aria-label="Next view">›</button></nav><div id="sceneTools"><div id="lightsPanel" data-label="Room controls"><small>ROOM CONTROL</small>
 <select id=room aria-label="Select room"></select><nav><button id=light>Light</button><button id=focusRoom>Close-up</button><strong id=pct></strong></nav>
 <input type=range min=0 max=100 id=dim aria-label=Brightness>
-<nav><a id=back target="_top" hidden href="/">Household</a><button id=shades>Lower shades</button><button id=fan>Fan</button><button id=door>Garage</button></nav>
-<hr><small>WHOLE HOME</small><p id=count></p><nav><button id=day>Day</button><button id=dusk>Evening</button><button id=off>All lights off</button></nav>
-<hr><small>CLIMATE &nbsp; / &nbsp; ECOBEE</small><p><nav><button id=cold>−</button><strong id=temp>72°F</strong><button id=hot>+</button></nav>
-<hr><a id=gallery target="_top" href="/#cameras">Open camera wall ↗</a>
-<p>Offline demo · All controls simulated. Layout and finishes are approximate.</p><a href="Home.html">Open lightweight plan</a></aside></main>
+</div><div id="actionsPanel" data-label="Fan and shades"><nav><a id=back target="_top" hidden href="/">Household</a><button id=shades>Lower shades</button><button id=fan>Fan</button><button id=door>Garage</button></nav>
+</div><div id="scenesPanel" data-label="Scenes"><hr><small>WHOLE HOME</small><p id=count></p><nav><button id=day>Day</button><button id=dusk>Evening</button><button id=off>All lights off</button></nav>
+</div><div id="tempPanel" data-label="Climate"><hr><small>CLIMATE &nbsp; / &nbsp; ECOBEE</small><p><nav><button id=cold>−</button><strong id=temp>72°F</strong><button id=hot>+</button></nav>
+</div></div><hr><a id=gallery target="_top" href="/#cameras">Open camera wall ↗</a>
+<p>Offline demo · All controls simulated. Layout and finishes are approximate.</p><a href="Home.html" target="_top">Open lightweight plan</a></aside></main>
 <script src="three.min.js"></script><script>
 const $=id=>document.getElementById(id),T=THREE,V=T.Vector3,scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,500),r=new T.WebGLRenderer({alpha:true,antialias:true}),view=$('view')
 view.append(r.domElement);r.setPixelRatio(Math.min(devicePixelRatio,1.6));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap

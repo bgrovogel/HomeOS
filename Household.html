@@ -2,40 +2,66 @@
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1300px;padding:3vw;background:#10191b;color:#f6f4ec;font:16px 'Segoe UI',sans-serif}header,nav,form,.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header{justify-content:space-between}main{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;margin-top:22px}article{padding:23px;background:#1b292c;border:1px solid #304044;border-radius:22px;min-width:0}h1,h2{font-weight:500;letter-spacing:-.04em;margin:8px 0 16px}h1{font-size:36px}h2{font-size:26px}small,b{color:#95dcca;font-size:12px;letter-spacing:1.4px}p,summary{color:#b1c5c4;line-height:1.5}a{color:#b9eada}button,input,select,textarea,a.pill{font:inherit;color:inherit;background:#2b4044;border:1px solid #ffffff14;border-radius:12px;padding:11px;min-height:44px;max-width:100%;min-width:0}input,textarea{background:#101c1f;flex:1;min-width:110px}select{max-width:100%}button,summary{cursor:pointer}button:hover,.primary{background:#ace5ce;color:#132826}form{margin:14px 0}textarea{min-width:100%;height:100px}.row{border-top:1px solid #ffffff18;padding:10px 0}.row span{flex:1;overflow-wrap:anywhere}input[type=checkbox]{min-width:23px;flex:none;accent-color:#9cdfbd}.hero{background:linear-gradient(130deg,#394c3f,#213439);border-radius:14px;padding:18px;margin-top:12px}.hero h2{color:#ffe1ae}#week{display:flex;gap:5px;margin:15px 0}#week button{flex:1;padding:12px 2px;font-size:14px}details{padding:10px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.6}#msg{color:#ffcc93;position:sticky;top:0;background:#10191b;z-index:1}summary{font-weight:600}#devices{max-height:300px;overflow:auto}@media(max-width:800px){main{display:block}article{margin-bottom:14px;padding:16px}}
 </style><link rel=stylesheet href="/shell.css">
-<aside class=rail><div class=logo><span data-icon=house></span>HomeOS</div><nav id=routes></nav><div class=bottom>Providence<br><small>Anna, TX</small></div></aside>
-<div class=workspace><header class=top><div><small id=eyebrow></small><h1 id=heading></h1></div><div class=badge id=health>Connecting…</div></header>
-<div id=msg role=status></div>
-<section data-view=family><h2 id=title></h2><main><div><article><header><small>FAMILY CALENDAR</small><select id=filter aria-label="Filter family calendar"></select></header>
+<aside class=rail><div class=logo><span data-icon=house></span>HomeOS</div><nav id=routes></nav><div class=bottom><strong id=clock></strong><br><small>Anna, TX</small></div></aside>
+<div class=workspace><header class=top><div><small id=eyebrow></small><h1 id=heading></h1></div><nav><div class=badge id=health>Connecting…</div><button id=customize>Customize</button></nav></header>
+<div id=msg role=status></div><div id=editBar hidden><header><div><b>Customize this screen</b><p>Drag tiles or use the arrows. Changes save in this browser.</p></div><nav><button id=resetLayout>Reset view</button><button id=done class=primary>Done</button></nav></header><nav id=hiddenTiles></nav><details id=navEdit><summary>Reorder navigation</summary><div id=navRows></div><button id=navDefault>Reset navigation</button></details></div>
+<section data-view=family><h2 id=title></h2><main id=familyGrid class=arrange><article id=planner><header><small>FAMILY CALENDAR</small><select id=filter aria-label="Filter family calendar"></select></header>
 <nav><button id=today>Today</button><input type=date id=date aria-label=Date></nav><div id=week></div><div id=agenda></div>
 <form id=event><input name=name required placeholder="New event"><input name=time type=time aria-label="Time"><select id=who aria-label=Member></select><button>+ Add</button></form>
 <details><summary>Family members</summary><form id=family><input name=name placeholder="First name" required><button>Add member</button></form><div id=members></div></details></article>
-<article style="margin-top:18px"><small>MEAL PLAN</small><div id=dinner class=hero></div>
+<article id=meals><small>MEAL PLAN</small><div id=dinner class=hero></div>
 <form id=meal><input list=dishes name=name placeholder="Choose or type a dinner" required><datalist id=dishes></datalist><button class=primary>Plan dinner</button></form>
-<div id=upcoming></div></article></div>
-<div><article><small>SHOPPING</small><h2 id=how>Groceries</h2><form id=add><input name=name required placeholder="Add milk, 1 gallon"><button class=primary>+ Add</button></form><div id=list></div><button id=clear>Clear checked</button></article>
-<article id=recipes style="margin-top:18px"><small>COOKBOOK</small><h2>Recipes</h2><div id=book></div>
+<div id=upcoming></div></article>
+<article id=shopping><small>SHOPPING</small><h2 id=how>Groceries</h2><form id=add><input name=name required placeholder="Add milk, 1 gallon"><button class=primary>+ Add</button></form><div id=list></div><button id=clear>Clear checked</button></article>
+<article id=recipes><small>COOKBOOK</small><h2>Recipes</h2><div id=book></div>
 <details id=editor><summary>Add or edit a recipe</summary><form id=recipe><input name=name required placeholder="Recipe name"><textarea name=ingredients required placeholder="Ingredients, one per line"></textarea><textarea name=method required placeholder="Cooking instructions"></textarea><button class=primary>Save recipe</button></form></details>
-</article></div></main></section>
+</article></main></section>
 <section data-view=smart>
-<div class=highlights>
-<a href="#house" class=building><small>PROVIDENCE</small><h2>Explore the house ↗</h2><span>3D simulation</span>
-<svg viewBox="0 0 300 170" aria-hidden=true fill="none" stroke="#b2f3cf" stroke-width="1.4" stroke-linejoin="round">
-<path d="M4 116 157 50 299 106 148 170Z" fill="#294e4a"/>
-<path d="M24 82 112 41 173 66 228 46 281 70V108L155 159 24 111Z" fill="#47716b"/>
-<path d="M24 82 155 133 281 70M155 133V159M87 105V134M205 109V139"/>
-<path d="M11 82 56 32 157 5 230 32 287 73 154 133Z" fill="#24403e"/>
-<path d="M11 82 113 44 154 133M113 44 157 5M113 44 230 32"/>
-<path d="M89 109 123 74 163 111 163 146 89 119Z" fill="#3a615c"/>
-<path d="M102 114V100L143 115V130Z M40 98V108L74 121V111Z M222 111 262 94V108L222 125Z" fill="#ffe3a0" stroke="#ffe3a0"/>
-</svg></a>
-<a href="#cameras" class=stat><span data-icon=cameras></span><small>CAMERAS</small><strong id=cTotal>—</strong><span id=cText>Checking feeds</span></a>
-<div class=stat><span data-icon=weather></span><small>ANNA, TX</small><strong id=degrees>—</strong><span id=skyState>Weather</span></div>
-</div>
-<article class=inventory><header><h2>Device states</h2><p id=matches></p></header><nav><input type=search id=findDevice placeholder="Search devices or states" aria-label="Filter entities"><select id=category aria-label="Entity category"></select></nav><nav id=chips></nav><div id=devices></div></article></section>
-<section data-view=cameras><header><p id=camNote></p><button id=reload>Refresh snapshots</button></header><div id=wall></div></section>
+<div id=board class=arrange>
+<article id=outlook><svg class="land" viewBox="0 0 760 300" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#314363"/><stop offset=".5" stop-color="#a78091"/><stop offset=".77" stop-color="#ffbf87"/><stop offset="1" stop-color="#b97566"/></linearGradient>
+<linearGradient id="lawn" x2="0" y2="1"><stop stop-color="#203c40"/><stop offset="1" stop-color="#0b1b28"/></linearGradient>
+<linearGradient id="lit" x2="0" y2="1"><stop stop-color="#ffdda5"/><stop offset="1" stop-color="#f49c51"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#ffd18f" stop-opacity=".68"/><stop offset="1" stop-color="#ffad65" stop-opacity="0"/></radialGradient>
+<pattern id="garage" width="48" height="13" patternUnits="userSpaceOnUse"><rect width="48" height="13" fill="#425569"/><path d="M0 0H48M0 2H48" stroke="#273747"/></pattern>
+<g id="oak"><path d="M-4 0L-2-40 -24-76 -1-48 5-91 4-42 24-71 3-34 5 0Z"/><ellipse cy="-81" rx="31" ry="37"/><circle cx="-22" cy="-66" r="22"/><circle cx="24" cy="-69" r="24"/></g>
+<g id="pane"><rect x="-4" y="-4" width="40" height="54" fill="#142334"/><rect width="32" height="46" fill="url(#lit)"/><path d="M16 0V46M0 19H32" stroke="#433439" stroke-width="3"/><path d="M0 0L9 46H0M32 0L24 46H32" fill="#bf714d" opacity=".7"/></g>
+</defs>
+<rect width="760" height="300" fill="url(#sky)"/>
+<circle cx="537" cy="74" r="110" fill="url(#glow)"/><circle cx="537" cy="74" r="21" fill="#fff1cd"/>
+<path d="M250 92q72-11 138-6l-29 5 59 2ZM571 55q33-8 67-3l57-1-60 6Z" fill="#ffd4b3" opacity=".38"/>
+<g fill="#fff8e1"><circle cx="0" cy="0" r="0.4"/><circle cx="117" cy="31" r="0.73"/><circle cx="234" cy="62" r="1.06"/><circle cx="351" cy="93" r="0.4"/><circle cx="468" cy="28" r="0.73"/><circle cx="585" cy="59" r="1.06"/><circle cx="702" cy="90" r="0.4"/><circle cx="69" cy="25" r="0.73"/><circle cx="186" cy="56" r="1.06"/><circle cx="303" cy="87" r="0.4"/><circle cx="420" cy="22" r="0.73"/><circle cx="537" cy="53" r="1.06"/><circle cx="654" cy="84" r="0.4"/><circle cx="21" cy="19" r="0.73"/><circle cx="138" cy="50" r="1.06"/><circle cx="255" cy="81" r="0.4"/><circle cx="372" cy="16" r="0.73"/><circle cx="489" cy="47" r="1.06"/><circle cx="606" cy="78" r="0.4"/><circle cx="723" cy="13" r="0.73"/><circle cx="90" cy="44" r="1.06"/><circle cx="207" cy="75" r="0.4"/><circle cx="324" cy="10" r="0.73"/><circle cx="441" cy="41" r="1.06"/><circle cx="558" cy="72" r="0.4"/><circle cx="675" cy="7" r="0.73"/><circle cx="42" cy="38" r="1.06"/><circle cx="159" cy="69" r="0.4"/><circle cx="276" cy="4" r="0.73"/><circle cx="393" cy="35" r="1.06"/><circle cx="510" cy="66" r="0.4"/><circle cx="627" cy="1" r="0.73"/><circle cx="744" cy="32" r="1.06"/><circle cx="111" cy="63" r="0.4"/><circle cx="228" cy="94" r="0.73"/><circle cx="345" cy="29" r="1.06"/><circle cx="462" cy="60" r="0.4"/></g>
+<path d="M0 183Q160 115 286 170T519 151T760 149V300H0" fill="#555368"/>
+<g fill="#353c50"><use href="#oak" transform="translate(0 219) scale(0.42)"/><use href="#oak" transform="translate(46 219) scale(0.721)"/><use href="#oak" transform="translate(92 219) scale(0.592)"/><use href="#oak" transform="translate(138 219) scale(0.46299999999999997)"/><use href="#oak" transform="translate(184 219) scale(0.764)"/><use href="#oak" transform="translate(230 219) scale(0.635)"/><use href="#oak" transform="translate(276 219) scale(0.506)"/><use href="#oak" transform="translate(322 219) scale(0.8069999999999999)"/><use href="#oak" transform="translate(368 219) scale(0.6779999999999999)"/><use href="#oak" transform="translate(414 219) scale(0.5489999999999999)"/><use href="#oak" transform="translate(460 219) scale(0.42)"/><use href="#oak" transform="translate(506 219) scale(0.721)"/><use href="#oak" transform="translate(552 219) scale(0.592)"/><use href="#oak" transform="translate(598 219) scale(0.46299999999999997)"/><use href="#oak" transform="translate(644 219) scale(0.764)"/><use href="#oak" transform="translate(690 219) scale(0.635)"/><use href="#oak" transform="translate(736 219) scale(0.506)"/><use href="#oak" transform="translate(782 219) scale(0.8069999999999999)"/></g>
+<rect y="215" width="760" height="85" fill="url(#lawn)"/>
+<path d="M300 231H470L514 300H210Z" fill="#354252"/><path d="M518 229H553L572 259 492 276 479 259 527 250Z" fill="#52606b"/>
+<g fill="#192d39"><use href="#oak" transform="translate(248 229) scale(1.18)"/><use href="#oak" transform="translate(706 237) scale(1.5)"/></g>
+<path fill="#3e4957" d="M293 156H663V229H293Z"/><path fill="#18283c" d="M273 162L376 79H562L679 162Z"/>
+<path fill="#253447" d="M278 156L383 89H560L667 156Z"/><path fill="#192738" d="M473 163H572V227H473Z"/>
+<path fill="#64707a" d="M291 155L383 96 479 155V232H291Z"/><path d="M274 161L382 91 492 161" stroke="#172335" stroke-width="12" fill="none"/><path d="M278 159L382 95 486 159" stroke="#ac9d91" stroke-width="3" fill="none"/>
+<path d="M557 160L618 116 669 160V232H557Z" fill="#756968"/><path d="M548 161L617 109 680 162" stroke="#1b283b" fill="none" stroke-width="11"/>
+<rect x="303" y="166" width="54" height="66" fill="url(#garage)"/><rect x="367" y="166" width="100" height="66" fill="url(#garage)"/>
+<path d="M306 176H353M370 176H464" stroke="#ffc783" stroke-width="6" stroke-dasharray="12 4"/>
+<use href="#pane" x="575" y="170"/><use href="#pane" x="619" y="170"/><rect x="511" y="171" width="34" height="57" fill="#884d35"/><rect x="518" y="178" width="20" height="28" fill="url(#lit)"/>
+<path d="M490 161V229M557 161V229" stroke="#978376" stroke-width="8"/>
+<g fill="url(#glow)"><circle cx="503" cy="183" r="45"/><circle cx="362" cy="181" r="32"/></g>
+<path stroke="#ffe5a4" stroke-width="5" d="M503 178V187M362 177V185"/>
+<g fill="#152f34"><circle cx="244" cy="226" r="11"/><circle cx="259" cy="226" r="14"/><circle cx="271" cy="226" r="17"/><circle cx="284" cy="226" r="20"/><circle cx="574" cy="226" r="11"/><circle cx="590" cy="226" r="14"/><circle cx="618" cy="226" r="17"/><circle cx="637" cy="226" r="20"/><circle cx="651" cy="226" r="11"/><circle cx="666" cy="226" r="14"/><circle cx="684" cy="226" r="17"/><circle cx="696" cy="226" r="20"/></g>
+<path d="M0 277Q158 233 252 272T521 291Q618 238 760 250V300H0Z" fill="#101f2b" opacity=".62"/>
+</svg><div class=caption><small>ANNA, TEXAS</small><strong id=degrees>—</strong><span id=skyState>Weather</span><a href="#house">View 3D house ↗</a></div></article>
+<article id=agendaCard><header><h2>Today</h2><span data-icon=family></span></header><div id=schedule></div><a id=prefLink href="#family">Open calendar →</a></article>
+<article id=watch><header><small>CAMERA WALL</small><span data-icon=cameras></span></header><strong id=cTotal>—</strong><a href="#cameras" id=cText>View cameras →</a></article>
+<article id=supper><header><small>TONIGHT</small><span data-icon=food></span></header><h2 id=mealName></h2><a id=mealLink href="#family"></a></article>
+<article id=basket><header><h2>Groceries</h2><b id=leftCount>0</b></header><p id=buy></p><form id=fastAdd><input name=item aria-label="Quick grocery item" placeholder="Add an item" required><button class=primary aria-label="Add grocery">+</button></form><a href="#family">Shopping list →</a></article>
+<article id=equipment><header><small>DEVICE STATES</small><span data-icon=System></span></header><strong id=statesCount>—</strong><a href="#devices" id=missing></a></article>
+<article id=quickLinks data-label="Shortcuts"><h2>Shortcuts</h2><nav id=links><a href="#recipes">Recipes</a><a href="#settings">Settings</a><a href="#house">3D house</a><a href="#devices">Devices</a></nav></article><article id=pinned><header><h2>Favorites</h2><a href="#devices">Manage →</a></header><div id=pinList></div></article>
+</div></section>
+<section data-view=devices><article class=inventory><header><h2>Device states</h2><p id=matches></p></header><nav><input type=search id=findDevice placeholder="Search devices or states" aria-label="Filter entities"><select id=category aria-label="Entity category"></select></nav><nav id=chips></nav><nav class=traits><button id=onlyStar>☆ Favorites</button><button id=onlyMissing>Unavailable</button></nav><div id=devices class=arrange></div><button id=more>Show more</button></article></section>
+<section data-view=cameras><header><p id=camNote></p><button id=reload>Refresh snapshots</button></header><div id=wall class=arrange></div></section>
 <dialog id=viewer><header><h2 id=camTitle></h2><button id=closeView>Close ×</button></header><img id=big alt="Selected camera"><p id=videoStatus></p><nav><button id=still>Snapshot</button><button id=live>Start live view</button></nav></dialog>
 <section data-view=house><iframe title="3D home simulation" id=frame></iframe></section>
-<section data-view=settings><main><article><small>LOCAL SERVICE</small><h2>Home Assistant</h2><nav id=haButtons style="display:none"><a id=openha class=pill target="_blank" rel="noreferrer">Open Home Assistant</a><button id=signin class=primary>Link account</button><a id=integrations class=pill target="_blank" rel="noreferrer">Devices &amp; services ↗</a></nav><p id=authResult></p><p id=ha></p><details><summary>Manual token or disconnect</summary><p>Use a dedicated non-admin account. Enter the trusted server address and long-lived access token locally. Prefer HTTPS. Credentials are saved in a local plaintext file outside Git.</p><form id=connect><input name=url required type=url placeholder="https://home.example"><input name=token required type=password autocomplete=off placeholder="Access token"><button>Connect</button></form><button id=disconnect>Disconnect</button><p>To revoke access, also remove the HomeOS session in your Home Assistant security profile.</p></details></article><article id=calendarSettings><small>CONNECTIONS</small><h2>Calendar subscriptions</h2>
+<section data-view=settings><main id=preferences class=arrange><article id=connection><small>LOCAL SERVICE</small><h2>Home Assistant</h2><nav id=haButtons style="display:none"><a id=openha class=pill target="_blank" rel="noreferrer">Open Home Assistant</a><button id=signin class=primary>Link account</button><a id=integrations class=pill target="_blank" rel="noreferrer">Devices &amp; services ↗</a></nav><p id=authResult></p><p id=ha></p><details><summary>Manual token or disconnect</summary><p>Use a dedicated non-admin account. Enter the trusted server address and long-lived access token locally. Prefer HTTPS. Credentials are saved in a local plaintext file outside Git.</p><form id=connect><input name=url required type=url placeholder="https://home.example"><input name=token required type=password autocomplete=off placeholder="Access token"><button>Connect</button></form><button id=disconnect>Disconnect</button><p>To revoke access, also remove the HomeOS session in your Home Assistant security profile.</p></details></article><article id=calendarSettings><small>CONNECTIONS</small><h2>Calendar subscriptions</h2>
 <p>Choose a family member and paste their ICS subscription link. Read-only, refreshed every 10 minutes. Anyone using this dashboard can see imported events.</p>
 <form id=feed><select id=owner required aria-label="Calendar owner"></select><select name=provider><option>Google</option><option>Apple</option><option>Outlook</option></select><input type=password name=url placeholder="ICS subscription URL" required autocomplete=off><button>Connect</button></form><div id=feeds></div>
 <details><summary>Where to find the link</summary><p>Google Calendar → calendar settings → Integrate calendar → Secret address in iCal format. Outlook → Settings → Calendar → Shared calendars → Publish → ICS. Apple Calendar → iCloud calendar sharing → Public Calendar → Copy Link. Publishing may expose events to anyone with the link. Only use a calendar you are comfortable sharing. Keep links private.</p></details></article></main><p>Local to this PC · Shared family view · The 3D controls remain simulated.</p></section></div>
@@ -54,7 +80,7 @@ $('signin').onclick=async()=>{
  }catch{$('authResult').textContent='Could not start sign-in. Check HomeOS.'}
 }
 const result=new URLSearchParams(location.search).get('ha')
-if(result)$('authResult').textContent=result==='linked'?'Account linked. Check the refresh status below.':'Sign-in expired or failed. Try linking again.'
+if(result)location.hash='settings';if(result)$('authResult').textContent=result==='linked'?'Account linked. Check the refresh status below.':'Sign-in expired or failed. Try linking again.'
 function drawDevices(){
  if(info.haUrl)document.getElementById("integrations").href=info.haUrl+"/config/integrations"
  document.getElementById("signin").textContent=info.ha.startsWith("Updated")?"Relink account":"Link account"
@@ -106,13 +132,14 @@ async function sync(body,path='/data'){
   let res=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
   if(!res.ok)throw Error(res.status===409?'Another window changed the list. Review and retry.':'Could not save. Check your entries or connection.')
   let next=await res.json()
+  if(!body&&info&&$('editor').open&&next.db.rev!==db.rev){$('msg').textContent='Household changed in another window. Close the recipe editor and reopen it before saving.';return false}
   if(!body&&info&&next.db.rev===db.rev&&JSON.stringify(next.external)===JSON.stringify(info.external)&&JSON.stringify(next.feeds)===JSON.stringify(info.feeds)){
    info=next;$('ha').textContent=info.ha;drawDevices()
   }else{info=next;db=next.db;render()}
   $('msg').textContent='';return true
  }catch(e){
   $('msg').textContent=e.message
-  if(body){try{info=await (await fetch('/data')).json();db=info.db}catch{}}
+  if(body){editing=-1;try{info=await (await fetch('/data')).json();db=info.db}catch{}}
   if(info){db=structuredClone(info.db);render()}
   return false
  }finally{busy=false}
@@ -166,5 +193,5 @@ document.addEventListener('click',e=>{
   if(act==='shop')d.recipes[i].ingredients.split('\n').forEach(s=>add(d,s.trim()))
  })
 })
-</script><script src="/shell.js"></script><script>sync();setInterval(()=>{if(!document.hidden&&!$('editor').open)sync()},10000)
+</script><script src="/shell.js"></script><script>sync();setInterval(()=>{if(!document.hidden&&!customizing)sync()},10000)
 </script></html>

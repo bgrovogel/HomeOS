@@ -41,3 +41,11 @@ Run node ha-auth.test.mjs on Windows to exercise credential protection and callb
 ## Unified dashboard
 
 Open http://127.0.0.1:4177/#smart. Household, Cameras, 3D house and Settings share one navigation bar. Smart home displays live states. The house is still a simulation. Camera entities appear after the next state refresh. Snapshot tiles refresh every 15 seconds while visible. Live view requests the Home Assistant multipart camera proxy. Individual entities may support snapshots only. Close the dialog to release the stream. HomeOS does not record or cache video. Anyone with access to the local dashboard can view connected cameras. Keep the service on loopback.
+
+## Personalizing a screen
+
+Open the overview at http://127.0.0.1:4177/#smart and select Customize. Drag a tile onto another tile or use its arrows. Wide spans the grid. Hide removes a tile from this view. The buttons in the editor restore hidden tiles or add individual camera shortcuts to the overview. Done returns to normal controls. Reset view affects only this view. Expand Reorder navigation to move menu entries or restore their original order.
+
+Overview, Household, Devices, Cameras and Settings have independent tile layouts. In 3D house the side panel groups can be reordered or hidden. The model remains simulated. On Devices, star a state to show it in Overview favorites. Open Cameras for snapshots and the live viewer. Hidden tiles are a layout preference and provide no access control.
+
+Preferences and favorites are saved in browser local storage under homeos.layouts.v2. Use the same browser profile and URL to keep the layout. Clearing site data removes preferences. Household records are saved separately on the server. The service remains loopback-only.
