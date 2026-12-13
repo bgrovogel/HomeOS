@@ -59,6 +59,7 @@ export function linkIssues(file, markdown, read) {
    if (marker?.startsWith(fence)) fence = "";
    continue;
   }
+  const citations = [];
   for (const match of line.matchAll(/\]\((?:<([^>]+)>|([^\s)]+))(?:\s+["'][^"']*["'])?\)/g)) {
    const reference = match[1] ?? match[2];
    if (/^(?:[\w+.-]+:|\/\/)/.test(reference)) continue;
@@ -66,6 +67,8 @@ export function linkIssues(file, markdown, read) {
     const [target, fragment] = reference.split("#", 2).map(decodeURIComponent);
     const destination = target ? path.normalize(target.startsWith("/") ? target.slice(1) : path.join(path.dirname(file), target)) : file;
     const content = destination.startsWith("../") ? undefined : read(destination);
+    const sourceLine = !destination.endsWith(".md") && /^L([1-9]\d*)$/.exec(fragment ?? "");
+    if (sourceLine) citations.push({ content, lineNumber: Number(sourceLine[1]) });
     if (content === undefined || (fragment && destination.endsWith(".md") && !headings(content).has(fragment))) {
      issues.push(file + ":" + (index + 1) + " broken link " + reference);
     }
@@ -74,13 +77,23 @@ export function linkIssues(file, markdown, read) {
     issues.push(file + ":" + (index + 1) + " malformed link " + reference);
    }
   }
+  const pins = [...line.matchAll(/<!--\s*pin:\s*(.+?)\s*-->/g)];
+  if (!citations.length && !pins.length) continue;
+  const location = file + ":" + (index + 1);
+  if (citations.length !== 1 || pins.length !== 1) {
+   issues.push(location + " source citation must have exactly one link and one pin");
+   continue;
+  }
+  const citation = citations[0];
+  const actual = citation.content?.split(/\r?\n/)[citation.lineNumber - 1];
+  if (!actual?.includes(pins[0][1])) issues.push(location + " source citation no longer shows its pinned code");
  }
  return issues;
 }
 
 export function readRepositoryFile(file) {
  if (!existsSync(file)) return undefined;
- if (file.endsWith(".md")) return readFileSync(file, "utf8");
+ if (/\.(?:md|cs|ts|mjs|js|json|ps1|html|css|yml|yaml)$/.test(file)) return readFileSync(file, "utf8");
  return "";
 }
 

@@ -52,3 +52,18 @@ test("the pull request template keeps the required release checks", () => {
   assert.ok(template.split(/\r?\n/).some(line => line.startsWith("- [ ] " + check)), "Missing pull request check for " + check);
  }
 });
+
+test("source citations reject ambiguous, moved and unchecked lines", () => {
+ const files = new Map([["src/start.cs", "using System;\nbool preview = true;"]]);
+ const input = [
+  "[valid](src/start.cs#L2) <!-- pin: bool preview -->",
+  "[moved](src/start.cs#L1) <!-- pin: bool preview -->",
+  "[unreviewed](src/start.cs#L2)",
+  "[ambiguous](src/start.cs#L2) and [other](src/start.cs#L1) <!-- pin: bool preview -->",
+ ].join("\n");
+ assert.deepEqual(linkIssues("Guide.md", input, file => files.get(file)), [
+  "Guide.md:2 source citation no longer shows its pinned code",
+  "Guide.md:3 source citation must have exactly one link and one pin",
+  "Guide.md:4 source citation must have exactly one link and one pin",
+ ]);
+});

@@ -9,7 +9,7 @@ Apply these conventions to new and changed code. Use source scanners or build ch
 - Playwright specs import the shared fixture. A TypeScript source check rejects direct imports of Playwright test helpers and reports assertions without failure messages. The fixture checks that the isolated preview sends a frame-ancestors policy on its HTML entry point. Playwright uses zero retries.
 - Source checks require explanations for C# and TypeScript suppressions, reject broad TypeScript ignores, and check C# log templates against an allowlist of fields. Review the actual values passed to logs.
 - C# checks enforce inward project and Core source dependencies. Angular tests check imports, re-exports and literal dynamic imports across the Core, shared and feature folders.
-- The documentation gate checks relative Markdown links and anchors, project and folder guides, the generated repository map and the pull request checklist.
+- The documentation gate checks relative Markdown links and anchors, project and folder guides, the generated repository map, pinned source citations and the pull request checklist.
 - Roslyn measures production methods and constructors against 50 lines and cyclomatic complexity 12. Existing overages have per-method limits that must fall when the code improves.
 - Browser accessibility tests scan every shared dashboard route and verify its primary heading at phone width.
 - The Core project dependency check, coverage floors, mutation floor and Angular bundle budgets run in CI. The production build fails above 450 kB initially, 275 kB for any script or 8 kB for any component stylesheet.
@@ -25,7 +25,7 @@ Apply these conventions to new and changed code. Use source scanners or build ch
 | Suppressions and logging | Justify each suppression and avoid broad ignores. Use structured log templates and omit addresses, names, tokens, camera links, household content and other sensitive values. |
 | Architecture | Keep Core independent of frameworks, persistence and devices. Enforce dependency direction in project and source references. Keep Angular shared code independent of features, and compose features through public contracts at the application boundary. |
 | Accessibility | Scan every navigable view with axe or document the reason for an exception. Check keyboard, touch and focus flow in browser tests. |
-| Source references | When a guide relies on a precise source location, keep a pinned citation with its expected code. Pin validation is pending. |
+| Source references | When a guide relies on a precise source location, use one link ending in a GitHub line fragment and a matching inline HTML pin comment containing the expected code. |
 | Change review | Use a pull request checklist for regression evidence, validation, logged data, privacy, accessibility, documentation and rollback. Add contract, restart, offline and recovery checks around stateful and device workflows. |
 
 The pending automation is tracked in [the migration tracker](MIGRATION.md). New work follows the conventions during the rollout. Existing tests use synthetic fixtures and loopback services.

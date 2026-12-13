@@ -86,3 +86,5 @@ Staging converts local appointments and household names for the pilot. It checks
 ## API reference
 
 The isolated Development preview serves Swagger UI at http://127.0.0.1:5187/swagger and its generated contract at http://127.0.0.1:5187/openapi/v1.json. The reference uses endpoint metadata and production C# XML comments. Both routes require the ASP.NET Development environment and the HomeOS Development profile. Example requests use the preview's synthetic data.
+
+See the [preview documentation guard](src/HomeOS.Api/Program.cs#L20) for the exact environment and profile condition. <!-- pin: builder.Environment.IsDevelopment() && profile.Samples -->
