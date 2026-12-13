@@ -128,11 +128,14 @@ button[aria-pressed="true"] {
 	stroke-width: 0.6;
 }
 .plan text {
-	font-size: 1.5px;
+	font-size: 2.1px;
 	fill: var(--text);
 	text-anchor: middle;
 	dominant-baseline: middle;
 	pointer-events: none;
+}
+.plan text.lit {
+	fill: #1d1405;
 }
 .plan figcaption {
 	margin-top: 0.5rem;

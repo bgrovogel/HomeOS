@@ -39,7 +39,7 @@
 							<g (click)="chooseRoom(index)" [class.selected]="selected() === index">
 								<rect [attr.x]="room.east" [attr.y]="room.south" [attr.width]="room.width" [attr.height]="room.depth" [attr.fill]="planFill(index)" [attr.fill-opacity]="planOpacity(index)" />
 								@if (room.labelled) {
-									<text [attr.x]="room.east + room.width / 2" [attr.y]="room.south + room.depth / 2">{{ room.name }}</text>
+									<text [class.lit]="(state().lights[index] ?? 0) > 0" [attr.x]="room.east + room.width / 2" [attr.y]="room.south + room.depth / 2">{{ room.name }}</text>
 								}
 							</g>
 						}

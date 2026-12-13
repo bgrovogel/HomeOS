@@ -386,3 +386,75 @@ test("falls back to a 2D plan without WebGL", async ({ page }) => {
 		"The 2D plan should pass the automated accessibility scan",
 	).toEqual([]);
 });
+
+for (const theme of ["dark", "light"] as const) {
+	test(`keeps room names readable on the ${theme} 2D plan`, async ({
+		page,
+	}) => {
+		// Arrange
+		await page.addInitScript((value) => {
+			localStorage.setItem("homeos.preview.house.plan.v1", "true");
+			localStorage.setItem("homeos.preview.theme.v1", value);
+		}, theme);
+		await page.setViewportSize({ width: 393, height: 852 });
+		await openHouse(page);
+		// Act
+		await page.getByRole("button", { name: "Evening" }).click();
+		await page.getByLabel("Select room").selectOption({ label: "Primary" });
+		await page.getByLabel("Brightness").fill("40");
+		// Assert
+		const readings = await page
+			.locator(".plan g:has(text)")
+			.evaluateAll((groups) => {
+				const channels = (color: string) =>
+					(color.match(/[\d.]+/g) ?? []).map(Number);
+				const luminance = ([red = 0, green = 0, blue = 0]: number[]) => {
+					const linear = (value: number) => {
+						const scaled = value / 255;
+						return scaled <= 0.03928
+							? scaled / 12.92
+							: ((scaled + 0.055) / 1.055) ** 2.4;
+					};
+					return (
+						0.2126 * linear(red) +
+						0.7152 * linear(green) +
+						0.0722 * linear(blue)
+					);
+				};
+				const plan = document.querySelector(".plan");
+				const backdrop = channels(
+					plan ? getComputedStyle(plan).backgroundColor : "",
+				);
+				return groups.map((group) => {
+					const shape = group.querySelector("rect") as SVGRectElement;
+					const label = group.querySelector("text") as SVGTextElement;
+					const shapeStyle = getComputedStyle(shape);
+					const alpha = Number(shapeStyle.fillOpacity);
+					const fill = channels(shapeStyle.fill).map(
+						(value, index) =>
+							value * alpha + (backdrop[index] ?? 0) * (1 - alpha),
+					);
+					const ink = luminance(channels(getComputedStyle(label).fill));
+					const paper = luminance(fill);
+					const scale = label.getScreenCTM()?.a ?? 1;
+					return {
+						contrast:
+							(Math.max(ink, paper) + 0.05) / (Math.min(ink, paper) + 0.05),
+						pixels: Number.parseFloat(getComputedStyle(label).fontSize) * scale,
+					};
+				});
+			});
+		expect(
+			readings.length,
+			"The plan should label the larger rooms",
+		).toBeGreaterThan(5);
+		expect(
+			Math.min(...readings.map((reading) => reading.contrast)),
+			"Every room name, lit or not, needs at least 4.5:1 contrast",
+		).toBeGreaterThanOrEqual(4.5);
+		expect(
+			Math.min(...readings.map((reading) => reading.pixels)),
+			"Room names should render at least 12 CSS pixels tall on a phone",
+		).toBeGreaterThanOrEqual(12);
+	});
+}

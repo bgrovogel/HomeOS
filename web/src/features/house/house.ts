@@ -279,7 +279,7 @@ export class House {
 
 	protected planOpacity(room: number): number {
 		const level = this.state().lights[room] ?? 0;
-		return level ? 0.45 + level / 200 : 1;
+		return level ? 0.75 + level / 400 : 1;
 	}
 
 	protected onKey(event: KeyboardEvent) {
