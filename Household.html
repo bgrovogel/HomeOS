@@ -3,6 +3,7 @@
 *{box-sizing:border-box}body{margin:auto;max-width:1300px;padding:3vw;background:#10191b;color:#f6f4ec;font:16px 'Segoe UI',sans-serif}header,nav,form,.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header{justify-content:space-between}main{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;margin-top:22px}article{padding:23px;background:#1b292c;border:1px solid #304044;border-radius:22px;min-width:0}h1,h2{font-weight:500;letter-spacing:-.04em;margin:8px 0 16px}h1{font-size:36px}h2{font-size:26px}small,b{color:#95dcca;font-size:12px;letter-spacing:1.4px}p,summary{color:#b1c5c4;line-height:1.5}a{color:#b9eada}button,input,select,textarea,a.pill{font:inherit;color:inherit;background:#2b4044;border:1px solid #ffffff14;border-radius:12px;padding:11px;min-height:44px;max-width:100%;min-width:0}input,textarea{background:#101c1f;flex:1;min-width:110px}select{max-width:100%}button,summary{cursor:pointer}button:hover,.primary{background:#ace5ce;color:#132826}form{margin:14px 0}textarea{min-width:100%;height:100px}.row{border-top:1px solid #ffffff18;padding:10px 0}.row span{flex:1;overflow-wrap:anywhere}input[type=checkbox]{min-width:23px;flex:none;accent-color:#9cdfbd}.hero{background:linear-gradient(130deg,#394c3f,#213439);border-radius:14px;padding:18px;margin-top:12px}.hero h2{color:#ffe1ae}#week{display:flex;gap:5px;margin:15px 0}#week button{flex:1;padding:12px 2px;font-size:14px}details{padding:10px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.6}#msg{color:#ffcc93;position:sticky;top:0;background:#10191b;z-index:1}summary{font-weight:600}#devices{max-height:300px;overflow:auto}@media(max-width:800px){main{display:block}article{margin-bottom:14px;padding:16px}}
 #assistant{max-width:min(600px,96vw)}#reply{flex:1}#timerButton.ring{background:#ffc483;color:#15191b}#player{width:100%;max-height:64vh;background:black}#assistant [data-example]{font-size:14px;text-align:left}#review small{width:100%}#timerButton{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#assistant #timers b{font-variant-numeric:tabular-nums}#wall .tile img{background:#05080e}
 #player{width:100%;max-height:64vh;background:black}.tile video{display:block;aspect-ratio:16/9;object-fit:contain;width:100%;margin-bottom:12px;background:black}.tile>button.playHere{display:block;padding:12px 15px;text-align:center;background:#2b414a;color:#beefdf}.tile>button.playHere:hover{background:#385963}button:disabled{opacity:.42;cursor:default}#list .row button{font-size:14px;border:1px solid #ffffff14;padding:8px 12px}#list .row button:hover{color:#15232a}#clear{margin-top:12px}
+#upcoming{margin:12px 0}.mealRow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:5px 0;background:#121b28}.mealRow small{min-width:95px;letter-spacing:.4px}.mealRow span:first-of-type{flex:1;overflow-wrap:anywhere}.mealRow:hover small{color:inherit}#shoppingChecks{max-height:45vh;overflow:auto;margin-bottom:15px}#shoppingChecks label{cursor:pointer}
 </style><link rel=stylesheet href="/shell.css">
 <aside class=rail><div class=logo><span data-icon=house></span>HomeOS</div><nav id=routes></nav><div class=bottom><strong id=clock></strong><br><small>Anna, TX</small></div></aside>
 <div class=workspace><header class=top><div><small id=eyebrow></small><h1 id=heading></h1></div><nav><div class=badge id=health>Connecting…</div><button id=timerButton hidden></button><button id=ask class=primary>Ask HomeOS</button><button id=customize>Customize</button></nav></header>
@@ -13,7 +14,7 @@
 <details><summary>Family members</summary><form id=family><input name=name placeholder="First name" required><button>Add member</button></form><div id=members></div></details></article>
 <article id=meals><small>MEAL PLAN</small><div id=dinner class=hero></div>
 <form id=meal><input list=dishes name=name placeholder="Choose or type a dinner" required><datalist id=dishes></datalist><button class=primary>Plan dinner</button></form>
-<div id=upcoming></div></article>
+<header><small>SEVEN DINNERS</small><nav><button id=prevWeek aria-label="Previous seven days">←</button><button id=nextWeek aria-label="Next seven days">→</button></nav></header><div id=upcoming></div><button id=weekShop>Review shopping list</button></article>
 <article id=shopping><small>SHOPPING</small><h2 id=how>Groceries</h2><form id=add><input name=name required placeholder="Add milk, 1 gallon"><button class=primary>+ Add</button></form><details id=batch><summary>Paste a grocery list</summary><form id=pasteList><textarea name=items placeholder="One item per line" aria-label="Grocery items" required></textarea><button class=primary>Add all</button></form></details>
 <nav><button id=remaining>Hide checked</button><button id=undoList disabled>Undo</button><button id=redoList disabled>Redo</button></nav>
 <div id=list></div><button id=clear>Clear checked</button></article>
@@ -63,6 +64,8 @@
 </div></section>
 <section data-view=devices><article class=inventory><header><h2>Device states</h2><p id=matches></p></header><nav><input type=search id=findDevice placeholder="Search devices or states" aria-label="Filter entities"><select id=category aria-label="Entity category"></select></nav><nav id=chips></nav><nav class=traits><button id=onlyStar>☆ Favorites</button><button id=onlyMissing>Unavailable</button></nav><div id=devices class=arrange></div><button id=more>Show more</button></article></section>
 <section data-view=cameras><header><p id=camNote></p><button id=reload>Refresh snapshots</button></header><div id=wall class=arrange></div></section>
+<dialog id=mealPlanner style="max-width:min(96vw,540px)"><header><h2 id=mealHeading></h2><button id=closeMeal>Close ×</button></header><form id=planForm><input name=dish list=dishes required aria-label="Dinner" placeholder="Recipe or dinner"><button class=primary>Save</button></form><button id=unplan>Remove dinner</button><p id=planStatus role=status></p></dialog>
+<dialog id=shoppingReview style="max-width:min(96vw,570px)"><header><h2>Shop for the week</h2><button id=closeReview>Close ×</button></header><p id=reviewNotes></p><div id=shoppingChecks></div><button id=acceptWeek class=primary>Add selected items</button><p id=reviewStatus role=status></p></dialog>
 <dialog id=renameItem style="max-width:min(96vw,470px)"><h2>Edit grocery</h2><form id=renameForm><input name=label required aria-label="Grocery name"><button class=primary>Save</button><button type=button id=cancelRename>Cancel</button></form><p id=editNote role=status></p></dialog><dialog id=assistant>
 <header><h2>Ask HomeOS</h2><button id=closeAsk>Close ×</button></header>
 <p>Speech stays on this PC. Tap Speak, say your request, then tap Stop.</p>
@@ -133,13 +136,77 @@ function render(){
  let meal=db.meals[day],r=db.recipes.findIndex(x=>x.name===meal)
  $('dinner').innerHTML='<small>'+(day===iso(new Date())?'TONIGHT':'DINNER')+'</small><h2>'+esc(meal||'What’s for dinner?')+'</h2>'+(r>=0?button('Add ingredients','shop',r):'')+(meal?button('Remove','remove',0):'')
  $('dishes').replaceChildren(...db.recipes.map(x=>new Option(x.name,x.name)))
- rows('upcoming',Object.keys(db.meals).filter(d=>d>day).sort().slice(0,5),d=>esc(d)+'<span>'+esc(db.meals[d])+'</span>')
+ renderMeals()
  $('how').textContent='Groceries · '+db.items.filter(x=>!x.done).length+' left'
  drawList()
  $('book').innerHTML=db.recipes.map((x,i)=>'<details><summary>'+esc(x.name)+'</summary><pre>'+esc(x.ingredients+'\n\n'+x.method)+'</pre><nav>'+button('Plan dinner','plan',i)+button('Add ingredients','shop',i)+button('Edit','edit',i)+button('Delete','delete',i)+'</nav></details>').join('')
  rows('feeds',info.feeds,(x,i)=>'<span>'+esc(x.person+' · '+x.provider+' · '+x.status)+'</span>'+button('Disconnect','unlink',i))
  $('ha').textContent=info.ha
  drawDevices()
+}
+let mealDate,mealRev,shoppingRev
+function renderMeals(){
+ const week=Array.from({length:7},(_,i)=>offset(i))
+ $('upcoming').replaceChildren(...week.map(d=>{
+  const key=iso(d),meal=db.meals[key]
+  const b=document.createElement('button');b.className='mealRow'
+  b.innerHTML='<small>'+esc(d.toLocaleDateString('en-US',{weekday:'short',day:'numeric',month:'short'}))+'</small><span>'+esc(meal||'Choose dinner')+'</span><span>'+(meal?'Edit':'+')+'</span>'
+  b.onclick=()=>{
+   mealDate=key;mealRev=db.rev
+   $('mealHeading').textContent=d.toLocaleDateString('en-US',{weekday:'long',day:'numeric',month:'short'})
+   $('planForm').elements.dish.value=meal||''
+   $('unplan').hidden=!meal;$('planStatus').textContent=''
+   $('mealPlanner').showModal()
+  }
+  return b
+ }))
+}
+$('prevWeek').onclick=()=>{day=iso(offset(-7));render()}
+$('nextWeek').onclick=()=>{day=iso(offset(7));render()}
+$('closeMeal').onclick=()=>$('mealPlanner').close()
+$('closeReview').onclick=()=>$('shoppingReview').close()
+async function saveMeal(value){
+ if(db.rev!==mealRev){$('planStatus').textContent='Plans changed. Close and reopen this dinner.';return}
+ if(await change(d=>{if(value)d.meals[mealDate]=value;else delete d.meals[mealDate]}))$('mealPlanner').close()
+ else $('planStatus').textContent='Unable to save. Please try again.'
+}
+$('planForm').onsubmit=e=>{e.preventDefault();const dish=e.target.elements.dish.value.trim();if(dish)saveMeal(dish)}
+$('unplan').onclick=()=>saveMeal('')
+$('weekShop').onclick=()=>{
+ shoppingRev=db.rev
+ const ingredients=new Map(),missing=new Set()
+ let count=0
+ for(let i=0;i<7;i++){
+  const meal=db.meals[iso(offset(i))]
+  if(!meal)continue
+  const r=db.recipes.find(x=>x.name===meal)
+  if(!r){missing.add(meal);continue}
+  count++
+  for(const line of r.ingredients.split('\n')){
+   let name=line.trim(),key=name.toLowerCase()
+   if(!key)continue
+   if(!ingredients.has(key))ingredients.set(key,{name,uses:0})
+   ingredients.get(key).uses++
+  }
+ }
+ $('reviewNotes').textContent=(count?count+' planned recipe nights. Uncheck anything you have. Repeated ingredients appear once. Adjust quantities as needed.':'Plan a dinner from your cookbook to generate groceries.')+(missing.size?' No ingredient list for '+[...missing].join(', ')+'.':'')
+ $('shoppingChecks').replaceChildren(...[...ingredients].map(([key,{name,uses}])=>{
+  const present=db.items.some(x=>!x.done&&x.name.toLowerCase()===key)
+  const label=document.createElement('label');label.className='row'
+  const input=document.createElement('input');input.type='checkbox';input.value=name;input.checked=!present;input.disabled=present
+  label.append(input,document.createTextNode(name+(uses>1?' · '+uses+' uses':'')+(present?' · already listed':'')))
+  return label
+ }))
+ $('reviewStatus').textContent=''
+ $('acceptWeek').disabled=!$('shoppingChecks').querySelector('input:checked')
+ $('shoppingReview').showModal()
+}
+$('acceptWeek').onclick=async()=>{
+ if(shoppingRev!==db.rev){$('reviewStatus').textContent='List changed. Reopen the review to refresh it.';return}
+ const names=[...$('shoppingChecks').querySelectorAll('input:checked')].map(x=>x.value)
+ if(!names.length){$('reviewStatus').textContent='Select at least one ingredient.';return}
+ if(await change(d=>names.forEach(name=>add(d,name))))$('shoppingReview').close()
+ else $('reviewStatus').textContent='Could not save. Please try again.'
 }
 async function sync(body,path='/data'){
  if(busy)return false
