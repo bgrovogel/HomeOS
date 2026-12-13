@@ -27,6 +27,9 @@ For each slice record the source behavior, write and run a failing test, impleme
 - [x] QA-04f Check C# project references and Core imports, and enforce relative import boundaries between Angular Core, shared code and feature folders. Verified with allowed and rejected source samples.
 - [x] QA-04g Validate pinned source citations and report moved code, missing pins and ambiguous references. The Swagger guard now has a checked source citation.
 
+- [x] QA-06 Added a root agent entry point, README discovery and common agent pointers. Verified that the documentation gate checks these paths.
+- [ ] QA-05 Add local structured diagnostics and bounded operational metrics to the API. Keep household usage analytics separate.
+
 ## Calendar parity
 
 - [x] MIG-03 Port Household.html repeatsOn to Core. Seventeen cases failed before implementation. Nineteen now pass including fallback cases. The full suite detected 27 of 27 Core mutations. This rule is not yet connected to the UI.

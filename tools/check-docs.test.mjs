@@ -68,3 +68,16 @@ test("source citations reject ambiguous, moved and unchecked lines", () => {
   "Guide.md:4 source citation must have exactly one link and one pin",
  ]);
 });
+
+test("people and coding agents can discover the canonical instructions", () => {
+ const required = [
+  ["README.md", "AGENTS.md"],
+  ["CLAUDE.md", "AGENTS.md"],
+  ["GEMINI.md", "AGENTS.md"],
+  [".github/copilot-instructions.md", "../AGENTS.md"],
+  ...["STANDARDS.md", "TESTING.md", "ENGINEERING.md", "MIGRATION.md", "MAP.md"].map(file => ["AGENTS.md", file]),
+ ];
+ for (const [file, target] of required) {
+  assert.ok(readRepositoryFile(file)?.includes("](" + target + ")"), file + " must link to " + target);
+ }
+});
