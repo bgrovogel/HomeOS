@@ -1,5 +1,7 @@
 # HomeOS · Providence
 
+[Feature backlog and priorities](BACKLOG.md)
+
 Open Providence.html in a WebGL-capable browser with three.min.js in the same folder. No server or internet connection is required. Home.html provides the lightweight fallback.
 
 Drag to orbit, scroll to zoom or use the touch buttons. Select a room to fly in. Tour cycles through eight viewpoints. Use Overview to return. All switches, temperatures and scenes are simulations. Camera feeds are disconnected.
