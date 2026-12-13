@@ -11,13 +11,26 @@ internal sealed class HouseholdSections(SqliteConnection connection, Guid househ
 {
     private const string Fingerprint = "$source";
 
+    private static readonly Dictionary<string, JsonValueKind> SectionKinds = new(StringComparer.Ordinal)
+    {
+        ["meals"] = JsonValueKind.Object,
+        ["portions"] = JsonValueKind.Object,
+        ["feedOwners"] = JsonValueKind.Object,
+        ["items"] = JsonValueKind.Array,
+        ["recipes"] = JsonValueKind.Array,
+        ["events"] = JsonValueKind.Array,
+        ["people"] = JsonValueKind.Array,
+        ["profiles"] = JsonValueKind.Array,
+        ["chores"] = JsonValueKind.Array,
+        ["ledger"] = JsonValueKind.Array,
+        ["rewards"] = JsonValueKind.Array,
+    };
+
     private static bool Valid(string name, JsonElement value) => name switch
     {
-        "rev" => value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out long rev) && rev >= 0,
-        "meals" or "portions" or "profileColors" or "feedOwners" => value.ValueKind == JsonValueKind.Object,
-        "items" or "recipes" or "events" or "people" or "profiles" or "chores" or "ledger" or "rewards"
-            => value.ValueKind == JsonValueKind.Array,
-        _ => false
+        "rev" => value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out long revision) && revision >= 0,
+        "profileColors" => value.ValueKind is JsonValueKind.Array or JsonValueKind.Object,
+        _ => SectionKinds.TryGetValue(name, out JsonValueKind expected) && value.ValueKind == expected,
     };
 
     internal static void Stage(string source, string target, Guid household)

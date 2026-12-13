@@ -26,6 +26,26 @@ public sealed class HouseholdImportTests
         return connection;
     }
 
+    [TestCase("[{\"name\":\"Chris\",\"color\":\"#336699\"}]")]
+    [TestCase("{\"Chris\":\"#336699\"}")]
+    public void StagesProfileColorsWithTheLegacyProfileRecords(string colors)
+    {
+        // Arrange
+        using SqliteConnection connection = Open();
+        var sections = new HouseholdSections(connection, Household);
+        string snapshot = Sample.TrimEnd()[..^1] + ",\"profileColors\":" + colors + "}";
+
+        // Act
+        sections.Import(snapshot);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(sections.Read("profileColors")?.Payload, Is.EqualTo(colors), "Staging should preserve the profile color overrides.");
+            Assert.That(sections.Read("profiles")?.Payload, Does.Contain("\"key\":\"abc\""), "Staging should preserve the existing profile identifier.");
+        }
+    }
+
     [Test]
     public void ImportPreservesSourceAndRepeatedRunsLeaveNewerChangesAlone()
     {
