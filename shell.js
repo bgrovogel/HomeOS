@@ -74,24 +74,96 @@ function picture(img,cam,mode,caption){
  img.onerror=()=>caption.textContent=mode==='stream'?'Stream unavailable. Try Snapshot.':'No picture available'
  img.src='/camera/'+mode+'/'+cam.camera
 }
-function show(mode){
- $('videoStatus').textContent='Connecting…'
- picture($('big'),active,mode,$('videoStatus'))
+let playback=null,watchdog,sessionId=0
+function release(){
+ sessionId++;clearTimeout(watchdog)
+ if(playback){playback.destroy();playback=null}
+ const v=$('player');v.onplaying=v.onerror=v.onwaiting=null
+ v.pause();v.removeAttribute('src');v.load();v.hidden=true
+ const img=$('big');img.onload=img.onerror=null;img.removeAttribute('src');img.hidden=true
 }
-function stopVideo(){active=null;$('big').onerror=null;$('big').removeAttribute('src')}
+function show(mode){
+ release()
+ const id=sessionId,cam=active,v=$('player'),note=$('videoStatus'),img=$('big')
+ if(!cam)return
+ note.textContent='Connecting…'
+ if(mode==='snapshot'){img.hidden=false;picture(img,cam,'snapshot',note);return}
+ function fallback(){
+  if(id!==sessionId)return
+  release();img.hidden=false;note.textContent='Connecting to image stream…'
+  picture(img,cam,'stream',note)
+  img.onload=()=>note.textContent='Image stream · reduced frame rate'
+ }
+ if(!cam.native)return fallback()
+ const url='/watch/'+cam.camera
+ v.hidden=false;v.muted=true
+ v.onplaying=()=>{if(sessionId===id){clearTimeout(watchdog);note.textContent='Live video · '+cam.name}}
+ v.onwaiting=()=>{if(id===sessionId){note.textContent='Buffering…';clearTimeout(watchdog);watchdog=setTimeout(fallback,25000)}}
+ v.onerror=fallback
+ watchdog=setTimeout(fallback,30000)
+ if(window.Hls?.isSupported()){
+  playback=new Hls({lowLatencyMode:true,backBufferLength:8,maxBufferLength:10})
+  playback.on(Hls.Events.ERROR,(_,e)=>{if(e.fatal)fallback()})
+  playback.on(Hls.Events.MANIFEST_PARSED,()=>{if(id===sessionId)v.play().catch(fallback)})
+  playback.loadSource(url);playback.attachMedia(v)
+ }else if(v.canPlayType('application/vnd.apple.mpegurl')){v.src=url;v.play().catch(fallback)}
+ else fallback()
+}
+function stopVideo(){active=null;release()}
 $('viewer').onclose=stopVideo
 $('closeView').onclick=()=>$('viewer').close()
 $('still').onclick=()=>show('snapshot')
 $('live').onclick=()=>show('stream')
+const playing=new Map()
+function stopWall(){for(const stop of [...playing.values()])stop()}
+function addWallControl(tile,img,cam,stamp){
+ const toggle=document.createElement('button');toggle.className='playHere';toggle.textContent='Watch here'
+ tile.append(toggle)
+ toggle.onclick=()=>{
+  if(playing.has(cam.camera))return playing.get(cam.camera)()
+  if(playing.size>=2)playing.values().next().value()
+  const v=document.createElement('video');v.muted=true;v.playsInline=true
+  let player,timer
+  function stop(){
+   if(!playing.delete(cam.camera))return
+   clearTimeout(timer);v.onerror=null;v.onplaying=null;player?.destroy()
+   v.pause();v.removeAttribute('src');v.load();v.remove()
+   img.hidden=false;toggle.textContent='Watch here'
+   if(page==='cameras'&&!document.hidden)picture(img,cam,'snapshot',stamp)
+   else img.removeAttribute('src')
+  }
+  function fallback(){
+   if(!playing.has(cam.camera))return
+   clearTimeout(timer);v.onerror=null;v.onplaying=null;player?.destroy();player=null
+   v.remove();img.hidden=false;picture(img,cam,'stream',stamp)
+   img.onload=()=>stamp.textContent='Image stream · reduced frame rate'
+  }
+  playing.set(cam.camera,stop);toggle.textContent='Stop live view'
+  stamp.textContent='Connecting…';img.onload=img.onerror=null
+  if(!cam.native)return fallback()
+  img.hidden=true;img.before(v)
+  const src='/watch/'+cam.camera
+  timer=setTimeout(fallback,30000)
+  v.onplaying=()=>{clearTimeout(timer);stamp.textContent='● Live video'}
+  v.onerror=fallback
+  if(window.Hls?.isSupported()){
+   player=new Hls({lowLatencyMode:true,backBufferLength:4,maxBufferLength:8})
+   player.on(Hls.Events.ERROR,(_,e)=>{if(e.fatal&&player)fallback()})
+   player.on(Hls.Events.MANIFEST_PARSED,()=>v.play().catch(fallback))
+   player.loadSource(src);player.attachMedia(v)
+  }else if(v.canPlayType('application/vnd.apple.mpegurl')){v.src=src;v.play().catch(fallback)}
+  else fallback()
+ }
+}
 function renderCameras(force=false){
- const cams=feeds(),key=JSON.stringify(cams)
- if(page!=='cameras'||document.hidden){signature='';$('wall').replaceChildren();if(document.hidden)$('viewer').close();return}
+ const cams=feeds(),key=JSON.stringify(cams.map(c=>[c.camera,c.name,c.native,c.value==='unavailable']))
+ if(page!=='cameras'||document.hidden){stopWall();signature='';$('wall').replaceChildren();if(document.hidden)$('viewer').close();return}
  if(!info)return
  if(active&&!cams.some(c=>c.camera===active.camera))$('viewer').close()
  if(!force&&signature===key)return
- signature=key
+ stopWall();signature=key
  $('reload').hidden=!cams.length
- $('camNote').textContent=cams.length?'Snapshots every 15 seconds · Select a camera to watch':'Home Assistant · Camera sources'
+ $('camNote').textContent=cams.length?'Tap to expand · Watch here plays up to two feeds · Other previews refresh every 15 seconds':'Home Assistant · Camera sources'
  $('wall').replaceChildren()
  if(!cams.length){
  $('wall').innerHTML='<article class=empty>'+icon('cameras')+'<h2>No camera feeds yet</h2><p>Finish UniFi Protect setup in Home Assistant. Enabled camera entities will appear here automatically.</p><a class=pill href="#settings">Connection settings →</a></article>'
@@ -99,16 +171,22 @@ function renderCameras(force=false){
  }
  for(const cam of cams){
  const b=document.createElement('article'),img=new Image(),name=document.createElement('span'),stamp=document.createElement('span')
- b.dataset.key=cam.camera;b.dataset.label=cam.name;b.className='tile';img.alt=cam.name;name.textContent=cam.name;stamp.className='stamp'
+ b.dataset.key=cam.camera;b.dataset.label=cam.name;b.className='tile';img.alt=cam.name;name.textContent=cam.name+(cam.native?" · Live video":" · Image stream");stamp.className='stamp'
  const open=document.createElement('button');open.append(img,name,stamp);b.append(open);$('wall').append(b);if(ensure('wall').hidden.includes(cam.camera))continue
  if(cam.value==='unavailable'){stamp.textContent='Unavailable';open.disabled=true;continue}
  stamp.textContent='Loading snapshot…';picture(img,cam,'snapshot',stamp)
- open.onclick=()=>openCam(cam)
+ addWallControl(b,img,cam,stamp);open.onclick=()=>openCam(cam)
  }
 }
 $('reload').onclick=()=>{renderCameras(true);layout()}
 document.addEventListener('visibilitychange',()=>{renderCameras(true);layout()})
-setInterval(()=>{if(page==='cameras'&&!active&&!document.hidden&&!customizing){renderCameras(true);layout()}},15000)
+setInterval(()=>{
+ if(page!=='cameras'||active||document.hidden||customizing)return
+ for(const tile of $('wall').querySelectorAll('.tile:not([hidden])')){
+  const cam=feeds().find(c=>c.camera===tile.dataset.key)
+  if(cam&&!playing.has(cam.camera)&&cam.value!=='unavailable')picture(tile.querySelector('img'),cam,'snapshot',tile.querySelector('.stamp'))
+ }
+},15000)
 const storageKey='homeos.layouts.v2'
 let prefs={}
 try{prefs=JSON.parse(localStorage.getItem(storageKey))||{}}catch{}
@@ -185,7 +263,7 @@ function layout(){
  }
 }
 $('customize').onclick=()=>{
- customizing=!customizing
+ stopWall();customizing=!customizing
  if(page==='devices')limit=customizing?Infinity:36
  if(page==='devices'&&info)drawDevices()
  layout()
@@ -247,7 +325,8 @@ $('fastAdd').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,v=f.e
 $('prefLink').onclick=()=>{day=iso(new Date());render()}
 $('mealLink').onclick=()=>{day=iso(new Date());render()}
 function openCam(cam){
- active=cam;$('camTitle').textContent=cam.name;$('viewer').showModal();show('snapshot')
+ stopWall()
+ active=cam;$('camTitle').textContent=cam.name;$('viewer').showModal();show('stream')
 }
 function navigation(){
  const order=[...new Set([...(prefs.navigation||[]),...Object.keys(pages)])].filter(k=>Object.hasOwn(pages,k))
