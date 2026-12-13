@@ -1359,6 +1359,10 @@ test("recipes, favorites, portions and shopping review stay together", async ({
 	).toBeVisible();
 	await meals.getByLabel("Add ingredients to groceries").check();
 	await meals.getByRole("button", { name: "Save dinner" }).click();
+	await expect(
+		meals.getByRole("button", { name: /Feb 29/ }),
+		"Saving dinner should show the planned serving count before leaving the page",
+	).toContainText("serves 6");
 	await page.reload();
 	await expect(
 		meals.locator("img"),
