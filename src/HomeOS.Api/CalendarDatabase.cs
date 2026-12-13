@@ -24,13 +24,8 @@ internal sealed class CalendarDatabase(DbContextOptions<CalendarDatabase> option
 
     public string[] Owners()
     {
-        if (profile.Samples) return ["Alex", "Sam"];
         string? payload = Database.SqlQuery<string>($"SELECT Payload AS Value FROM Sections WHERE Household={Household} AND Name='people' AND Contract=1").SingleOrDefault();
-        string[] owners = payload == null ? [] : JsonSerializer.Deserialize<string[]>(payload) ?? [];
-        if (owners.Any(name => string.IsNullOrWhiteSpace(name) || name.Length > 80 || name is "Family" or "Everyone")
-            || owners.Distinct(StringComparer.OrdinalIgnoreCase).Count() != owners.Length)
-            throw new InvalidDataException("Invalid household profiles.");
-        return owners;
+        return ProfileCatalog.ReadNames(payload, profile.Samples);
     }
 
     public void Seed()
