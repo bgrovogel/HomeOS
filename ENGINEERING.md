@@ -83,6 +83,23 @@ The importer validates top-level record groups, stages recognized sections in on
 
 Staging converts local appointments and household names for the pilot. It checks event counts, names, dates, times, repetition and skipped dates before creating the target. Other sections still need module-specific conversion and reconciliation. Do not import connections.json, account secrets, camera credentials or browser-local settings into Sections. Treat the resulting database and its backups as private.
 
+## Pilot install, start and diagnostics
+
+The scripts in [tools/pilot](tools/pilot) install, start, stop and inspect an isolated pilot of the .NET and Angular application. They need PowerShell 7 (verified on Linux, Windows verification is pending CI) and never touch the legacy dashboard, a live Home Assistant, the network or an existing database.
+
+    ./tools/pilot/Install-Pilot.ps1 -Destination <new folder outside this checkout>
+    ./tools/pilot/Start-Pilot.ps1 -InstallPath <that folder> -HostingProfile Local
+    ./tools/pilot/Get-PilotDiagnostics.ps1 -InstallPath <that folder>
+    ./tools/pilot/Stop-Pilot.ps1 -InstallPath <that folder>
+
+Install checks Git, Node 22 or newer, npm and the exact .NET SDK pinned in global.json, then clones the committed source at `-Ref` (default HEAD) into <folder>/app. Uncommitted work is left out and reported. It restores with locked dependencies, publishes the API to <folder>/api, builds the web client and creates empty data, logs and run folders with an install.json record. The destination must be new or empty. Add `-CheckOnly` to test prerequisites without installing. Add `-SkipBuild` to clone only.
+
+Start binds the API and the web preview to 127.0.0.1 and waits until `/api/v1/capabilities` answers through both. Ports come from `-ApiPort` and `-WebPort`, then HOMEOS_API_PORT and HOMEOS_WEB_PORT, then 5187 and 5188. A busy port stops the start and leaves the other process alone. Local and Hybrid store a generated household ID and the dedicated database under <folder>/data, and a key ring folder under <folder>/keys is passed as HomeOS__KeyRing for builds that read it. An existing database is refused unless `-AllowExistingDatabase` is given for a disposable copy. Output goes to <folder>/logs, each start replacing the last. Stop ends only the processes recorded in <folder>/run whose start times still match.
+
+Diagnostics is read-only. It reports versions, profile settings checked against the rules in HostingProfile, port use, API and web health, the calendar feed status, log files and optionally a Home Assistant connection. Point `-HomeAssistantUrl` and `-HomeAssistantTokenFile` at the isolated test instance. A non-loopback address is refused without `-AllowNonLoopbackHomeAssistant`, which needs the owner's approval. Every field passes a redaction filter that removes tokens, bearer headers, calendar links, query strings, household IDs and non-loopback addresses, and it also removes the exact token it read. Owner names are reported as counts. It exits 1 when a check fails. Add `-Json` for a machine-readable report.
+
+To roll back, stop the pilot and delete the install folder. Nothing outside it changes. The API has no dedicated health route, so capabilities is the readiness probe. The scripts do not start a Home Assistant VM, a browser or an automatic startup, and Pi behavior still needs a physical Pi. See [the feature comparison](docs/FEATURE-COMPARISON.md) for what the new application does not yet cover.
+
 ## API reference
 
 The isolated Development preview serves Swagger UI at http://127.0.0.1:5187/swagger and its generated contract at http://127.0.0.1:5187/openapi/v1.json. The reference uses endpoint metadata and production C# XML comments. Both routes require the ASP.NET Development environment and the HomeOS Development profile. Example requests use the preview's synthetic data.
