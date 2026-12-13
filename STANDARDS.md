@@ -31,6 +31,12 @@ Extract a service only after recording evidence of independent scaling, runtime,
 - Keep loopback-only until authenticated HTTPS, pairing, revocation and permission tests pass. Enforce sensitive actions server-side. Redact tokens, camera links, addresses and household content. Use correlation IDs, health checks and bounded logs. External telemetry is opt-in.
 - Every widget needs configurable placement, size, style, visibility, reset and saved preferences. Provide touch, keyboard and screen reader access, reduced motion and clear empty, stale, error and recovery states. Lazy-load heavy views. Keep automation and credential handling on the server.
 
+## Logging and analytics
+
+Add structured diagnostics around operations where a household or maintainer may need to understand a failure or recovery. Use stable operation names, outcome codes, timing and correlation identifiers. Use bounded labels for metrics and capture request counts, durations and error rates. Sample or lower the level of routine polling events. Test both observable outcomes and sensitive-data exclusion.
+
+Keep operational diagnostics local by default. Record analytics about household feature usage separately, with a defined purpose, consent and retention. Export or upload telemetry only when explicitly configured. Keep names, event and recipe content, addresses, credentials and camera URLs out of logs and metric labels.
+
 ## Test and release policy
 
 Follow the [testing and code conventions](TESTING.md) for build checks, assertion style and the convention rollout.

@@ -1,5 +1,7 @@
 # HomeOS · Providence
 
+[Contributor and coding-agent instructions](AGENTS.md)
+
 [Migration tracker](MIGRATION.md) — existing feature parity comes before new features.
 
 [Feature backlog and priorities](BACKLOG.md)
