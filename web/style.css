@@ -41,6 +41,7 @@ form {
 }
 input,
 button {
+	scroll-margin-block: 0.75rem;
 	font: inherit;
 	border: 0;
 	border-radius: 0.6rem;
