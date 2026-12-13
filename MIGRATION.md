@@ -13,7 +13,7 @@ For each slice record the source behavior, write and run a failing test, impleme
 
 - [x] MIG-03 Port Household.html repeatsOn to Core. Seventeen cases failed before implementation. Nineteen now pass including fallback cases. The full suite detected 27 of 27 Core mutations. This rule is not yet connected to the UI.
 - [x] MIG-04 Port eventsFor to DailyAgenda. Five tests failed first, then passed with owner filtering, exceptions, stable IDs, read-only imports and time/title ordering. All 42 Core mutations detected. Profile filtering remains presentation only.
-- [ ] MIG-05 Add a bounded read-only agenda API and strict client contract using synthetic inputs. Compare with legacy results and test invalid requests.
+- [x] MIG-05 Added GET /api/v1/calendar/agenda with day, optional days (1–42) and optional owner. Synthetic dates span 2028-02-28 through 2028-03-01. Ten API and three client cases failed first. The strict parser and Playwright comparison with legacy eventsFor passed for four profile filters. Full local gates passed with 45 NUnit, 12 Vitest and 5 browser cases.
 - [ ] MIG-06 Port date navigation, day/week/month, Monday start, colors and profile filters to Angular. Check keyboard, touch and time zone parity.
 - [ ] MIG-07 Port local create, update, single exception, delete and series workflows behind a disposable store. Preserve detached occurrences and concurrent-edit protection.
 - [ ] MIG-08 Port ICS parsing, feed ownership, scheduled refresh and stale status using offline fixtures. Cover canceled events, DST and refresh failures.

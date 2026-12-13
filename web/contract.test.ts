@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { formatDay, parseRange } from "./contract";
+import { formatDay, parseAgenda, parseRange } from "./contract";
 
 test("preserves the calendar day across time zones", () => {
 	// Arrange
@@ -18,6 +18,40 @@ test.each([
 	const input = value;
 	// Act
 	const act = () => parseRange(input);
+	// Assert
+	expect(act).toThrow();
+});
+
+const appointment = {
+	id: "practice",
+	name: "Practice",
+	person: "Alex",
+	time: "16:30:00",
+	occurrence: "2028-02-29",
+	readOnly: false,
+};
+test.each([null, "00:00:00", "16:30:00"])(
+	"accepts a valid agenda time %s",
+	(time) => {
+		// Arrange
+		const input = [{ ...appointment, time }];
+		// Act
+		const output = parseAgenda(input);
+		// Assert
+		expect(output).toEqual(input);
+	},
+);
+test.each([
+	{ time: "24:00:00" },
+	{ occurrence: "2027-02-29" },
+	{ readOnly: "false" },
+	{ id: "" },
+	{ extra: true },
+])("rejects invalid appointment %o", (change) => {
+	// Arrange
+	const input = [{ ...appointment, ...change }];
+	// Act
+	const act = () => parseAgenda(input);
 	// Assert
 	expect(act).toThrow();
 });

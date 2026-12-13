@@ -25,3 +25,18 @@ export function formatDay(day: string) {
 		timeZone: "UTC",
 	}).format(new Date(day));
 }
+
+const label = v.pipe(v.string(), v.nonEmpty());
+const agendaItem = v.strictObject({
+	id: label,
+	name: label,
+	person: label,
+	time: v.nullable(
+		v.pipe(v.string(), v.regex(/^(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$/)),
+	),
+	occurrence: day,
+	readOnly: v.boolean(),
+});
+export function parseAgenda(input: unknown) {
+	return v.parse(v.array(agendaItem), input);
+}
