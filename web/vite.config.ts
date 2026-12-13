@@ -1,7 +1,10 @@
 import { defineConfig } from "vitest/config";
+
+const api = process.env.HOMEOS_PREVIEW_API_URL ?? "http://127.0.0.1:5187";
+
 export default defineConfig({
 	preview: { headers: { "Content-Security-Policy": "frame-ancestors 'self'" } },
-	server: { host: "127.0.0.1", proxy: { "/api": "http://127.0.0.1:5187" } },
+	server: { host: "127.0.0.1", proxy: { "/api": api } },
 	test: {
 		include: ["*.test.ts"],
 		coverage: {
