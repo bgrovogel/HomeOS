@@ -46,6 +46,7 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
         services.AddScoped<ChoreLibrary>();
         services.AddScoped<RewardCatalog>();
         services.AddScoped<GroceryList>();
+        services.AddScoped<MealBook>();
         services.AddScoped<ChoreLedger>();
         services.AddSingleton<HouseholdWriteGate>();
         services.AddSingleton(TimeProvider.System);
@@ -90,6 +91,7 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
         ChoreEndpoints.Map(app);
         RewardEndpoints.Map(app);
         GroceryEndpoints.Map(app);
+        MealEndpoints.Map(app);
         RouteGroupBuilder feeds = HouseholdWriteGate.SerializeWrites(app.MapGroup("/api/v1/calendar/feeds"));
         feeds.MapGet("", (CalendarFeed feed, Subscriptions subscriptions, CalendarDatabase store) =>
             feed.Status.Cast<object>().Concat(subscriptions.Status(store)));
