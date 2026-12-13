@@ -51,7 +51,8 @@ Apply feature-level diagnostics as each migration slice lands. The diagnostics v
 - [x] MIG-10a Angular preview supports keyboard and touch panel ordering per browser. Draft preservation and reload verified. Local checks passed with 111 NUnit, 25 Vitest, 16 Playwright and 42 killed mutations.
 - [x] MIG-10b Added light and dark themes and per-panel compact and full widths in Display settings. Preferences are stored per browser profile. Tested reload, browser isolation, blocked storage and narrow-screen accessibility.
 - [x] MIG-10c Added hash navigation for Overview, Calendar, Import preview and Settings. Verified direct links, browser history and draft preservation with 19 browser tests and full local gates.
-- [ ] MIG-10 Port navigation, layouts, per-screen preferences, themes, resizing and settings with accessible alternatives.
+- [x] MIG-10d Toggle overview panel visibility and reset panel layout per screen. Navigation remains available for hidden overview panels. Verified persistence, restoration and theme independence.
+- [ ] MIG-10 Finish navigation ordering and display spacing and scaling with accessible controls.
 - [ ] MIG-11 Port profiles, photos, chores, rewards and overview cards.
 - [ ] MIG-12 Port groceries, bulk paste, edit, hide, clear, undo and redo.
 - [ ] MIG-13 Port recipes, images, portions, favorites, meal planning and shopping review.

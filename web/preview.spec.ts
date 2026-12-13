@@ -640,3 +640,61 @@ test("dashboard navigation supports deep links, history and preserved drafts", a
 		"The Settings link should open display controls directly",
 	).toBeVisible();
 });
+
+test("overview panels can be hidden, restored and reset per screen", async ({
+	page,
+}) => {
+	// Arrange
+	await page.goto("/#settings");
+	const navigation = page.getByRole("navigation", { name: "Dashboard" });
+	const calendar = page.getByRole("article", { name: "Calendar" });
+	const showCalendar = page.getByRole("checkbox", {
+		name: "Show Calendar on Overview",
+	});
+	await page.getByText("Display settings", { exact: true }).click();
+	// Act
+	await showCalendar.uncheck({ timeout: 3000 });
+	await page.getByLabel("Calendar width").selectOption("compact");
+	await page.getByLabel("Theme", { exact: true }).selectOption("light");
+	await page.getByRole("button", { name: "Calendar first" }).click();
+	await navigation.getByRole("link", { name: "Overview" }).click();
+	// Assert
+	await expect(
+		calendar,
+		"A hidden calendar should leave the overview",
+	).toBeHidden();
+	await navigation.getByRole("link", { name: "Calendar", exact: true }).click();
+	await expect(
+		calendar,
+		"A hidden overview panel should still be reachable from navigation",
+	).toBeVisible();
+	await navigation.getByRole("link", { name: "Settings" }).click();
+	await page.reload();
+	await page.getByText("Display settings", { exact: true }).click();
+	await expect(
+		showCalendar,
+		"Overview visibility should survive a page reload",
+	).not.toBeChecked();
+	await page.getByRole("button", { name: "Reset layout" }).click();
+	await expect(
+		page.getByLabel("Theme", { exact: true }),
+		"Reset layout should preserve the chosen theme",
+	).toHaveValue("light");
+	await expect(
+		showCalendar,
+		"Reset should show the calendar on Overview again",
+	).toBeChecked();
+	await expect(
+		page.getByLabel("Calendar width"),
+		"Reset should restore the full width",
+	).toHaveValue("full");
+	await navigation.getByRole("link", { name: "Overview" }).click();
+	await expect(
+		page.locator("main > article").first(),
+		"Reset should restore the original panel order",
+	).toHaveAccessibleName("Import preview");
+	await expect(
+		calendar,
+		"Reset should restore the calendar on the overview",
+	).toBeVisible();
+});
