@@ -57,3 +57,7 @@ Tap a camera to open it live, or use Watch here for up to two in-place streams. 
 On Windows with the English desktop speech recognizer, select Ask HomeOS and Speak. Grant permission in your own browser, then tap Stop after one sentence. This sends at most 12 seconds of audio to the local server. Audio is processed in memory without a cloud transcription service. The command box also accepts typing. Check transcribed groceries before pressing Run. Calendar additions and edits require review, and published calendars remain read-only.
 
 Timers run in the current browser. Keep HomeOS open, allow audio, and keep the PC awake. After reloading the page, click Ask HomeOS to enable audio again. Timers do not wake a sleeping PC.
+
+## Seven-day meal planning
+
+Household shows seven dinner slots beginning on the selected date. Pick a saved recipe or enter your own meal. Review shopping list collects matching recipe ingredients. Identical lines appear once with a usage count. Quantities are not combined. Uncheck pantry items before adding the selection. Paste a grocery list accepts one item per line. Undo and Redo cover up to 20 grocery changes within the open tab and reset when the list changes elsewhere.
