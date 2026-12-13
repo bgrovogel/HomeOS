@@ -8,6 +8,14 @@ Organize features around ownership. Calendar owns events and provider links. Hou
 
 Extract a service only after recording evidence of independent scaling, runtime, isolation or deployment needs. A Python inference worker or high-load media processor is a candidate. Record the contract version, failure behavior, timeouts, authorization, observability, deployment cost and rollback before extraction. Do not require a broker or orchestrator to start a household installation.
 
+## Maintainable code
+
+- Follow SOLID at feature boundaries. Give each module one reason to change and keep its data and decisions with its owner. Add vendor implementations behind a small interface when the application genuinely needs interchangeable behavior. Keep each implementation's public promises consistent and keep infrastructure dependencies at the composition boundary.
+- Keep it simple. Start with the smallest implementation that expresses the behavior clearly. Use descriptive names, straightforward control flow and explicit state transitions. Add a helper, interface or shared component when it makes call sites clearer or establishes a real boundary.
+- Keep each business rule in one place. Share validation or calculation code when callers must agree. Favor local code when similar-looking behaviors have different owners or change independently.
+- Make changes easy to trace. Follow a normal entry point through its feature, keep failure handling near the boundary, and name tests for the user-visible behavior they protect. Review state changes, dependencies, and rollback together.
+- Use regression, dependency and complexity checks as evidence during review. Also review responsibility, readability and the cost of a likely next change. Ask whether a new calendar provider, kiosk preference or device adapter can be changed within its owning feature.
+
 ## Product and household boundaries
 
 - Start with independent self-hosted installations. Make initial setup work without an existing account, floor plan, UniFi gear or cloud subscription. Never ship private household defaults. Store capabilities, time zone, language, units, branding and device choices as configuration.
