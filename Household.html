@@ -7,7 +7,7 @@
 </style><link rel=stylesheet href="/shell.css">
 <aside class=rail><div class=logo><span data-icon=house></span>HomeOS</div><nav id=routes></nav><div class=bottom><strong id=clock></strong><br><small>Anna, TX</small></div></aside>
 <div class=workspace><header class=top><div><small id=eyebrow></small><h1 id=heading></h1></div><nav><div class=badge id=health>Connecting…</div><button id=timerButton hidden></button><button id=ask class=primary>Ask HomeOS</button><button id=switchProfile aria-label="Switch profile"><strong id=avatar>F</strong><span id=profileName>Family</span></button><button id=customize>Customize</button></nav></header>
-<div id=msg role=status></div><div id=editBar hidden><header><div><b>Customize this screen</b><p>Drag tiles or use the arrows. Changes save in this browser.</p></div><nav><button id=resetLayout>Reset view</button><button id=done class=primary>Done</button></nav></header><nav id=hiddenTiles></nav><details id=navEdit><summary>Reorder navigation</summary><div id=navRows></div><button id=navDefault>Reset navigation</button></details></div>
+<div id=msg role=status></div><div id=editBar hidden><header><div><b>Customize this screen</b><p>Drag tiles or use the arrows. Changes save in this browser.</p></div><nav><button id=resetLayout>Reset view</button><button id=done class=primary>Done</button></nav></header><nav class=displayTools><label>Display size <select id=displayScale><option value=85>85%</option><option value=100>100%</option><option value=110>110%</option><option value=125>125%</option><option value=140>140%</option></select></label><label>Tile spacing <select id=viewSpacing><option value=8>Compact</option><option value=16>Standard</option><option value=26>Roomy</option></select></label></nav><nav id=hiddenTiles></nav><details id=navEdit><summary>Reorder navigation</summary><div id=navRows></div><button id=navDefault>Reset navigation</button></details></div>
 <section data-view=family><h2 id=title></h2><main id=familyGrid class=arrange><article id=planner><header><small>FAMILY CALENDAR</small><select id=filter aria-label="Filter family calendar"></select></header>
 <nav><button id=today>Today</button><input type=date id=date aria-label=Date></nav><div id=week></div><div id=agenda></div>
 <form id=event><input name=name required placeholder="New event"><input name=time type=time aria-label="Time"><select id=who aria-label=Member></select><button>+ Add</button></form>
@@ -66,7 +66,19 @@
 <section data-view=cameras><header><p id=camNote></p><button id=reload>Refresh snapshots</button></header><div id=wall class=arrange></div></section>
 <dialog id=mealPlanner style="max-width:min(96vw,540px)"><header><h2 id=mealHeading></h2><button id=closeMeal>Close ×</button></header><form id=planForm><input name=dish list=dishes required aria-label="Dinner" placeholder="Recipe or dinner"><button class=primary>Save</button></form><button id=unplan>Remove dinner</button><p id=planStatus role=status></p></dialog>
 <dialog id=shoppingReview style="max-width:min(96vw,570px)"><header><h2>Shop for the week</h2><button id=closeReview>Close ×</button></header><p id=reviewNotes></p><div id=shoppingChecks></div><button id=acceptWeek class=primary>Add selected items</button><p id=reviewStatus role=status></p></dialog>
-<dialog id=renameItem style="max-width:min(96vw,470px)"><h2>Edit grocery</h2><form id=renameForm><input name=label required aria-label="Grocery name"><button class=primary>Save</button><button type=button id=cancelRename>Cancel</button></form><p id=editNote role=status></p></dialog><dialog id=personEditor>
+<dialog id=renameItem style="max-width:min(96vw,470px)"><h2>Edit grocery</h2><form id=renameForm><input name=label required aria-label="Grocery name"><button class=primary>Save</button><button type=button id=cancelRename>Cancel</button></form><p id=editNote role=status></p></dialog><dialog id=styleEditor>
+<header><h2 id=tileHeading>Tile style</h2><button id=cancelStyle>Cancel</button></header>
+<form id=appearance>
+<div id=sample><small>PREVIEW</small><h2 id=sampleName></h2></div>
+<label>Width<select id=columns><option value="auto">Default</option><option value="1">One column</option><option value="2">Two columns</option><option value="3">Three columns</option><option value="full">Full row</option></select></label>
+<label>Height<select id=heightMode><option value="auto">Fit content</option><option value="custom">Custom height</option></select></label>
+<label>Height <output id=heightRead></output><input id=cardHeight type=range min=160 max=780 step=20></label>
+<label>Corner shape <output id=cornerRead></output><input id=cornerRadius type=range min=0 max=56 step=2></label>
+<label>Inner spacing <output id=spaceRead></output><input id=innerSpace type=range min=0 max=48 step=2></label>
+<label>Tile color<select id=tint><option value="">Original</option><option value="#20423e">Forest</option><option value="#293f60">Ocean</option><option value="#503349">Berry</option><option value="#503c2b">Cinnamon</option><option value="#393459">Iris</option><option value="#15191f">Graphite</option></select></label>
+<nav><button type=button id=tileDefault>Restore default</button><button class=primary>Apply style</button></nav>
+</form></dialog>
+<dialog id=personEditor>
 <header><h2>Edit profile</h2><button id=cancelPerson>Close ×</button></header>
 <form id=personForm>
 <strong id=previewPerson></strong>

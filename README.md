@@ -65,3 +65,9 @@ Household shows seven dinner slots beginning on the selected date. Pick a saved 
 ## Family profiles
 
 Use the profile button in the top bar to select Family or add a member. Family keeps the original shared layout. Each member has a separate layout, menu order, favorites and last-selected profile in this browser. Names and accent colors are shared on the local server. The selected calendar view includes shared events. Shopping, meal plans, timers on this browser and connected devices remain shared. Profiles provide personalization only and do not enforce permissions.
+
+## No-code design standard
+
+Use Customize and the Style button on a tile. Set width, automatic or fixed height, corner radius, padding and color. Narrow layouts constrain column spans. The 3D control rail is one column. Reset one tile with Restore default. Display size and tile spacing apply to the current profile across views on this browser. Profile photos are local square JPEG thumbnails. The Family view is permanent. Removing a personal profile moves its events, feed assignments and chores to Family. Site data and local backup files may retain older preferences and records.
+
+For every new feature, use a stable tile identifier, register a readable name, apply the common layout editor and preserve preferences across updates. Include touch controls for moving, sizing, styling, hiding and restoring tiles. Keep user-created content editable with a clear removal or undo path. Document fixed constraints. Test mobile width, profile isolation and reload persistence with disposable data. Keep sensitive household data out of Git.
