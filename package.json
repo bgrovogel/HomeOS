@@ -11,7 +11,7 @@
   },
   "scripts": {
     "lint": "eslint .",
-    "test:unit": "node --test calendar-feed.test.mjs ha-auth.test.mjs server-access.test.mjs",
+    "test:unit": "node --test calendar-feed.test.mjs ha-auth.test.mjs server-access.test.mjs launch-token.test.mjs",
     "test:e2e": "node calendar.test.mjs && node meals.test.mjs",
     "test:mutation": "node mutate.mjs",
     "test": "npm run lint && npm run test:unit && npm run test:mutation && npm run test:e2e"
