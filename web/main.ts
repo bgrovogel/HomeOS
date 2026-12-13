@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from "@angular/core";
 import { bootstrapApplication } from "@angular/platform-browser";
 import { routes } from "./dashboard-routes";
 import { hosting, profileOwners, readHosting } from "./src/core/hosting";
+import { Assistant } from "./src/features/assistant/assistant";
 import { Agenda } from "./src/features/calendar/agenda";
 import { formatDay, parseRange } from "./src/features/calendar/contract";
 import { Chores } from "./src/features/chores/chores";
@@ -31,7 +32,16 @@ const panelRoutes: Partial<Record<Panel, string>> = {
 };
 
 @Component({
-	imports: [Agenda, Chores, Profiles, Rewards, OverviewCard, Groceries, Meals],
+	imports: [
+		Agenda,
+		Assistant,
+		Chores,
+		Profiles,
+		Rewards,
+		OverviewCard,
+		Groceries,
+		Meals,
+	],
 	selector: "homeos-preview",
 	host: { "(window:hashchange)": "updateRoute()" },
 	templateUrl: "./dashboard.html",
@@ -39,6 +49,8 @@ const panelRoutes: Partial<Record<Panel, string>> = {
 class CalendarPreview {
 	protected readonly host = inject(hosting);
 	protected readonly temporary = signal(false);
+	protected readonly calendarVersion = signal(0);
+	protected readonly refreshCalendar = (version: number) => version + 1;
 	protected readonly availableRoutes = routes.filter(
 		(item) =>
 			(item.id !== "calendar" &&

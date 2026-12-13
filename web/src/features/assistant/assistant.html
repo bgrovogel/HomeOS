@@ -1,0 +1,58 @@
+<div class="launch">
+ @if(timers().length){
+ <button type="button" class="timer-button" [class.ring]="ringing()" (click)="open(assistant)">{{headline()}}</button>
+ }
+ <button type="button" (click)="open(assistant)">Ask HomeOS</button>
+</div>
+<dialog #assistant class="assistant" aria-labelledby="assistant-heading" (close)="closed()">
+ <header>
+ <h2 id="assistant-heading">Ask HomeOS</h2>
+ <button type="button" (click)="assistant.close()">Close</button>
+ </header>
+ @if(speechSupported){
+ <p>Speech is recognized on this device. Tap Speak, say your request, then tap Stop.</p>
+ } @else {
+ <p>Speech is not available in this browser. Type your request instead.</p>
+ }
+ <div class="speech">
+ <button type="button" [disabled]="!speechSupported || (busy() && !listening())" (click)="listen(command, assistant)">{{listening() ? 'Stop listening' : 'Speak'}}</button>
+ <span role="status">{{status()}}</span>
+ </div>
+ <form (submit)="$event.preventDefault(); run(command)">
+ <input #command aria-label="Command" placeholder="Type or speak a request" autocomplete="off" maxlength="500" required />
+ <button type="submit" [disabled]="busy()">Run</button>
+ </form>
+ @if(timers().length){
+ <ul class="timers" aria-label="Timers">
+ @for(timer of timers(); track timer.id){
+ <li>
+ <span>{{timer.name}}</span>
+ <b>{{remaining(timer)}}</b>
+ @if(pausable(timer)){
+ <button type="button" [attr.aria-label]="(timer.paused ? 'Resume ' : 'Pause ') + timer.name" (click)="pause(timer)">{{timer.paused ? 'Resume' : 'Pause'}}</button>
+ }
+ <button type="button" [attr.aria-label]="(timer.rang ? 'Dismiss ' : 'Cancel ') + timer.name" (click)="cancel(timer)">{{timer.rang ? 'Dismiss' : 'Cancel'}}</button>
+ </li>
+ }
+ </ul>
+ }
+ @if(review(); as proposal){
+ <form #reviewForm class="review" (submit)="$event.preventDefault(); save(reviewForm, command)">
+ <small>LOCAL CALENDAR</small>
+ <input name="name" aria-label="Event title" maxlength="200" required [value]="proposal.draft.name" />
+ <input name="day" type="date" aria-label="Event date" required [value]="proposal.draft.day" />
+ <input name="time" type="time" aria-label="Event time" [value]="proposal.draft.time?.slice(0, 5) ?? ''" />
+ <select name="person" aria-label="Event owner">
+ @for(owner of owners(); track owner){<option [value]="owner" [selected]="owner === proposal.draft.person">{{owner}}</option>}
+ </select>
+ <button type="submit" [disabled]="busy()">Save event</button>
+ <button type="button" (click)="discard()">Discard</button>
+ </form>
+ }
+ <p>Keep this tab open and the screen awake for timer alerts.</p>
+ <div class="examples">
+ @for(example of examples; track example){
+ <button type="button" (click)="useExample(command, example)">{{example}}</button>
+ }
+ </div>
+</dialog>
