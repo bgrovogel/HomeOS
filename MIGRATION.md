@@ -52,7 +52,8 @@ Apply feature-level diagnostics as each migration slice lands. The diagnostics v
 - [x] MIG-10b Added light and dark themes and per-panel compact and full widths in Display settings. Preferences are stored per browser profile. Tested reload, browser isolation, blocked storage and narrow-screen accessibility.
 - [x] MIG-10c Added hash navigation for Overview, Calendar, Import preview and Settings. Verified direct links, browser history and draft preservation with 19 browser tests and full local gates.
 - [x] MIG-10d Toggle overview panel visibility and reset panel layout per screen. Navigation remains available for hidden overview panels. Verified persistence, restoration and theme independence.
-- [ ] MIG-10 Finish navigation ordering and display spacing and scaling with accessible controls.
+- [x] MIG-10e Persist kiosk display scale and panel spacing per browser. Verified selected values after reload, layout reset and phone overflow at 125 percent.
+- [ ] MIG-10 Finish navigation ordering with accessible controls. Add feature-specific layout choices as their dashboard panels migrate.
 - [ ] MIG-11 Port profiles, photos, chores, rewards and overview cards.
 - [ ] MIG-12 Port groceries, bulk paste, edit, hide, clear, undo and redo.
 - [ ] MIG-13 Port recipes, images, portions, favorites, meal planning and shopping review.
