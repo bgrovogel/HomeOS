@@ -1,0 +1,32 @@
+$ErrorActionPreference = 'Stop'
+Set-Location $PSScriptRoot
+if (Test-Path .dotnet/dotnet.exe) {
+    $env:DOTNET_ROOT = "$PWD\.dotnet"
+    $env:Path = "$env:DOTNET_ROOT;$env:Path"
+}
+function Invoke-Check([string]$file, [string[]]$options) {
+    & $file @options
+    if ($LASTEXITCODE -ne 0) { throw "$file $options failed" }
+}
+Invoke-Check dotnet @('restore','HomeOS.slnx','--locked-mode')
+Invoke-Check dotnet @('tool','restore')
+Invoke-Check dotnet @('format','HomeOS.slnx','whitespace','--no-restore','--verify-no-changes')
+$results = Join-Path "$PWD/TestResults" ([guid]::NewGuid())
+Invoke-Check dotnet @('test','--no-restore','--coverlet','--coverlet-output-format','cobertura','--results-directory',$results)
+$report = Get-ChildItem $results -Filter 'coverage.cobertura*.xml'
+if (@($report).Count -ne 1) { throw 'Expected one fresh coverage report' }
+[xml]$data = Get-Content $report.FullName -Raw
+foreach ($name in 'HomeOS.Core','HomeOS.Api') {
+    $part = $data.coverage.packages.package | Where-Object name -eq $name
+    if (!$part -or [double]$part.'line-rate' -lt 0.90 -or [double]$part.'branch-rate' -lt 0.85) {
+        throw "Coverage below threshold for $name"
+    }
+}
+Push-Location tests/HomeOS.Tests
+try { Invoke-Check dotnet @('stryker','-p','HomeOS.Core.csproj','-t','mtp','-b','80') }
+finally { Pop-Location }
+Push-Location web
+try {
+    Invoke-Check npm.cmd @('audit','--audit-level=high')
+    foreach ($task in 'check','build','test','e2e') { Invoke-Check npm.cmd @('run',$task) }
+} finally { Pop-Location }

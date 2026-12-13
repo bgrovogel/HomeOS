@@ -15,3 +15,14 @@ survey/
 *.png
 *.webp
 *.pdf
+.dotnet/
+.sdk-cache/
+**/obj/
+**/bin/
+**/TestResults/
+**/StrykerOutput/
+**/dist/
+**/coverage/
+**/playwright-report/
+**/test-results/
+.vs/

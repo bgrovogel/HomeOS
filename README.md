@@ -108,3 +108,7 @@ Use Node 22.22 or later in the Node 22 series and installed Chrome. Run npm ci -
 - npm run test:e2e runs the calendar and meal workflows sequentially using a temporary household on port 4199.
 
 For each bug fix, add a test reproducing the failure. For new features include relevant unit and browser coverage. Run the full suite before committing. These checks do not exercise real provider credentials or physical devices.
+ 
+## Architecture and migration
+
+See [engineering standards and preview setup](ENGINEERING.md) for the .NET and React pilot. The existing dashboard remains the default.

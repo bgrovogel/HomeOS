@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/HomeOS.Api/HomeOS.Api.csproj" />
+    <Project Path="src/HomeOS.Core/HomeOS.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/HomeOS.Tests/HomeOS.Tests.csproj" />
+  </Folder>
+</Solution>

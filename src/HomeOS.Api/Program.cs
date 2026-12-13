@@ -1,0 +1,19 @@
+using HomeOS.Core;
+using System.Globalization;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(server => server.AddServerHeader = false);
+var app = builder.Build();
+app.MapGet("/api/v1/calendar/window", (string? day) =>
+{
+    if (!DateOnly.TryParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture,
+            DateTimeStyles.None, out var date) || CalendarWindow.Around(date) is not { } window)
+    {
+        return Results.Problem(statusCode: 400, title: "Choose a valid calendar date within the supported range.");
+    }
+
+    return Results.Ok(window);
+});
+app.Run();
+
+public partial class Program;

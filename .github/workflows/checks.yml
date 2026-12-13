@@ -17,3 +17,20 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm test
 
+  foundation:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.101
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26.15.0
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --prefix web --ignore-scripts
+      - run: ./Verify.ps1
