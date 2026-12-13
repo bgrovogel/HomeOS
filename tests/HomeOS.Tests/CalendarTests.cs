@@ -1,5 +1,4 @@
 using HomeOS.Core;
-using Microsoft.AspNetCore.Mvc.Testing;
 using System.Net;
 using System.Text.Json;
 
@@ -58,7 +57,7 @@ public sealed class CalendarTests
     public async Task WindowLeapDayReturnsInclusiveDates()
     {
         // Arrange
-        await using var app = new WebApplicationFactory<Program>();
+        await using var app = new IsolatedHost();
         using var client = app.CreateClient();
         var url = new Uri("/api/v1/calendar/window?day=2028-02-29", UriKind.Relative);
 
@@ -79,7 +78,7 @@ public sealed class CalendarTests
     public async Task WindowInvalidInputReturnsProblemDetails(string query)
     {
         // Arrange
-        await using var app = new WebApplicationFactory<Program>();
+        await using var app = new IsolatedHost();
         using var client = app.CreateClient();
         var url = new Uri("/api/v1/calendar/window" + query, UriKind.Relative);
 

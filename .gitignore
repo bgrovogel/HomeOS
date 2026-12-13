@@ -27,3 +27,4 @@ survey/
 **/test-results/
 .vs/
 web/.angular/
+*.db-*

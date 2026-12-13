@@ -1,0 +1,26 @@
+import { InjectionToken } from "@angular/core";
+import * as v from "valibot";
+
+const capabilities = v.pipe(
+	v.strictObject({
+		profile: v.picklist(["Development", "Local", "Hybrid", "Cloud"]),
+		calendar: v.boolean(),
+	}),
+	v.check((value) => value.calendar === (value.profile !== "Cloud")),
+);
+export const hosting = new InjectionToken<v.InferOutput<
+	typeof capabilities
+> | null>("HomeOS host");
+
+export async function readHosting() {
+	try {
+		const response = await fetch("/api/v1/capabilities", {
+			cache: "no-store",
+			signal: AbortSignal.timeout(5000),
+		});
+		if (response.ok) return v.parse(capabilities, await response.json());
+	} catch {
+		/* Keep the calendar hidden when host configuration is unavailable. */
+	}
+	return null;
+}

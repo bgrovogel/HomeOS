@@ -116,3 +116,5 @@ For each bug fix, add a test reproducing the failure. For new features include r
 See [engineering standards and preview setup](ENGINEERING.md) for the .NET and Angular pilot. The existing dashboard remains the default.
 
 See [HomeOS standards and architecture decision](STANDARDS.md).
+
+[Hosting profiles and pilot configuration](ENGINEERING.md#hosting-profiles)

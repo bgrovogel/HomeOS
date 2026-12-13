@@ -1,6 +1,6 @@
 # HomeOS architecture and quality gates
 
-The existing Node dashboard remains active. The pilot uses ASP.NET Core, a framework-independent C# core and a strict TypeScript Angular client. The window preview shows inclusive dates. The calendar editor stores changes only in the preview process. Restarting the preview API resets all appointments. Imported fixtures remain read-only. Try February 28 through March 1, 2028 to see synthetic events. It has no access to accounts, household data or devices.
+The existing Node dashboard remains active. The pilot uses ASP.NET Core, a framework-independent C# core and a strict TypeScript Angular client. The window preview shows inclusive dates. In Development the calendar editor stores changes only in the preview process. Restarting the preview API resets all appointments. Imported fixtures remain read-only. Try February 28 through March 1, 2028 to see synthetic events. It has no access to accounts, household data or devices.
 
 ## Verify on Windows
 
@@ -24,3 +24,27 @@ For manual preview use two terminals. Run dotnet run --project src/HomeOS.Api --
 - Before network rollout, test authentication, permissions, secret redaction, backups and recovery. Track load, visual regression, cross-browser, physical screen and security testing in BACKLOG.md. Repository branch enforcement is separate.
 
 See [HomeOS standards and architecture decision](STANDARDS.md).
+
+## Hosting profiles
+
+The Angular client discovers server capabilities at GET /api/v1/capabilities. An invalid or unavailable response hides editing. The active Node household is separate from every pilot profile.
+
+| HomeOS__Profile | Calendar behavior | Network behavior |
+|---|---|---|
+| Development (default) | Sample appointments and simulated imports in disposable SQLite memory | No remote account |
+| Local | Empty household calendar in a dedicated SQLite file | Local only |
+| Hybrid | Same durable local behavior | Cloud connectors disabled pending pairing and consent |
+| Cloud | Date-window calculation and capability discovery only | No household endpoints, device links or database |
+
+For a Local pilot run the following in a separate PowerShell terminal from the repository root. Keep the same generated household GUID for subsequent launches. Use an empty, dedicated file on a local disk. Do not reuse any existing application database.
+
+    $env:HomeOS__Profile = 'Local'
+    $env:HomeOS__Household = [guid]::NewGuid().ToString()
+    $env:HomeOS__Database = Join-Path $env:LOCALAPPDATA "HomeOS-pilot.db"
+    dotnet run --project src/HomeOS.Api --urls http://127.0.0.1:5187
+
+Launch the web preview as above. For Hybrid use the same household ID and database path. Persistent profiles support the shared Family owner only until the profile migration. Never put the SQLite file, sidecars or configuration secrets in source control.
+
+Scope is fixed by server configuration. Every row uses a household and appointment composite key. A database concurrency token enforces stale-write rejection and detached dates use a single SaveChanges transaction. This boundary assumes one trusted installation per host. It is not authentication. Keep all deployments on loopback. Initial schema creation uses EnsureCreated. Versioned upgrades, restore rehearsal and migration of household records remain open in MIG-09.
+
+Cloud is a stateless capability demonstration. Before offering hosted calendar writes, implement authenticated household resolution, shared durable storage with conditional writes, request deduplication and a managed scheduling adapter. Verify multiple worker instances and cold starts using the same tests. Before enabling Hybrid connectivity require explicit pairing, revocation, encrypted transport and offline reconciliation tests. No provider resources are provisioned by these settings.

@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Mvc.Testing;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -25,7 +24,7 @@ public sealed class AppointmentApiTests
     public async Task CreatedAppointmentCanBeEditedThenDeleted()
     {
         // Arrange
-        await using var app = new WebApplicationFactory<Program>();
+        await using var app = new IsolatedHost();
         using var client = app.CreateClient();
         using var created = await client.PostAsJsonAsync(new Uri(Path, UriKind.Relative), Draft("Tea"));
         Assert.That(created.StatusCode, Is.EqualTo(HttpStatusCode.Created));
@@ -56,7 +55,7 @@ public sealed class AppointmentApiTests
     public async Task InvalidDraftIsRejected(string name, string repeat, string? time, string? end, string? until)
     {
         // Arrange
-        await using var app = new WebApplicationFactory<Program>();
+        await using var app = new IsolatedHost();
         using var client = app.CreateClient();
         var draft = Draft(name, "2028-02-26", repeat, time, end, until);
 
@@ -71,7 +70,7 @@ public sealed class AppointmentApiTests
     public async Task SimultaneousChangesAllowOnlyOneWriter()
     {
         // Arrange
-        await using var app = new WebApplicationFactory<Program>();
+        await using var app = new IsolatedHost();
         using var client = app.CreateClient();
         var uri = new Uri(Path + "/lesson", UriKind.Relative);
         using var original = await client.GetAsync(uri);
@@ -94,7 +93,7 @@ public sealed class AppointmentApiTests
     public async Task DetachedDateSurvivesSeriesChangesAndRemoval()
     {
         // Arrange
-        await using var app = new WebApplicationFactory<Program>();
+        await using var app = new IsolatedHost();
         using var client = app.CreateClient();
         var series = new Uri(Path + "/practice", UriKind.Relative);
         var occurrence = new Uri(Path + "/practice?occurrence=2028-02-28", UriKind.Relative);
@@ -122,7 +121,7 @@ public sealed class AppointmentApiTests
     public async Task InvalidDetachedEditLeavesOriginalOccurrenceIntact()
     {
         // Arrange
-        await using var app = new WebApplicationFactory<Program>();
+        await using var app = new IsolatedHost();
         using var client = app.CreateClient();
         var uri = new Uri(Path + "/practice", UriKind.Relative);
         var date = new Uri(Path + "/practice?occurrence=2028-02-28", UriKind.Relative);
