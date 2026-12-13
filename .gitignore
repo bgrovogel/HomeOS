@@ -17,6 +17,16 @@ survey/
 !docs/mig-13-meals.png
 !docs/mig-14-assistant-review.png
 !docs/mig-14-assistant-phone.png
+!docs/mig-17/house-desktop-dark.png
+!docs/mig-17/house-desktop-light.png
+!docs/mig-17/house-desktop-walk-evening.png
+!docs/mig-17/house-phone-dark.png
+!docs/mig-17/house-phone-light.png
+!docs/mig-17/house-phone-plan.png
+!docs/mig-17/house-tablet-dark.png
+!docs/mig-17/house-tablet-light.png
+!docs/mig-17/house-wall-dark.png
+!docs/mig-17/house-wall-light.png
 *.webp
 *.pdf
 .dotnet/
