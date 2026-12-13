@@ -7,6 +7,7 @@ Apply these conventions to new and changed code. Use source scanners or build ch
 - .NET treats warnings as errors with the latest recommended analyzers and nullable reference types. Test projects run NUnit and NSubstitute analyzers. A Roslyn check rejects classic NUnit assertions. Angular uses strict TypeScript and strict template checking.
 - C# production projects generate XML documentation and fail on undocumented public API. Document contracts once and use `<inheritdoc />` for implementations. Use JSDoc for public Angular component and service members. The C# rule is compiler-enforced. The JSDoc convention is reviewed pending automation.
 - Playwright specs import the shared fixture. A TypeScript source check rejects direct imports of Playwright test helpers and reports assertions without failure messages. The fixture checks that the isolated preview sends a frame-ancestors policy on its HTML entry point. Playwright uses zero retries.
+- Roslyn measures production methods and constructors against 50 lines and cyclomatic complexity 12. Existing overages have per-method limits that must fall when the code improves.
 - Browser accessibility tests scan every shared dashboard route and verify its primary heading at phone width.
 - The Core project dependency check, coverage floors, mutation floor and Angular bundle budgets run in CI. The production build fails above 450 kB initially, 275 kB for any script or 8 kB for any component stylesheet.
 
@@ -22,7 +23,6 @@ Apply these conventions to new and changed code. Use source scanners or build ch
 | Architecture | Keep Core independent of frameworks, persistence and devices. Enforce dependency direction in project and source references. Keep Angular shared code independent of features, and compose features through public contracts at the application boundary. |
 | Accessibility | Scan every navigable view with axe or document the reason for an exception. Check keyboard, touch and focus flow in browser tests. |
 | Documentation | Keep a README in each project and top-level source or tooling directory. Describe its purpose and dependency boundaries. Keep a repository map and check relative Markdown links, anchors and pinned source references. |
-| Complexity | Use 50 lines and cyclomatic complexity 12 as review limits for C# production methods and constructors. Record and ratchet existing exceptions when adding automated measurement. |
 | Change review | Use a pull request checklist for regression evidence, validation, logged data, privacy, accessibility, documentation and rollback. Add contract, restart, offline and recovery checks around stateful and device workflows. |
 
 The pending automation is tracked in [the migration tracker](MIGRATION.md). New work follows the conventions during the rollout. Existing tests use synthetic fixtures and loopback services.

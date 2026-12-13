@@ -24,20 +24,12 @@ public sealed class AssertionConventionTests
     public void EveryNUnitSourceUsesTheConstraintModel()
     {
         // Arrange
-        DirectoryInfo? root = new(AppContext.BaseDirectory);
-        while (root is not null && !File.Exists(Path.Combine(root.FullName, "HomeOS.slnx")))
-        {
-            root = root.Parent;
-        }
-
-        Assert.That(root, Is.Not.Null, "The convention gate must locate the HomeOS source checkout.");
-        string[] paths = Directory.GetFiles(Path.Combine(root!.FullName, "tests", "HomeOS.Tests"), "*.cs")
-            .Order(StringComparer.Ordinal)
-            .ToArray();
+        string root = ConventionSources.FindRoot();
+        string[] paths = ConventionSources.FindCSharp(root, "tests");
 
         // Act
         string[] issues = paths
-            .SelectMany(path => AssertionConventions.FindLegacyCalls(Path.GetRelativePath(root.FullName, path), File.ReadAllText(path)))
+            .SelectMany(path => AssertionConventions.FindLegacyCalls(Path.GetRelativePath(root, path), File.ReadAllText(path)))
             .ToArray();
 
         // Assert
