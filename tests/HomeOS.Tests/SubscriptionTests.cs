@@ -29,20 +29,26 @@ public sealed class SubscriptionTests
         string other = await client.GetStringAsync(sam);
 
         // Assert
-        Assert.That(created.StatusCode, Is.EqualTo(HttpStatusCode.Created),
-            "Linking the first subscription should succeed.");
-        Assert.That(duplicate.StatusCode, Is.EqualTo(HttpStatusCode.Conflict),
-            "Linking the same source again should return Conflict.");
-        Assert.That(listing, Does.Not.Contain("private-test").And.Contain(provider),
-            "The subscription list should identify the provider without leaking the URL credential.");
-        Assert.That(own, Does.Contain("Sample appointment"), "The selected owner should see the imported appointment.");
-        Assert.That(other, Does.Not.Contain("Sample appointment"),
-            "An unrelated owner should not see the imported appointment.");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(created.StatusCode, Is.EqualTo(HttpStatusCode.Created),
+                "Linking the first subscription should succeed.");
+            Assert.That(duplicate.StatusCode, Is.EqualTo(HttpStatusCode.Conflict),
+                "Linking the same source again should return Conflict.");
+            Assert.That(listing, Does.Not.Contain("private-test").And.Contain(provider),
+                "The subscription list should identify the provider without leaking the URL credential.");
+            Assert.That(own, Does.Contain("Sample appointment"), "The selected owner should see the imported appointment.");
+            Assert.That(other, Does.Not.Contain("Sample appointment"),
+                "An unrelated owner should not see the imported appointment.");
+        }
         using HttpResponseMessage deleted = await client.DeleteAsync(created.Headers.Location);
-        Assert.That(deleted.StatusCode, Is.EqualTo(HttpStatusCode.NoContent),
-            "Removing an existing subscription should return No Content.");
-        Assert.That(await client.GetStringAsync(alex), Does.Not.Contain("Sample appointment"),
-            "Removing the subscription should clear its imported appointment.");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(deleted.StatusCode, Is.EqualTo(HttpStatusCode.NoContent),
+                "Removing an existing subscription should return No Content.");
+            Assert.That(await client.GetStringAsync(alex), Does.Not.Contain("Sample appointment"),
+                "Removing the subscription should clear its imported appointment.");
+        }
     }
 
     [TestCase("Apple", "https://icloud.com.invalid/example")]

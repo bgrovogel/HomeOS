@@ -37,6 +37,23 @@ public sealed class AssertionConventionTests
             "The scanner should reject absent and blank assertion messages.");
     }
 
+    [TestCase("Assert.That(first, Is.True); Assert.That(second, Is.True);", 1)]
+    [TestCase("using (Assert.EnterMultipleScope()) { Assert.That(first, Is.True); Assert.That(second, Is.True); }", 0)]
+    [TestCase("using IDisposable scope = Assert.EnterMultipleScope(); Assert.That(first, Is.True); Assert.That(second, Is.True);", 0)]
+    [TestCase("Assert.Multiple(() => { Assert.That(first, Is.True); Assert.That(second, Is.True); });", 0)]
+    [TestCase("// Prerequisite before reading the result\nAssert.That(hasResult, Is.True); Assert.That(result, Is.True);", 0)]
+    public void RecognizesIndependentAssertionsOutsideMultipleScopes(string snippet, int expected)
+    {
+        // Arrange
+        string source = $"class Example {{ void Check() {{\n{snippet}\n}} }}";
+
+        // Act
+        string[] issues = AssertionConventions.FindUngroupedAssertions("Example.cs", source).ToArray();
+
+        // Assert
+        Assert.That(issues, Has.Length.EqualTo(expected), "Independent assertions should share a scope while prerequisites may fail immediately.");
+    }
+
     [Test]
     public void EveryNUnitSourceUsesConstraintAssertionsWithMessages()
     {
@@ -61,6 +78,7 @@ public sealed class AssertionConventionTests
         string relative = Path.GetRelativePath(root, path);
         string source = File.ReadAllText(path);
         return AssertionConventions.FindLegacyCalls(relative, source)
-            .Concat(AssertionConventions.FindMissingMessages(relative, source));
+            .Concat(AssertionConventions.FindMissingMessages(relative, source))
+            .Concat(AssertionConventions.FindUngroupedAssertions(relative, source));
     }
 }
