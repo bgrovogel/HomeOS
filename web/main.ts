@@ -1,8 +1,10 @@
 import { Component, signal } from "@angular/core";
 import { bootstrapApplication } from "@angular/platform-browser";
+import { Agenda } from "./agenda";
 import { formatDay, parseRange } from "./contract";
 
 @Component({
+	imports: [Agenda],
 	selector: "homeos-preview",
 	template: `
  <main>
@@ -14,7 +16,7 @@ import { formatDay, parseRange } from "./contract";
  <button type="submit" [disabled]="busy()">Preview dates</button>
  </form>
  <output aria-live="polite">{{ message() }}</output>
- </main>`,
+ <homeos-calendar/></main>`,
 })
 class CalendarPreview {
 	readonly message = signal("Choose a date to see the import range.");

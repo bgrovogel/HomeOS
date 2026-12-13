@@ -4,7 +4,7 @@ export default defineConfig({
 	test: {
 		include: ["*.test.ts"],
 		coverage: {
-			include: ["contract.ts"],
+			include: ["contract.ts", "calendar.ts"],
 			thresholds: { lines: 90, branches: 85, functions: 90, statements: 90 },
 		},
 	},
