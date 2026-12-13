@@ -24,6 +24,7 @@ param(
     [switch]$IncludeLegacy,
     [switch]$Json
 )
+#Requires -Version 7.0
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Pilot.Common.ps1')
 trap { [Console]::Error.WriteLine('error: ' + (Get-RedactedText -Text $_.Exception.Message)); exit 1 }

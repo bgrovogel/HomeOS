@@ -1,32 +1,143 @@
 # Shared helpers for the HomeOS pilot scripts in this folder. Dot-source this file. Do not run it directly.
-# Works in Windows PowerShell 5.1 and PowerShell 7 on Windows and Linux.
+# Requires PowerShell 7 on Windows or Linux.
 Add-Type -AssemblyName System.Net.Http
 
+# Redaction is a denylist of known secret shapes. It reduces the chance of a leak but cannot prove there is none,
+# so free-text logs are never copied into reports (see Get-SafeLogLines). Review any report before sharing it.
+$script:SecretWords = 'token|secret|password|passwd|pwd|pass|apikey|api_key|api-key|credential|session|private|key'
+$script:RedactionRules = @(
+    @{ Pattern = '(?s)-----BEGIN [A-Z0-9 ]+-----.*?(?:-----END [A-Z0-9 ]+-----|\z)'; Replacement = '[redacted key block]' },
+    @{ Pattern = '(?im)\b((?:set-)?cookie|proxy-authorization|x-[a-z0-9-]*(?:key|token|auth|secret|access|session)[a-z0-9-]*)(\s*:\s*)[^\r\n]*'; Replacement = '$1$2[redacted]' },
+    @{ Pattern = '(?i)\b(authorization\s*[:=]\s*)(?:(?:bearer|basic)\s+)?[^\s,;"'']+'; Replacement = '$1[redacted]' },
+    @{ Pattern = '(?i)\bbearer\s+[A-Za-z0-9._~+/=-]{8,}'; Replacement = 'Bearer [redacted]' },
+    @{ Pattern = '(?i)(\b[a-z][a-z0-9+.-]*://)[^/\s@]+@'; Replacement = '$1[redacted credentials]@' },
+    @{ Pattern = '(?i)\bwebcals?://[^\s"''<>]+'; Replacement = '[redacted calendar link]' },
+    @{ Pattern = '(?i)\bhttps?://\S*(?:\.ics\b|calendar\.google\.com|icloud\.com|outlook\.(?:live|office365|office)\.com)\S*'; Replacement = '[redacted calendar link]' },
+    @{ Pattern = '(?i)\b(https?://(?!(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?(?:[/?#\s]|$))[^/\s?#"''<>]+)[/?#][^\s"''<>]*'; Replacement = '$1/[redacted]' },
+    @{ Pattern = '(?i)(\bhttps?://[^\s?#"'']+)\?[^\s#"'']+'; Replacement = '$1?[redacted]' },
+    @{ Pattern = '(?i)\b([A-Za-z0-9_.-]*(?:' + $script:SecretWords + ')[A-Za-z0-9_.-]*)("?\s*[=:]\s*)("[^"]*"|''[^'']*''|[^\r\n,;&"'']+)'; Replacement = '$1$2[redacted]' },
+    @{ Pattern = '\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*'; Replacement = '[redacted token]' },
+    @{ Pattern = '\b(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}'; Replacement = '[redacted token]' },
+    @{ Pattern = '\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b'; Replacement = '[redacted id]' },
+    @{ Pattern = '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+'; Replacement = '[redacted email]' },
+    @{ Pattern = '\\\\[A-Za-z0-9._$-]+\\[^\s"'']*'; Replacement = '[redacted network path]' },
+    @{ Pattern = '(?i)\b[A-Za-z]:[\\/]+Users[\\/]+[^\\/\s"'']+'; Replacement = '~' },
+    @{ Pattern = '(?i)(?<![\w.-])/(?:home|Users)/[^/\s"'']+'; Replacement = '~' },
+    @{ Pattern = '(?i)\b(?:connections|ha-url|house|previous)\.json\b'; Replacement = '[redacted private file]' },
+    @{ Pattern = '(?i)\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:local|lan|home|internal|localdomain|corp|intranet)\b'; Replacement = '[redacted host]' },
+    @{ Pattern = '\b(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}\b'; Replacement = '[redacted address]' },
+    @{ Pattern = '(?<![\w:.%])[0-9A-Fa-f]{0,4}(?::[0-9A-Fa-f]{0,4}){2,7}(?![\w:])'; Evaluator = {
+            param($match)
+            $value = $match.Value
+            if ($value -eq '::1') { return $value }
+            $groups = $value.Split(':').Count
+            if ($value.Contains('::') -or $groups -ge 6 -or ($groups -ge 3 -and $value -match '[A-Fa-f]')) { return '[redacted address]' }
+            return $value
+        }
+    },
+    @{ Pattern = '\b(?!127\.|0\.0\.0\.0\b)(?:\d{1,3}\.){3}\d{1,3}\b'; Replacement = '[redacted address]' },
+    @{ Pattern = '\b(?:[0-9a-fA-F]{64}|[0-9a-fA-F]{32})\b'; Replacement = '[redacted token]' },
+    @{ Pattern = '[A-Za-z0-9+/_=-]{32,}'; Evaluator = {
+            param($match)
+            $value = $match.Value
+            $mixed = $value -cmatch '[A-Z]' -and $value -cmatch '[a-z]' -and $value -match '\d'
+            if ($mixed -or $value.EndsWith('=') -or $value.Contains('+')) { return '[redacted token]' }
+            return $value
+        }
+    }
+)
+$profileFolder = [Environment]::GetFolderPath('UserProfile')
+if ($profileFolder -and $profileFolder.Length -gt 3) { $script:RedactionRules = @(@{ Pattern = '(?i)' + [regex]::Escape($profileFolder); Replacement = '~' }) + $script:RedactionRules }
+
 function Get-RedactedText {
-    <# Masks tokens, links, query strings, addresses and identifiers so output can be shared. #>
+    <# Masks known secret shapes. Not a guarantee: free text must not be copied into reports. #>
     param([AllowEmptyString()][string]$Text, [string[]]$Secrets = @())
     if ([string]::IsNullOrEmpty($Text)) { return $Text }
     $result = $Text
     foreach ($secret in $Secrets) {
         if ($secret -and $secret.Length -ge 4) { $result = $result.Replace($secret, '[redacted]') }
     }
-    $profileFolder = [Environment]::GetFolderPath('UserProfile')
-    if ($profileFolder -and $profileFolder.Length -gt 3) { $result = $result.Replace($profileFolder, '~') }
-    $rules = @(
-        @('(?i)\b(authorization\s*[:=]\s*)(?:bearer\s+|basic\s+)?[^\s,;"'']+', '$1[redacted]'),
-        @('(?i)\bbearer\s+[A-Za-z0-9._~+/=-]{8,}', 'Bearer [redacted]'),
-        @('(?i)\b[a-z][a-z0-9+.-]*://[^/\s@]*:[^/\s@]*@', '[redacted credentials]@'),
-        @('(?i)\b(?:webcal|https?)://\S*(?:\.ics\b|calendar\.google\.com|icloud\.com|outlook\.(?:live|office365|office)\.com)\S*', '[redacted calendar link]'),
-        @('(?i)(\bhttps?://[^\s?#"'']+)\?[^\s#"'']+', '$1?[redacted]'),
-        @('(?i)\b([A-Za-z0-9_.-]*(?:token|secret|password|passwd|apikey|api_key|credential)[A-Za-z0-9_.-]*)("?\s*[=:]\s*)("[^"]*"|''[^'']*''|[^\s,;]+)', '$1$2[redacted]'),
-        @('\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*', '[redacted token]'),
-        @('\b(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]{20,}', '[redacted token]'),
-        @('\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b', '[redacted id]'),
-        @('\b(?![0-9a-fA-F]{40}\b|[0-9a-fA-F]{64}\b)[A-Za-z0-9_-]{40,}\b', '[redacted token]'),
-        @('\b(?!127\.|0\.0\.0\.0\b)(?:\d{1,3}\.){3}\d{1,3}\b', '[redacted address]')
-    )
-    foreach ($rule in $rules) { $result = [regex]::Replace($result, $rule[0], $rule[1]) }
+    foreach ($rule in $script:RedactionRules) {
+        if ($rule.Evaluator) { $result = [regex]::Replace($result, $rule.Pattern, [System.Text.RegularExpressions.MatchEvaluator]$rule.Evaluator) }
+        else { $result = [regex]::Replace($result, $rule.Pattern, $rule.Replacement) }
+    }
     return $result
+}
+
+function Get-SafeLogLines {
+    <# Allowlist for log text: only .NET console logger header lines (level and category) pass. Everything else is counted, never shown. #>
+    param([string[]]$Lines)
+    $shown = @()
+    $withheld = 0
+    foreach ($line in $Lines) {
+        if ($line -match '^(trce|dbug|info|warn|fail|crit): ([A-Za-z_][A-Za-z0-9_.]{0,120})\[\d{1,5}\]\s*$') { $shown += "$($Matches[1]) $($Matches[2])" }
+        else { $withheld++ }
+    }
+    return [pscustomobject]@{ shown = $shown; withheld = $withheld }
+}
+
+function Resolve-PilotPath {
+    <# Full path with ".." removed and every existing symbolic link on the way followed. #>
+    param([string]$Path, [int]$Depth = 0)
+    if ($Depth -gt 20) { throw "Too many symbolic links in $Path" }
+    $full = [IO.Path]::GetFullPath($Path)
+    $root = [IO.Path]::GetPathRoot($full)
+    $current = $root
+    foreach ($part in ($full.Substring($root.Length) -split '[\\/]+' | Where-Object { $_ })) {
+        $current = Join-Path $current $part
+        if (Test-Path -LiteralPath $current) {
+            $item = Get-Item -LiteralPath $current -Force
+            if ($item.LinkType) {
+                $target = @($item.Target)[0]
+                if (-not [IO.Path]::IsPathRooted($target)) { $target = Join-Path (Split-Path -Parent $current) $target }
+                $current = Resolve-PilotPath -Path $target -Depth ($Depth + 1)
+            }
+        }
+    }
+    return $current
+}
+
+function Write-PilotReportFile {
+    <# Writes a report without overwriting anything unless -Force, and never under a private folder or inside the install folder (except its logs folder). #>
+    param([string]$Path, [string]$Text, [switch]$Force, [string]$InstallRoot = '')
+    $resolved = Resolve-PilotPath -Path $Path
+    $segments = $resolved -split '[\\/]+' | Where-Object { $_ }
+    foreach ($forbidden in 'private') {
+        if ($segments | Where-Object { $_ -ieq $forbidden }) { throw "Refusing to write the report under a folder named $forbidden." }
+    }
+    if ($InstallRoot) {
+        $root = (Resolve-PilotPath -Path $InstallRoot).TrimEnd('\', '/')
+        $inside = $resolved.StartsWith($root + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)
+        $logs = Join-Path $root 'logs'
+        if ($inside -and -not $resolved.StartsWith($logs + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
+            throw 'Refusing to write the report inside the install folder. Use its logs folder or another location.'
+        }
+    }
+    if (-not (Test-Path -LiteralPath (Split-Path -Parent $resolved) -PathType Container)) { throw "The folder for the report does not exist: $(Split-Path -Parent $resolved)" }
+    if ((Test-Path -LiteralPath $resolved) -and -not $Force) { throw "$resolved already exists. Choose a new file name or pass -Force to replace it." }
+    $mode = if ($Force) { [IO.FileMode]::Create } else { [IO.FileMode]::CreateNew }
+    $stream = [IO.File]::Open($resolved, $mode, [IO.FileAccess]::Write, [IO.FileShare]::None)
+    try {
+        Set-OwnerOnlyAccess -Path $resolved
+        $bytes = (New-Object System.Text.UTF8Encoding($false)).GetBytes($Text + [Environment]::NewLine)
+        $stream.Write($bytes, 0, $bytes.Length)
+    } finally { $stream.Dispose() }
+    return $resolved
+}
+
+function Set-OwnerOnlyAccess {
+    param([string]$Path)
+    if (Test-WindowsHost) {
+        $acl = Get-Acl -LiteralPath $Path
+        $acl.SetAccessRuleProtection($true, $false)
+        foreach ($rule in @($acl.Access)) { [void]$acl.RemoveAccessRule($rule) }
+        $owner = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+        $acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule($owner, 'FullControl', 'Allow')))
+        Set-Acl -LiteralPath $Path -AclObject $acl
+    } else {
+        & chmod 600 $Path
+        if ($LASTEXITCODE -ne 0) { throw "Could not restrict $Path to its owner." }
+    }
 }
 
 function ConvertTo-PilotPort {

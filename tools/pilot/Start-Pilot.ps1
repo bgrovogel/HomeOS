@@ -6,7 +6,8 @@ Starts the installed HomeOS pilot API and web preview on loopback and waits unti
 Ports come from -ApiPort and -WebPort, then HOMEOS_API_PORT and HOMEOS_WEB_PORT, then 5187 and 5188. A busy
 port stops the start without touching the process that holds it. Services bind to 127.0.0.1 only. Local and
 Hybrid use a dedicated database and a generated household ID stored under the install's data folder. An
-existing database is refused unless -AllowExistingDatabase is given. Output and errors go to the install's
+existing database is refused unless -AllowExistingDatabase is given, and then it is copied (with its -wal and
+-shm files) to <name>.pre-pilot-<time>.bak beside it before anything starts. Output and errors go to the install's
 logs folder. Stop with Stop-Pilot.ps1.
 
 .EXAMPLE
@@ -26,6 +27,7 @@ param(
     [switch]$NoWeb,
     [int]$TimeoutSeconds = 60
 )
+#Requires -Version 7.0
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Pilot.Common.ps1')
 trap { [Console]::Error.WriteLine('error: ' + (Get-RedactedText -Text $_.Exception.Message)); exit 1 }
@@ -96,6 +98,15 @@ if ($HostingProfile -in @('Local', 'Hybrid')) {
         if (-not [IO.Path]::IsPathRooted($Database)) { throw 'The database path must be absolute.' }
         if ((Test-Path -LiteralPath $Database) -and -not $AllowExistingDatabase) {
             throw "The database $Database already exists. HomeOS upgrades a recognized pilot database in place, so the pilot starts only on a new one. Pass -AllowExistingDatabase only for a disposable copy."
+        }
+        if (Test-Path -LiteralPath $Database) {
+            $stamp = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ')
+            try {
+                foreach ($suffix in '', '-wal', '-shm') {
+                    if (Test-Path -LiteralPath ($Database + $suffix)) { Copy-Item -LiteralPath ($Database + $suffix) -Destination ($Database + $suffix + '.pre-pilot-' + $stamp + '.bak') -ErrorAction Stop }
+                }
+            } catch { throw "Could not back up the database before using it, so nothing was started: $($_.Exception.Message)" }
+            Write-Output "database backed up beside the original as $(Split-Path -Leaf $Database).pre-pilot-$stamp.bak"
         }
     } else { $Database = Join-Path $dataFolder 'homeos-pilot.db' }
     $environment.HomeOS__Household = $Household
