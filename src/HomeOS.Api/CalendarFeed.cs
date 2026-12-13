@@ -56,5 +56,3 @@ internal sealed class CalendarFeed(HostingProfile profile, TimeProvider clock) :
         }
     }
 }
-
-internal sealed record FeedHealth(string Owner, bool Stale);

@@ -4,70 +4,19 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HomeOS.Api;
 
-internal sealed record LinkRequest(string Provider, string Owner, string Url)
-{
-    public Uri? Address()
-    {
-        if (string.IsNullOrWhiteSpace(Url) || Url.Length > 4096 || string.IsNullOrWhiteSpace(Owner)
-            || Owner.Length > 80 || Owner.Trim() != Owner || Owner == "Everyone" || Owner.Any(char.IsControl)) return null;
-        string value = Url.Trim();
-        if (Provider == "Apple" && value.StartsWith("webcal://", StringComparison.OrdinalIgnoreCase))
-            value = "https://" + value[9..];
-        if (!Uri.TryCreate(value, UriKind.Absolute, out Uri? uri) || uri.Scheme != "https"
-            || !uri.IsDefaultPort || uri.UserInfo.Length != 0 || uri.Fragment.Length != 0 || uri.AbsolutePath == "/") return null;
-        string host = uri.IdnHost;
-        bool allowed = Provider switch
-        {
-            "Google" => host == "calendar.google.com" && uri.AbsolutePath.StartsWith("/calendar/ical/", StringComparison.Ordinal),
-            "Apple" => host == "icloud.com" || host.EndsWith(".icloud.com", StringComparison.Ordinal),
-            "Outlook" => host is "outlook.office365.com" or "outlook.office.com" or "outlook.live.com",
-            _ => false
-        };
-        return allowed ? uri : null;
-    }
-}
-
-internal interface IFeedReader
-{
-    Task<string> ReadAsync(Uri address, CancellationToken token);
-}
-
-internal sealed class SampleReader : IFeedReader
-{
-    public Task<string> ReadAsync(Uri address, CancellationToken token) =>
-        Task.FromResult("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:demo\r\nDTSTART:20280229T120000\r\nSUMMARY:Sample appointment\r\nEND:VEVENT\r\nEND:VCALENDAR");
-}
-
-internal sealed class ProviderReader(HttpMessageHandler handler) : IFeedReader, IDisposable
-{
-    private readonly HttpClient client = new(handler, disposeHandler: false) { MaxResponseContentBufferSize = 2_000_000, Timeout = TimeSpan.FromSeconds(12) };
-
-    public async Task<string> ReadAsync(Uri address, CancellationToken token)
-    {
-        using HttpResponseMessage result = await client.GetAsync(address, token);
-        result.EnsureSuccessStatusCode();
-        return await result.Content.ReadAsStringAsync(token);
-    }
-
-    public void Dispose() => client.Dispose();
-}
-
-internal sealed record SubscriptionInfo(Guid Id, string Provider, string Owner, bool Stale);
-
 internal sealed class Subscriptions(HostingProfile profile, TimeProvider clock, IFeedReader reader,
     IDataProtectionProvider protection, IServiceScopeFactory scopes) : BackgroundService
 {
-    private sealed record Link(Guid Id, string Provider, string Owner, string ProtectedUrl, FeedCache Cache);
     private readonly IDataProtector protector = protection.CreateProtector("HomeOS.ICS.v1", profile.Household.ToString("N"));
     private readonly SemaphoreSlim changes = new(1, 1);
-    private volatile Link[] links = [];
+    private volatile SubscriptionLink[] links = [];
 
     public IEnumerable<ImportedEvent> Events => links.SelectMany(link => link.Cache.Current.Events
         .Select(item => item with { Id = $"{link.Id:N}-{item.Id}" }));
 
     public IEnumerable<SubscriptionInfo> Status => links.Select(Describe);
 
-    private static SubscriptionInfo Describe(Link link) =>
+    private static SubscriptionInfo Describe(SubscriptionLink link) =>
         new(link.Id, link.Provider, link.Owner, link.Cache.Current.Stale);
 
     public override async Task StartAsync(CancellationToken cancellationToken)
@@ -75,7 +24,7 @@ internal sealed class Subscriptions(HostingProfile profile, TimeProvider clock, 
         using IServiceScope scope = scopes.CreateScope();
         CalendarDatabase db = scope.ServiceProvider.GetRequiredService<CalendarDatabase>();
         List<FeedLink> rows = await db.FeedLinks.AsNoTracking().ToListAsync(cancellationToken);
-        links = rows.Select(r => new Link(r.Id, r.Provider, r.Owner, r.ProtectedUrl, new FeedCache())).ToArray();
+        links = rows.Select(r => new SubscriptionLink(r.Id, r.Provider, r.Owner, r.ProtectedUrl, new FeedCache())).ToArray();
         await base.StartAsync(cancellationToken);
     }
 
@@ -84,11 +33,11 @@ internal sealed class Subscriptions(HostingProfile profile, TimeProvider clock, 
         using var timer = new PeriodicTimer(TimeSpan.FromMinutes(10), clock);
         do
         {
-            foreach (Link link in links) await RefreshAsync(link, stoppingToken);
+            foreach (SubscriptionLink link in links) await RefreshAsync(link, stoppingToken);
         } while (await timer.WaitForNextTickAsync(stoppingToken));
     }
 
-    private async Task RefreshAsync(Link link, CancellationToken token)
+    private async Task RefreshAsync(SubscriptionLink link, CancellationToken token)
     {
         try
         {
@@ -105,7 +54,7 @@ internal sealed class Subscriptions(HostingProfile profile, TimeProvider clock, 
         }
     }
 
-    private bool Matches(Link link, Uri address)
+    private bool Matches(SubscriptionLink link, Uri address)
     {
         try { return protector.Unprotect(link.ProtectedUrl) == address.AbsoluteUri; }
         catch (System.Security.Cryptography.CryptographicException) { return false; }
@@ -119,7 +68,7 @@ internal sealed class Subscriptions(HostingProfile profile, TimeProvider clock, 
         try
         {
             if (links.Length >= 24 || links.Any(link => Matches(link, address))) return Results.Conflict();
-            var link = new Link(Guid.NewGuid(), body.Provider, body.Owner, protector.Protect(address.AbsoluteUri), new FeedCache());
+            var link = new SubscriptionLink(Guid.NewGuid(), body.Provider, body.Owner, protector.Protect(address.AbsoluteUri), new FeedCache());
             await RefreshAsync(link, token);
             if (link.Cache.Current.Stale) return Results.Problem(statusCode: 502, title: "Unable to read the calendar.");
             db.FeedLinks.Add(new FeedLink(profile.Household, link.Id, link.Provider, link.Owner, link.ProtectedUrl));
