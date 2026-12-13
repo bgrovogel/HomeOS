@@ -1,4 +1,4 @@
-import { Component, inject, signal } from "@angular/core";
+import { Component, computed, inject, signal } from "@angular/core";
 import { bootstrapApplication } from "@angular/platform-browser";
 import { routes } from "./dashboard-routes";
 import { hosting, readHosting } from "./src/core/hosting";
@@ -53,11 +53,19 @@ const panelRoutes: Record<Panel, string> = {
  <option value="compact">Compact</option>
  </select>
  </div>
+ <label class="panel-visibility">
+ <input #visibilityOption type="checkbox" [checked]="visible()[panel]" (change)="setVisible(panel, visibilityOption.checked)" />
+ Show {{panel}} on Overview
+ </label>
  }
+ <button type="button" (click)="resetLayout()">Reset layout</button>
  </details>
+ @if(route() === 'overview' && overviewIsEmpty()){
+ <p>No panels on Overview. Show a panel in Display settings.</p>
+ }
  @if(temporary()){<p>Display settings apply until reload. Browser storage is unavailable.</p>}
  @for(panel of panels(); track panel){
- <article [hidden]="route() !== 'overview' && route() !== panelRoutes[panel]" [attr.aria-label]="panel" [class.compact]="widths()[panel] === 'compact'">
+ <article [hidden]="!showsPanel(panel)" [attr.aria-label]="panel" [class.compact]="widths()[panel] === 'compact'">
  @if(panel === 'Calendar'){<homeos-calendar [primaryHeading]="route() === 'calendar'"/>}
  @else{
  <h1>Import preview</h1>
@@ -78,7 +86,6 @@ const panelRoutes: Record<Panel, string> = {
 })
 class CalendarPreview {
 	protected readonly host = inject(hosting);
-	protected readonly panelRoutes = panelRoutes;
 	protected readonly navigation = routes.filter(
 		(item) => item.id !== "calendar" || this.host?.calendar,
 	);
@@ -104,6 +111,36 @@ class CalendarPreview {
 		"Import preview": this.readWidth("Import preview"),
 		Calendar: this.readWidth("Calendar"),
 	});
+
+	protected readonly visible = signal<Record<Panel, boolean>>({
+		"Import preview": this.readSetting("visible.Import preview") !== "false",
+		Calendar: this.readSetting("visible.Calendar") !== "false",
+	});
+	protected readonly overviewIsEmpty = computed(
+		() => !this.panels().some((panel) => this.visible()[panel]),
+	);
+
+	protected showsPanel(panel: Panel) {
+		return this.route() === "overview"
+			? this.visible()[panel]
+			: this.route() === panelRoutes[panel];
+	}
+
+	protected setVisible(panel: Panel, visible: boolean) {
+		this.visible.update((previous) => ({ ...previous, [panel]: visible }));
+		this.saveSetting(`visible.${panel}`, String(visible));
+	}
+
+	protected resetLayout() {
+		this.panels.set(
+			this.host?.calendar ? [...this.choices] : ["Import preview"],
+		);
+		this.saveSetting("firstPanel", "Import preview");
+		for (const panel of this.choices) {
+			this.setWidth(panel, "full");
+			this.setVisible(panel, true);
+		}
+	}
 
 	private readSetting(key: string): string | null {
 		try {
