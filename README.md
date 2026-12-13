@@ -61,3 +61,7 @@ Timers run in the current browser. Keep HomeOS open, allow audio, and keep the P
 ## Seven-day meal planning
 
 Household shows seven dinner slots beginning on the selected date. Pick a saved recipe or enter your own meal. Review shopping list collects matching recipe ingredients. Identical lines appear once with a usage count. Quantities are not combined. Uncheck pantry items before adding the selection. Paste a grocery list accepts one item per line. Undo and Redo cover up to 20 grocery changes within the open tab and reset when the list changes elsewhere.
+
+## Family profiles
+
+Use the profile button in the top bar to select Family or add a member. Family keeps the original shared layout. Each member has a separate layout, menu order, favorites and last-selected profile in this browser. Names and accent colors are shared on the local server. The selected calendar view includes shared events. Shopping, meal plans, timers on this browser and connected devices remain shared. Profiles provide personalization only and do not enforce permissions.
