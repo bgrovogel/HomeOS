@@ -1,0 +1,38 @@
+dialog {
+	width: min(90vw, 34rem);
+	box-sizing: border-box;
+	color: #f4faf9;
+	background: #132331;
+	border: 1px solid #587386;
+	border-radius: 1rem;
+}
+dialog::backdrop {
+	background: #020b16aa;
+}
+form {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+	gap: 1rem;
+	margin-bottom: 1rem;
+}
+label {
+	display: grid;
+	gap: 0.3rem;
+	min-width: 0;
+}
+input,
+select,
+textarea {
+	box-sizing: border-box;
+	margin: 0;
+	min-height: 44px;
+	width: 100%;
+	color-scheme: dark;
+	font: inherit;
+}
+.delete {
+	background: #ffd5cf;
+}
+[role="alert"] {
+	color: #ffd5cf;
+}

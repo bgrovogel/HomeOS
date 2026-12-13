@@ -1,6 +1,7 @@
 import { Component, computed, effect, signal } from "@angular/core";
 import { move, type Period, visibleDays } from "./calendar";
 import { parseAgenda } from "./contract";
+import { Editor } from "./editor";
 
 const periods = ["day", "week", "month"] as const;
 const profiles = ["Everyone", "Alex", "Sam"];
@@ -27,6 +28,7 @@ function preferences() {
 }
 
 @Component({
+	imports: [Editor],
 	selector: "homeos-calendar",
 	templateUrl: "./agenda.html",
 	styleUrl: "./agenda.css",
@@ -37,6 +39,14 @@ export class Agenda {
 	readonly settings = signal(preferences());
 	readonly day = signal("2028-02-29");
 	readonly entries = signal<ReturnType<typeof parseAgenda>>([]);
+	readonly grouped = computed(() =>
+		this.entries().reduce((groups, item) => {
+			const day = groups.get(item.occurrence) ?? [];
+			day.push(item);
+			groups.set(item.occurrence, day);
+			return groups;
+		}, new Map<string, ReturnType<typeof parseAgenda>>()),
+	);
 	readonly message = signal("");
 	private readonly formatter = new Intl.DateTimeFormat("en-US", {
 		weekday: "short",

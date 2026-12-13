@@ -168,3 +168,59 @@ test("agenda shows the weekday and recovers after a failed request", async ({
 		calendar.locator("[data-date]").first().locator("time"),
 	).toHaveText("Sun, Feb 27, 2028", { timeout: 1500 });
 });
+
+test("edits one occurrence independently and rejects stale saves", async ({
+	page,
+	request,
+}) => {
+	// Arrange
+	await page.goto("/");
+	const calendar = page.getByRole("region", { name: "Family calendar" });
+	const dialog = page.getByRole("dialog");
+	const edit = calendar.getByRole("button", { name: "Edit Reading" });
+	page.on("dialog", (dialog) => dialog.accept());
+	// Act
+	await calendar.getByRole("button", { name: "New event" }).click();
+	await dialog.getByLabel("Event name").fill("Reading");
+	await dialog.getByRole("combobox", { name: "Repeat" }).selectOption("Daily");
+	await dialog.getByLabel("Through").fill("2028-03-01");
+	await dialog.getByRole("button", { name: "Save" }).click();
+	// Assert
+	await expect(edit).toHaveCount(2);
+	await expect(
+		calendar
+			.locator('[data-date="2028-02-29"]')
+			.getByRole("button", { name: "Edit Reading" }),
+	).toBeVisible();
+	await edit.first().click();
+	await dialog.getByLabel("Event name").fill("Story time");
+	await dialog.getByRole("button", { name: "Save" }).click();
+	await expect(edit).toHaveCount(1);
+	await edit.click();
+	await dialog.getByLabel("Apply to").selectOption("series");
+	await dialog.getByRole("button", { name: "Delete" }).click();
+	await expect(edit).toHaveCount(0);
+	const detached = calendar.getByRole("button", { name: "Edit Story time" });
+	await detached.click();
+	const agenda = await request.get("/api/v1/calendar/agenda?day=2028-02-29");
+	const item = parseAgenda(await agenda.json()).find(
+		(entry) => entry.name === "Story time",
+	);
+	const url = "/api/v1/calendar/appointments/" + item?.id;
+	const current = await request.get(url);
+	const other = await request.put(url, {
+		headers: { "If-Match": current.headers().etag ?? "" },
+		data: { ...(await current.json()), name: "Updated elsewhere" },
+	});
+	expect(other.ok()).toBe(true);
+	await dialog.getByRole("button", { name: "Save" }).click();
+	await expect(dialog.getByRole("alert")).toContainText("changed");
+	await dialog.getByRole("button", { name: "Cancel" }).click();
+	await calendar
+		.getByRole("button", { name: "Edit Updated elsewhere" })
+		.click();
+	await dialog.getByRole("button", { name: "Delete" }).click();
+	await expect(
+		calendar.getByText("Updated elsewhere", { exact: true }),
+	).toHaveCount(0);
+});

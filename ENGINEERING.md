@@ -1,6 +1,6 @@
 # HomeOS architecture and quality gates
 
-The existing Node dashboard remains active. The pilot uses ASP.NET Core, a framework-independent C# core and a strict TypeScript Angular client. The read-only window and agenda preview demonstrates inclusive calendar days. Try February 28 through March 1, 2028 to see synthetic events. It has no access to accounts, household data or devices.
+The existing Node dashboard remains active. The pilot uses ASP.NET Core, a framework-independent C# core and a strict TypeScript Angular client. The window preview shows inclusive dates. The calendar editor stores changes only in the preview process. Restarting the preview API resets all appointments. Imported fixtures remain read-only. Try February 28 through March 1, 2028 to see synthetic events. It has no access to accounts, household data or devices.
 
 ## Verify on Windows
 
