@@ -45,8 +45,13 @@ const files={'/commands.js':'commands.js','/mic.js':'mic.js','/hls.js':'node_mod
 if(process.argv[1]===fileURLToPath(import.meta.url)){
 refresh('ha');setInterval(()=>refresh('ha'),30000)
 const access=launchAccess(port)
-// The launcher reads this file to open the browser. It is as private as connections.json beside it.
-fs.writeFileSync(dir+'/launch-token',access.token,{mode:0o600})
+// The launcher reads this file to open the browser. It is as private as the folder holding it and connections.json beside it.
+// The file lives only as long as this run: it is removed on exit, and the launcher deletes one a crash left behind.
+const tokenFile=dir+'/launch-token'
+fs.writeFileSync(tokenFile,access.token,{mode:0o600})
+const removeToken=()=>{try{if(fs.readFileSync(tokenFile,'utf8')===access.token)fs.unlinkSync(tokenFile)}catch{}}
+process.on('exit',removeToken)
+for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>process.exit(0))
 function feeds(){return Object.keys(cfg).filter(k=>k.startsWith('feed-'))}
 function sync(){for(const k of feeds())refresh(k)}
 sync();setInterval(sync,600000)
