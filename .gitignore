@@ -33,3 +33,6 @@ survey/
 web/.angular/
 *.db-*
 *.ics
+*.pfx
+*.p12
+key-*.xml

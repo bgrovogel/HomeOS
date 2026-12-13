@@ -1,0 +1,38 @@
+# Gitleaks configuration for HomeOS (QA-13). Extends the maintained default
+# rule set and adds rules for the calendar feed credentials HomeOS handles
+# and for live-data files (custom rules proposed by Sentinel).
+title = "HomeOS gitleaks configuration"
+
+[extend]
+useDefault = true
+
+# Calendar subscription URLs are bearer credentials: anyone with a published
+# link may read the events. Placeholders such as private-test stay legal
+# because the rules require long random-looking segments.
+[[rules]]
+id = "homeos-google-secret-ical-url"
+description = "Google Calendar secret iCal address"
+regex = '''https?://calendar\.google\.com/calendar/ical/[^\s/'"]+/private-[A-Za-z0-9]{16,}/basic\.ics'''
+keywords = ["calendar.google.com"]
+
+[[rules]]
+id = "homeos-outlook-published-ics-url"
+description = "Outlook published calendar link with unguessable id"
+regex = '''https?://outlook\.(?:live|office365|office)\.com/owa/calendar/[0-9a-fA-F-]{16,}[^\s'"]*/(?:reachcalendar|calendar)\.ics'''
+keywords = ["outlook."]
+
+[[rules]]
+id = "homeos-icloud-published-calendar-url"
+description = "iCloud published calendar (webcal/https) link"
+regex = '''(?:webcal|https)://p\d+-caldav\.icloud\.com/published/\d+/[A-Za-z0-9_-]{20,}'''
+keywords = ["icloud.com"]
+
+# Fails any commit of a live-data file even if .gitignore is bypassed.
+[[rules]]
+id = "homeos-private-data-file"
+description = "Committed live-data file name"
+path = '''(?i)(^|/)private/(connections|ha-url|house|previous)\.json$'''
+
+# Add narrow allowlist entries only for a reviewed false positive, with a
+# reason, the backlog ID, the owner and an expiry. Prefer fingerprints in
+# .gitleaksignore for a single historic finding.

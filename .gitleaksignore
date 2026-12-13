@@ -1,0 +1,3 @@
+# Gitleaks fingerprints that were reviewed and accepted (one per line).
+# Format: <commit>:<file>:<rule-id>:<line>
+# Add an entry only with a reason comment above it and a backlog ID.

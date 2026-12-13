@@ -6,10 +6,15 @@ if not exist "%VB%" goto dashboard
 "%VB%" showvminfo "HomeOS-HA" --machinereadable 2>nul | findstr /B "VMState=" | findstr /I "poweroff saved" >nul
 if not errorlevel 1 "%VB%" startvm "HomeOS-HA" --type headless
 :dashboard
-curl.exe -fsS --max-time 3 http://127.0.0.1:4177/ >nul 2>nul
+curl.exe -sS --max-time 3 -o nul http://127.0.0.1:4177/ >nul 2>nul
 if errorlevel 1 (
  start "HomeOS server" /min node server.mjs
  timeout /t 2 /nobreak >nul
 )
-start "" "http://127.0.0.1:4177/"
+set "TOKEN="
+set "DATA=private"
+if defined HOMEOS_DATA set "DATA=%HOMEOS_DATA%"
+if not exist "%DATA%\launch-token" timeout /t 2 /nobreak >nul
+if exist "%DATA%\launch-token" set /p TOKEN=<"%DATA%\launch-token"
+start "" "http://127.0.0.1:4177/?launch=%TOKEN%"
 endlocal
