@@ -13,6 +13,15 @@ const choresShape = v.array(
 	v.object({ name: v.string(), completed: v.boolean() }),
 );
 const groceryShape = v.array(v.object({ name: v.string(), done: v.boolean() }));
+const dinnerShape = v.object({
+	meals: v.array(
+		v.object({
+			day: v.string(),
+			name: v.string(),
+			portions: v.nullable(v.number()),
+		}),
+	),
+});
 const cards = {
 	chores: {
 		title: "Chores today",
@@ -28,6 +37,11 @@ const cards = {
 		title: "Groceries left",
 		destination: "groceries",
 		label: "Open groceries",
+	},
+	dinner: {
+		title: "Tonight's dinner",
+		destination: "meals",
+		label: "Open meals",
 	},
 } as const;
 type Card = keyof typeof cards;
@@ -64,28 +78,31 @@ export class OverviewCard {
 		const day = this.sample
 			? "2028-02-29"
 			: new Intl.DateTimeFormat("sv-SE").format(new Date());
-		const path =
-			kind === "chores"
-				? `/api/v1/household/chores/agenda?${new URLSearchParams({ day, owner: "Everyone" })}`
-				: kind === "points"
-					? "/api/v1/household/rewards?owner=Family"
-					: "/api/v1/household/groceries";
 		try {
-			const response = await fetch(path, {
+			const response = await fetch(this.summaryPath(kind, day), {
 				cache: "no-store",
 				signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
 			});
 			if (!response.ok) throw new Error();
 			const data: unknown = await response.json();
-			if (!signal.aborted) this.summary.set(this.summarize(kind, data));
+			if (!signal.aborted) this.summary.set(this.summarize(kind, data, day));
 		} catch {
 			if (!signal.aborted) this.unavailable.set(true);
 		}
 	}
 
-	private summarize(kind: Card, data: unknown) {
+	private summaryPath(kind: Card, day: string) {
+		if (kind === "chores")
+			return `/api/v1/household/chores/agenda?${new URLSearchParams({ day, owner: "Everyone" })}`;
+		if (kind === "points") return "/api/v1/household/rewards?owner=Family";
+		if (kind === "dinner") return "/api/v1/household/cookbook";
+		return "/api/v1/household/groceries";
+	}
+
+	private summarize(kind: Card, data: unknown, day: string) {
 		if (kind === "chores") return this.choreSummary(data);
 		if (kind === "points") return this.pointsSummary(data);
+		if (kind === "dinner") return this.dinnerSummary(data, day);
 		const open = v.parse(groceryShape, data).filter((item) => !item.done);
 		return {
 			total: `${open.length} left to buy`,
@@ -101,6 +118,17 @@ export class OverviewCard {
 		return {
 			total: `${done} of ${chores.length} done`,
 			detail: next?.name ?? "All chores are done",
+		};
+	}
+
+	private dinnerSummary(data: unknown, day: string) {
+		const meal = v
+			.parse(dinnerShape, data)
+			.meals.find((item) => item.day === day);
+		if (!meal) return { total: "Nothing planned", detail: "Plan a dinner" };
+		return {
+			total: meal.name,
+			detail: meal.portions ? `Serves ${meal.portions}` : "Saved dinner",
 		};
 	}
 
