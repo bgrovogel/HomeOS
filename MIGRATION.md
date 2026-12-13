@@ -1,0 +1,33 @@
+# Migration tracker
+
+The working Node dashboard remains authoritative. Move one existing behavior at a time into the .NET and Angular application. Do not begin new feature work in [BACKLOG.md](BACKLOG.md) until the migration and cutover are verified. Follow [the engineering standard](STANDARDS.md).
+
+For each slice record the source behavior, write and run a failing test, implement the minimum behavior, refactor and run both suites. Use sanitized fixtures. Record evidence and check off completed outcomes. Verify the private remote and inspect CI. Preserve user edits and stop before any live data conversion, account link or cutover needing owner involvement.
+
+## Foundation
+
+- [x] MIG-01 Angular standalone preview, strict templates, .NET 11 and locked CI. See 0fd2039.
+- [x] MIG-02 NUnit with AAA, domain boundary check, coverage and mutation gates, simulated Pi viewport checks. See 0fd2039.
+
+## Calendar parity
+
+- [x] MIG-03 Port Household.html repeatsOn to Core. Seventeen cases failed before implementation. Nineteen now pass including fallback cases. The full suite detected 27 of 27 Core mutations. This rule is not yet connected to the UI.
+- [ ] MIG-04 Port eventsFor to a pure daily agenda projection with synthetic local and external records. Test shared entries, owner filtering, skipped dates, occurrence identity, read-only flags and time/title order. Profile filters are presentation only.
+- [ ] MIG-05 Add a bounded read-only agenda API and strict client contract using synthetic inputs. Compare with legacy results and test invalid requests.
+- [ ] MIG-06 Port date navigation, day/week/month, Monday start, colors and profile filters to Angular. Check keyboard, touch and time zone parity.
+- [ ] MIG-07 Port local create, update, single exception, delete and series workflows behind a disposable store. Preserve detached occurrences and concurrent-edit protection.
+- [ ] MIG-08 Port ICS parsing, feed ownership, scheduled refresh and stale status using offline fixtures. Cover canceled events, DST and refresh failures.
+
+## Remaining parity and rollout
+
+- [ ] MIG-09 Establish household-scoped SQLite persistence, versioned contracts, isolated migrations, backup and tested rollback against synthetic records.
+- [ ] MIG-10 Port navigation, layouts, per-screen preferences, themes, resizing and settings with accessible alternatives.
+- [ ] MIG-11 Port profiles, photos, chores, rewards and overview cards.
+- [ ] MIG-12 Port groceries, bulk paste, edit, hide, clear, undo and redo.
+- [ ] MIG-13 Port recipes, images, portions, favorites, meal planning and shopping review.
+- [ ] MIG-14 Port typed commands, local speech, timers and action review.
+- [ ] MIG-15 Port HA account linking, entity summaries, device favorites and error states using mocks.
+- [ ] MIG-16 Port camera tiles, stream lifecycle, fallback and live viewer with synthetic media.
+- [ ] MIG-17 Port 3D scene, walkthrough, guided views and simulated controls. Retain asset licenses.
+- [ ] MIG-18 Verify clean install, startup, diagnostics, offline recovery, physical Pi behavior and feature-by-feature comparisons. Rehearse data migration on an isolated copy with permission.
+- [ ] MIG-19 Obtain owner approval for live backup, conversion and cutover. Verify recovery and retain rollback path before retiring legacy entry points.
