@@ -191,10 +191,86 @@ const storageKey='homeos.layouts.v2'
 let prefs={}
 // Keep the existing shared layout key intact when adding personal views.
 let profile='', profileReady=false
-const layoutKey=()=>profile?storageKey+'.person.'+encodeURIComponent(profile):storageKey
+function identity(name){return db?.profiles?.find(x=>x.name===name)?.key||name}
+function addPerson(d,name){
+ if(!name||name.length>35||['Family','Everyone',...d.people].some(n=>n.toLowerCase()===name.toLowerCase()))return false
+ d.people.push(name)
+ ;(d.profiles??=[]).push({name,key:crypto.randomUUID()})
+}
+function avatar(node,name,picture=db.profiles?.find(x=>x.name===name)?.photo){
+ node.style.background=personColor(name)
+ node.textContent=name.slice(0,1).toUpperCase()
+ if(picture?.startsWith('data:image/jpeg;base64,')){
+  const img=new Image();img.alt='';img.src=picture;node.replaceChildren(img)
+ }
+}
+let editingPerson='',pendingPicture='',profileRevision
+function editPerson(name){
+ editingPerson=name;profileRevision=db.rev
+ pendingPicture=db.profiles?.find(x=>x.name===name)?.photo||''
+ $('editName').value=name
+ $('editName').disabled=$('removePerson').hidden=name==='Family'
+ $('profileFile').value=''
+ $('personStatus').textContent=''
+ avatar($('previewPerson'),name,pendingPicture)
+ $('personEditor').showModal()
+}
+$('cancelPerson').onclick=()=>$('personEditor').close()
+$('removePicture').onclick=()=>{
+ pendingPicture='';$('profileFile').value=''
+ avatar($('previewPerson'),editingPerson,'')
+}
+$('profileFile').onchange=async e=>{
+ const file=e.target.files[0]
+ if(!file)return
+ const save=$('savePerson')
+ save.disabled=true
+ try{
+  if(!['image/png','image/webp','image/jpeg'].includes(file.type)||file.size>12*1024*1024)throw Error()
+  const bitmap=await createImageBitmap(file)
+  const canvas=document.createElement('canvas')
+  canvas.width=canvas.height=160
+  const w=Math.min(bitmap.width,bitmap.height)
+  canvas.getContext('2d').drawImage(bitmap,(bitmap.width-w)/2,(bitmap.height-w)/2,w,w,0,0,160,160)
+  bitmap.close()
+  pendingPicture=canvas.toDataURL('image/jpeg',.8)
+  avatar($('previewPerson'),editingPerson,pendingPicture)
+  $('personStatus').textContent='Square preview ready. Save to update.'
+ }catch{$('personStatus').textContent='Choose a JPEG, PNG or WebP under 12 MB.'}
+ finally{save.disabled=false}
+}
+async function updatePerson(remove){
+ const old=editingPerson,name=remove?'Family':$('editName').value.trim()
+ const error=text=>$('personStatus').textContent=text
+ if(profileRevision!==db.rev)return error('The household changed. Close and reopen this editor.')
+ if(old==='Family'&&(remove||name!==old))return
+ if(!remove&&old!=='Family'&&(!name||['Family','Everyone',...db.people.filter(p=>p!==old)].some(p=>p.toLowerCase()===name.toLowerCase())))return error('Choose a unique name.')
+ if(remove&&!confirm('Remove '+old+'? Their events, calendars and chores will move to Family. Shared records will stay.'))return
+ const key=identity(old),color=personColor(old)
+ const ok=await change(d=>{
+  d.people=remove?d.people.filter(x=>x!==old):d.people.map(x=>x===old?name:x)
+  d.profiles=(d.profiles||[]).filter(x=>x.name!==old)
+  d.profileColors=(d.profileColors||[]).filter(x=>x.name!==old)
+  if(!remove){
+   d.profiles.push({name,key,photo:pendingPicture})
+   d.profileColors.push({name,color})
+  }
+  for(const item of [...d.events,...(d.chores||[])])if(item.person===old)item.person=name
+  for(const f of info.feeds)if(f.person===old)(d.feedOwners??={})[f.id]=name
+ })
+ if(!ok)return error('Could not save. Check the dashboard and reopen this editor.')
+ if(remove)try{localStorage.removeItem(storageKey+'.person.'+encodeURIComponent(key))}catch{}
+ $('personEditor').close()
+ $('profileNote').textContent=remove?'Profile removed. Shared records preserved.':'Profile updated.'
+}
+$('personForm').onsubmit=e=>{e.preventDefault();updatePerson(false)}
+$('removePerson').onclick=()=>updatePerson(true)
+
+let activeKey=""
+const layoutKey=()=>profile?storageKey+'.person.'+encodeURIComponent(activeKey):storageKey
 const colors=['#b6efdc','#ffc897','#c9bdff','#9bd4ff','#ffb5cf','#ffe289']
 function loadProfile(name){
- profile=name
+ profile=name;activeKey=identity(name)
  prefs={}
  try{prefs=JSON.parse(localStorage.getItem(layoutKey()))||{}}catch{}
  for(const card of $('board').querySelectorAll('[data-camera]'))card.remove()
@@ -209,36 +285,44 @@ function personColor(name){
 }
 function profileUI(){
  const people=['Family',...db.people]
- const first=!profileReady
+ let first=!profileReady
  if(first){
   let last=''
   try{last=localStorage.getItem('homeos.lastProfile')}catch{}
-  if(last&&db.people.includes(last))loadProfile(last)
+  if(last)loadProfile(db.people.find(n=>identity(n)===last)||'')
   profileReady=true
+ }
+ if(profile&&!db.people.some(n=>n===profile&&identity(n)===activeKey)){
+  loadProfile(db.people.find(n=>identity(n)===activeKey)||'')
+  try{localStorage.setItem('homeos.lastProfile',activeKey)}catch{}
+  first=true
  }
  const name=profile||'Family'
  document.documentElement.style.setProperty('--accent',personColor(name))
  $('profileName').textContent=name
- $('avatar').textContent=name.slice(0,1).toUpperCase()
+ avatar($('avatar'),name)
  $('profiles').replaceChildren(...people.map(person=>{
   const b=document.createElement('button')
   b.className='person'
   b.setAttribute('aria-pressed',String(person===name))
   const badge=document.createElement('strong')
   badge.style.background=personColor(person)
-  badge.textContent=person.slice(0,1).toUpperCase()
+  avatar(badge,person)
   b.append(badge,document.createTextNode(person))
   b.onclick=()=>{
    $('profilePanel').close()
    if(person===name)return
    loadProfile(person==='Family'?'':person)
-   try{localStorage.setItem('homeos.lastProfile',profile)}catch{}
+   try{localStorage.setItem('homeos.lastProfile',activeKey)}catch{}
    $('filter').value=profile||'Everyone'
    $('who').value=person
    day=iso(new Date())
    render();route()
   }
-  return b
+  const box=document.createElement('div'),edit=document.createElement('button')
+  box.className='profileCard';edit.textContent='Edit';edit.setAttribute('aria-label','Edit '+person)
+  edit.onclick=()=>editPerson(person)
+  box.append(b,edit);return box
  }))
  $('palette').replaceChildren(...colors.map((color,i)=>{
   const swatch=document.createElement('button')
@@ -248,7 +332,7 @@ function profileUI(){
   swatch.onclick=()=>change(d=>{d.profileColors=[...(d.profileColors||[]).filter(c=>c.name!==name),{name,color}]})
   return swatch
  }))
- if(first&&profile){$('filter').value=profile;$('who').value=profile;tick()}
+ if(first){$('filter').value=profile||"Everyone";$('who').value=name;tick()}
 }
 $('switchProfile').onclick=()=>{if(db)$('profilePanel').showModal()}
 $('closeProfile').onclick=()=>$('profilePanel').close()
@@ -258,7 +342,7 @@ $('newPerson').onsubmit=async e=>{
  if(!name||['Family','Everyone',...db.people].some(n=>n.toLowerCase()===name.toLowerCase())){
   $('profileNote').textContent='Choose a different name.';return
  }
- if(await change(d=>d.people.push(name))){input.value='';$('profileNote').textContent='Profile added. Select it to switch.'}
+ if(await change(d=>addPerson(d,name))){input.value='';$('profileNote').textContent='Profile added. Select it to switch.'}
 }
 
 try{prefs=JSON.parse(localStorage.getItem(storageKey))||{}}catch{}

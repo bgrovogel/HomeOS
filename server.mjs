@@ -169,7 +169,7 @@ if(camera&&req.method==='GET'){
    await refresh(kind)
   }else return send(404,{})
  }else if(req.method!=='GET'||req.url!=='/data')return send(404,{})
- send(200,{haUrl,db,external:Object.values(external).flat(),devices,feeds:feeds().map(id=>({id,person:cfg[id].person,provider:cfg[id].provider,status:calendar[id]||'Connecting'})),ha})
+ send(200,{haUrl,db,external:feeds().flatMap(id=>(external[id]||[]).map(e=>({...e,person:db.feedOwners?.[id]||cfg[id].person}))),devices,feeds:feeds().map(id=>({id,person:db.feedOwners?.[id]||cfg[id].person,provider:cfg[id].provider,status:calendar[id]||'Connecting'})),ha})
  }catch{send(400,{})}
 }).listen(port,'127.0.0.1',()=>console.log('HomeOS http://127.0.0.1:'+port))
 }
