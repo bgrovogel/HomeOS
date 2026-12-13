@@ -9,7 +9,22 @@ import { hosting, readHosting } from "./hosting";
 	selector: "homeos-preview",
 	template: `
  <main>
+
+ <header>
  <strong>HOMEOS / CALENDAR</strong>
+ @if(host?.calendar){
+ <div role="group" aria-label="Panel order">
+ @for(name of choices; track name){
+ <button type="button" [attr.aria-pressed]="panels()[0] === name" (click)="placeFirst(name)">{{name}} first</button>
+ }
+ </div>
+ }
+ </header>
+ @if(temporary()){<p>Panel order applies until reload. Browser storage is unavailable.</p>}
+ @for(panel of panels(); track panel){
+ <article [attr.aria-label]="panel">
+ @if(panel === 'Calendar'){<homeos-calendar/>}
+ @else{
  <h1>Import preview</h1>
  <p>See the 7 days before and 92 days after a date. This preview does not connect to your calendar.</p>
  <form (submit)="$event.preventDefault(); preview(day.value)">
@@ -19,13 +34,40 @@ import { hosting, readHosting } from "./hosting";
  <output aria-live="polite">{{ message() }}</output>
  @if(host){
  <p>{{host.profile}} mode</p>
- @if(host.calendar){<homeos-calendar/>}
- @else{<p>Calendar storage is unavailable in this stateless deployment.</p>}
+ @if(!host.calendar){<p>Calendar storage is unavailable in this stateless deployment.</p>}
  }@else{<p role="alert">Could not verify hosting settings. Reload to retry.</p>}
+ }
+ </article>
+ }
  </main>`,
 })
 class CalendarPreview {
 	readonly host = inject(hosting);
+	readonly choices = ["Import preview", "Calendar"] as const;
+	private readonly orderKey = "homeos.preview.firstPanel.v1";
+	readonly temporary = signal(false);
+	readonly panels = signal(this.initialOrder());
+
+	private initialOrder(): string[] {
+		if (!this.host?.calendar) return ["Import preview"];
+		try {
+			if (localStorage.getItem(this.orderKey) === "Calendar")
+				return [...this.choices].reverse();
+		} catch {
+			this.temporary.set(true);
+		}
+		return [...this.choices];
+	}
+	placeFirst(name: (typeof this.choices)[number]) {
+		if (this.panels()[0] === name) return;
+		this.panels.update((order) => [...order].reverse());
+		try {
+			localStorage.setItem(this.orderKey, name);
+			this.temporary.set(false);
+		} catch {
+			this.temporary.set(true);
+		}
+	}
 	readonly message = signal("Choose a date to see the import range.");
 	readonly busy = signal(false);
 	async preview(day: string) {
