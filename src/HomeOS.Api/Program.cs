@@ -16,6 +16,7 @@ if (args is ["restore-copy", var source, var destination])
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(server => server.AddServerHeader = false);
 var profile = HomeOS.Api.HostingProfile.Load(builder.Configuration);
+if (profile.LoopbackOnly) HomeOS.Api.LoopbackBinding.Require(builder.Configuration);
 profile.Configure(builder.Services);
 bool documentPreview = builder.Environment.IsDevelopment() && profile.Samples;
 builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
@@ -28,6 +29,7 @@ if (documentPreview)
 WebApplication app = builder.Build();
 app.UseRouting();
 app.UseMiddleware<HomeOS.Api.RequestTelemetry>();
+app.UseMiddleware<HomeOS.Api.RequestOriginGuard>(HomeOS.Api.OriginPolicy.From(builder.Configuration, profile.LoopbackOnly));
 if (documentPreview)
 {
     app.MapOpenApi();

@@ -47,6 +47,14 @@ Launch the web preview as above. For Hybrid use the same household ID and databa
 
 Scope is fixed by server configuration. Every row uses a household and appointment composite key. A database concurrency token enforces stale-write rejection and detached dates use a single SaveChanges transaction. This boundary assumes one trusted installation per host. It is not authentication. Keep all deployments on loopback. The pilot uses SQLite schema version 2. Remaining record migration and live rehearsal are tracked separately.
 
+### Loopback protection
+
+The API has no authentication, so every profile answers only to loopback host names and browsers must prove which site is writing. AllowedHosts in appsettings.json lists localhost, 127.0.0.1 and [::1] with any port. Any other Host header receives 400, which stops DNS rebinding because a rebound name never matches. The port is not pinned because the preview proxy rewrites Host to the API's own address.
+
+POST, PUT, PATCH and DELETE are accepted when the Origin header is this site (the same scheme, host and port as the request) or is listed in HomeOS:AllowedOrigins. The default list holds the web preview on port 5188, http://127.0.0.1:5188 and http://localhost:5188, because the Vite proxy forwards requests with the API's own Host and the browser's Origin no longer matches it. Add another loopback origin, for example HomeOS__AllowedOrigins__2=http://localhost:4200 when the Angular client runs on a different port. Index 0 and 1 replace the defaults. Any other Origin, including null, receives 403. A request that carries browser fetch metadata (Sec-Fetch-Site) but no Origin is also refused. Clients that send neither, such as curl and tests, are accepted because only browsers can be driven by another site. Reads are not restricted by Origin, and the API sends no CORS headers.
+
+Local and Hybrid refuse to start when urls (--urls or ASPNETCORE_URLS), Kestrel endpoint URLs, HTTP_PORTS or HTTPS_PORTS would listen beyond loopback, when AllowedHosts is missing, a wildcard or names a non-loopback host, or when HomeOS:AllowedOrigins lists a non-loopback origin. Development serves synthetic data only and Cloud has no household routes, so neither checks the binding address. They still enforce AllowedHosts and the Origin rule. A hosted Cloud deployment must set AllowedHosts and HomeOS:AllowedOrigins for its own domain. Hybrid stays loopback-only until the pairing, encrypted transport and authentication tests above pass.
+
 Cloud is a stateless capability demonstration. Before offering hosted calendar writes, implement authenticated household resolution, shared durable storage with conditional writes, request deduplication and a managed scheduling adapter. Verify multiple worker instances and cold starts using the same tests. Before enabling Hybrid connectivity require explicit pairing, revocation, encrypted transport and offline reconciliation tests. No provider resources are provisioned by these settings.
 
 ## Offline calendar import
@@ -87,7 +95,7 @@ Staging converts local appointments and household names for the pilot. It checks
 
 The isolated Development preview serves Swagger UI at http://127.0.0.1:5187/swagger and its generated contract at http://127.0.0.1:5187/openapi/v1.json. The reference uses endpoint metadata and production C# XML comments. Both routes require the ASP.NET Development environment and the HomeOS Development profile. Example requests use the preview's synthetic data.
 
-See the [preview documentation guard](src/HomeOS.Api/Program.cs#L20) for the exact environment and profile condition. <!-- pin: builder.Environment.IsDevelopment() && profile.Samples -->
+See the [preview documentation guard](src/HomeOS.Api/Program.cs#L21) for the exact environment and profile condition. <!-- pin: builder.Environment.IsDevelopment() && profile.Samples -->
 
 ## Local diagnostics
 
