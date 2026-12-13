@@ -11,3 +11,7 @@ The cutaway uses the mirrored sketch for relative placement. The survey takes pr
 Start in the family room. Take one level, landscape 1x photo from each corner, then a reverse view from the kitchen island and a view from the patio door. Include floor and ceiling edges. Record island length and ceiling height with units. Keep raw photos, plans and device credentials outside Git.
 
 Uses Three.js r160 under the MIT license. See THREE-LICENSE.txt.
+
+## Guided interior views
+
+Choose Walk for an eye-level perspective. Use the arrows beside the viewpoint name or the keyboard arrow keys to move between five stops. Drag to look around, use plus and minus to zoom, and press Escape or Overview to leave. Evening activates warm simulated lights. The interior shell is designed for the open living area only.
