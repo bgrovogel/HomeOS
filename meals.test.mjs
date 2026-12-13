@@ -8,10 +8,11 @@ import assert from 'node:assert/strict'
 const dir=mkdtempSync(resolve(tmpdir(),'homeos-calendar-')),url='http://127.0.0.1:4199'
 const proc=spawn(process.execPath,[resolve('server.mjs')],{env:{...process.env,HOMEOS_PORT:'4199',HOMEOS_DATA:dir}})
 await Promise.race([once(proc.stdout,'data'),once(proc,'exit').then(()=>{throw Error('Test server failed to start')})])
-const b=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'})
+const b=await chromium.launch({channel:'chrome'}).catch(error=>{proc.kill();throw error})
 try{
 const p=await b.newPage()
-p.setDefaultTimeout(4000);p.on('pageerror',e=>console.log(e.message))
+const errors=[]
+p.setDefaultTimeout(8000);p.on('pageerror',e=>errors.push(e.message))
 await p.goto(url)
 await p.waitForSelector('#week button',{state:'attached'})
 await p.click('#routes a[href="#family"]')
@@ -46,4 +47,5 @@ await p.click('#noPhoto')
 await p.click('#recipe .primary')
 await p.waitForSelector('#book img',{state:'detached'})
 console.log('Meal planning, photos, favorites, scaling and groceries passed')
+assert.deepEqual(errors,[])
 }finally{await b.close();proc.kill()}
