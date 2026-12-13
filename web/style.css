@@ -62,7 +62,7 @@ output {
 	padding-top: 1rem;
 }
 main > header,
-main > header div {
+.panel-order {
 	display: flex;
 	gap: 0.5rem;
 	flex-wrap: wrap;
@@ -161,4 +161,15 @@ main > header a[aria-current="page"] {
 }
 .display-settings > button {
 	min-height: 44px;
+}
+
+.panel-order {
+	border: 0;
+	padding: 0;
+	margin: 0;
+	min-width: 0;
+}
+.panel-order legend {
+	font-size: 0.85rem;
+	color: var(--muted);
 }

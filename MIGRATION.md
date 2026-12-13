@@ -53,13 +53,14 @@ Apply feature-level diagnostics as each migration slice lands. The diagnostics v
 - [x] MIG-10c Added hash navigation for Overview, Calendar, Import preview and Settings. Verified direct links, browser history and draft preservation with 19 browser tests and full local gates.
 - [x] MIG-10d Toggle overview panel visibility and reset panel layout per screen. Navigation remains available for hidden overview panels. Verified persistence, restoration and theme independence.
 - [x] MIG-10e Persist kiosk display scale and panel spacing per browser. Verified selected values after reload, layout reset and phone overflow at 125 percent.
-- [ ] MIG-10 Finish navigation ordering with accessible controls. Add feature-specific layout choices as their dashboard panels migrate.
+- [x] MIG-10f Navigation order is editable and resettable per browser. Verified direct-link state, persistence and isolation.
+- [x] MIG-10 Common dashboard layout and navigation controls migrated. Add widget-specific styling, sizing and layout parity as remaining modules introduce their panels.
 - [ ] MIG-11 Port profiles, photos, chores, rewards and overview cards.
 - [ ] MIG-12 Port groceries, bulk paste, edit, hide, clear, undo and redo.
 - [ ] MIG-13 Port recipes, images, portions, favorites, meal planning and shopping review.
 - [ ] MIG-14 Port typed commands, local speech, timers and action review.
 - [ ] MIG-15 Port HA account linking, entity summaries, device favorites and error states using mocks.
 - [ ] MIG-16 Port camera tiles, stream lifecycle, fallback and live viewer with synthetic media.
-- [ ] MIG-17 Port 3D scene, walkthrough, guided views and simulated controls. Retain asset licenses.
+- [ ] MIG-17 Port 3D scene, walkthrough, guided views and simulated controls. Retain asset licenses. Consult the owner-provided listing photo reference and later photos for layout corrections. Use the survey for the property and confirm disputed interior details.
 - [ ] MIG-18 Verify clean install, startup, diagnostics, offline recovery, physical Pi behavior and feature-by-feature comparisons. Rehearse data migration on an isolated copy with permission.
 - [ ] MIG-19 Obtain owner approval for live backup, conversion and cutover. Verify recovery and retain rollback path before retiring legacy entry points.
