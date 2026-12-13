@@ -18,12 +18,16 @@ builder.WebHost.ConfigureKestrel(server => server.AddServerHeader = false);
 var profile = HomeOS.Api.HostingProfile.Load(builder.Configuration);
 profile.Configure(builder.Services);
 bool documentPreview = builder.Environment.IsDevelopment() && profile.Samples;
+builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
+builder.Services.AddMetrics();
 if (documentPreview)
 {
     builder.Services.AddOpenApi();
 }
 
 WebApplication app = builder.Build();
+app.UseRouting();
+app.UseMiddleware<HomeOS.Api.RequestTelemetry>();
 if (documentPreview)
 {
     app.MapOpenApi();
