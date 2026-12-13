@@ -6,6 +6,8 @@
 
   <ItemGroup>
     <PackageReference Include="Ical.Net" Version="5.2.4" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
+    <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.1" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.1" />
   </ItemGroup>
 

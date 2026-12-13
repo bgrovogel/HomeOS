@@ -82,3 +82,7 @@ Use synthetic fixtures only until the owner approves a live rehearsal. Supply ab
 The importer validates top-level record groups, stages recognized sections in one in-memory SQLite transaction and makes a checked copy into a new file. It rejects unknown groups, duplicate keys and invalid container types. A household-specific source fingerprint protects against accidental reimport of different data and section revision numbers guard against stale writes. The command never overwrites an existing file.
 
 Staging converts local appointments and household names for the pilot. It checks event counts, names, dates, times, repetition and skipped dates before creating the target. Other sections still need module-specific conversion and reconciliation. Do not import connections.json, account secrets, camera credentials or browser-local settings into Sections. Treat the resulting database and its backups as private.
+
+## API reference
+
+The isolated Development preview serves Swagger UI at http://127.0.0.1:5187/swagger and its generated contract at http://127.0.0.1:5187/openapi/v1.json. The reference uses endpoint metadata and production C# XML comments. Both routes require the ASP.NET Development environment and the HomeOS Development profile. Example requests use the preview's synthetic data.

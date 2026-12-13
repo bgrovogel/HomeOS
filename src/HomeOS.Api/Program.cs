@@ -17,7 +17,19 @@ var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(server => server.AddServerHeader = false);
 var profile = HomeOS.Api.HostingProfile.Load(builder.Configuration);
 profile.Configure(builder.Services);
+bool documentPreview = builder.Environment.IsDevelopment() && profile.Samples;
+if (documentPreview)
+{
+    builder.Services.AddOpenApi();
+}
+
 var app = builder.Build();
+if (documentPreview)
+{
+    app.MapOpenApi();
+    app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "HomeOS v1"));
+}
+
 profile.Map(app);
 app.MapGet("/api/v1/calendar/window", (string? day) =>
 {
@@ -28,7 +40,10 @@ app.MapGet("/api/v1/calendar/window", (string? day) =>
     }
 
     return Results.Ok(window);
-});
+})
+    .WithSummary("Preview the calendar import window")
+    .Produces<CalendarWindow>()
+    .ProducesProblem(StatusCodes.Status400BadRequest);
 
 app.Run();
 
