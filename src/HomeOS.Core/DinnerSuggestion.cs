@@ -12,7 +12,7 @@ public static class DinnerSuggestion
         IReadOnlySet<string> planned,
         string? current)
     {
-        (string Name, bool Favorite)[] pool = recipes.Where(recipe => recipe.Name != current).ToArray();
+        (string Name, bool Favorite)[] pool = recipes.Where(recipe => !string.Equals(recipe.Name, current, StringComparison.OrdinalIgnoreCase)).ToArray();
         (string Name, bool Favorite)[] fresh = pool.Where(recipe => !planned.Contains(recipe.Name)).ToArray();
         (string Name, bool Favorite)[] options = fresh.Length > 0 ? fresh : pool;
         (string Name, bool Favorite)[] favorites = options.Where(recipe => recipe.Favorite).ToArray();

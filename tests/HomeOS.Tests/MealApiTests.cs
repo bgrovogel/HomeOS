@@ -228,6 +228,118 @@ public sealed class MealApiTests
     }
 
     [Test]
+    public async Task NonAsciiQuantitiesStayTextAndDoNotBreakTheShoppingReview()
+    {
+        // Arrange
+        await using IsolatedHost host = new();
+        using HttpClient client = host.CreateClient();
+        using HttpResponseMessage initial = await client.GetAsync(Cookbook);
+        string revision = initial.Headers.ETag?.Tag ?? "";
+        object[] recipes = [Recipe("Rice", "٢ cups rice\n２ cups stock")];
+        object[] meals = [new { day = "2028-02-29", name = "Rice", portions = 8 }];
+
+        // Act
+        using HttpResponseMessage saved = await Write(client, revision, new { recipes, meals });
+        using HttpResponseMessage preview = await client.PostAsJsonAsync(
+            new Uri("/api/v1/household/cookbook/scale", UriKind.Relative),
+            new { ingredients = "٢ cups rice", serves = 4, portions = 8 });
+        string scaled = await preview.Content.ReadAsStringAsync();
+        using HttpResponseMessage review = await client.GetAsync(new Uri("/api/v1/household/cookbook/shopping?start=2028-02-29", UriKind.Relative));
+        string shopping = await review.Content.ReadAsStringAsync();
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(saved.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), "A recipe can keep a quantity written with non-ASCII digits.");
+            Assert.That(preview.StatusCode, Is.EqualTo(HttpStatusCode.OK), "Previewing that quantity must not fail the request.");
+            Assert.That(scaled, Does.Contain("٢ cups rice"), "Non-ASCII digits should stay unscaled text.");
+            Assert.That(review.StatusCode, Is.EqualTo(HttpStatusCode.OK), "The shopping review must still load after the recipe is saved.");
+            Assert.That(shopping, Does.Contain("٢ cups rice").And.Contain("２ cups stock"), "The review should repeat the original unscaled lines.");
+        }
+    }
+
+    [Test]
+    public async Task RejectsRecipeNamesThatDifferOnlyByCase()
+    {
+        // Arrange
+        await using IsolatedHost host = new();
+        using HttpClient client = host.CreateClient();
+        using HttpResponseMessage initial = await client.GetAsync(Cookbook);
+        object[] recipes = [Recipe("Rice", "rice"), Recipe("rice", "more rice")];
+
+        // Act
+        using HttpResponseMessage saved = await Write(client, initial.Headers.ETag?.Tag ?? "", new { recipes, meals = Array.Empty<object>() });
+        string problem = await saved.Content.ReadAsStringAsync();
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(saved.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), "A household cannot store two recipes with the same name.");
+            Assert.That(problem, Does.Contain("different recipe name"), "The problem details should explain the duplicate name.");
+        }
+    }
+
+    [Test]
+    public async Task RejectsACookbookPutLargerThanTwoMegabytes()
+    {
+        // Arrange
+        await using IsolatedHost host = new();
+        using HttpClient client = host.CreateClient();
+        var body = new
+        {
+            recipes = new[] { Recipe("Stew", new string('a', 2_100_000)) },
+            meals = Array.Empty<object>(),
+        };
+
+        // Act
+        using HttpResponseMessage saved = await client.PutAsJsonAsync(Cookbook, body);
+
+        // Assert
+        Assert.That(saved.StatusCode, Is.EqualTo(HttpStatusCode.RequestEntityTooLarge), "A cookbook upload above 2 MB should be refused before it is stored.");
+    }
+
+    [Test]
+    public async Task RejectsAnUnboundedScalingPreview()
+    {
+        // Arrange
+        await using IsolatedHost host = new();
+        using HttpClient client = host.CreateClient();
+
+        // Act
+        using HttpResponseMessage preview = await client.PostAsJsonAsync(
+            new Uri("/api/v1/household/cookbook/scale", UriKind.Relative),
+            new { ingredients = new string('a', CookbookRules.StorageLimit + 1), serves = 4, portions = 4 });
+        string problem = await preview.Content.ReadAsStringAsync();
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(preview.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), "A scaling preview has to stay within the cookbook size limit.");
+            Assert.That(problem, Does.Contain("too long"), "The problem details should explain that the ingredient list is too long.");
+        }
+    }
+
+    [Test]
+    public void RejectsACookbookThatExceedsStorageWithoutAPhoto()
+    {
+        // Arrange
+        var draft = new CookbookRequest(
+            [new RecipeRequest("Stew", 4, "water", new string('a', CookbookRules.StorageLimit), null, false)],
+            [],
+            null);
+
+        // Act
+        bool saved = CookbookRules.TryNormalize(draft, out _, out string title);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(saved, Is.False, "The storage limit applies even when the cookbook has no photo.");
+            Assert.That(title, Does.Contain("nearly full"), "The household should be told the cookbook is too large.");
+        }
+    }
+
+    [Test]
     public void RejectsAPhotoWhenTheCookbookExceedsHouseholdStorage()
     {
         // Arrange

@@ -17,6 +17,12 @@ internal static class CookbookRules
         if (draft?.Recipes is null || draft.Meals is null || draft.Recipes.Length > 500 || draft.Meals.Length > 366) return false;
         if (!TryRecipes(draft.Recipes, out RecipeResponse[] recipes, out string recipesJson, ref title)) return false;
         if (!TryMeals(draft.Meals, recipes, out MealResponse[] meals, out string mealsJson, out string portionsJson)) return false;
+        if ((long)recipesJson.Length + mealsJson.Length + portionsJson.Length > StorageLimit)
+        {
+            title = "Household storage is nearly full. Remove a recipe photo before saving.";
+            return false;
+        }
+
         if (!TryAddition(draft.AddToGroceries, recipes, meals, out GroceryAddition? addition, ref title)) return false;
         cookbook = new NormalizedCookbook(recipes, meals, recipesJson, mealsJson, portionsJson, addition);
         return true;
@@ -29,9 +35,8 @@ internal static class CookbookRules
     {
         recipes = [];
         json = "[]";
-        var names = new HashSet<string>(StringComparer.Ordinal);
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var parsed = new List<RecipeResponse>(requests.Length);
-        bool photo = false;
         foreach (RecipeRequest request in requests)
         {
             if (!TryRecipe(request, out RecipeResponse? recipe, ref title)) return false;
@@ -41,18 +46,11 @@ internal static class CookbookRules
                 return false;
             }
 
-            if (recipe.Photo is not null) photo = true;
             parsed.Add(recipe);
         }
 
         recipes = parsed.ToArray();
         json = JsonSerializer.Serialize(recipes.Select(Stored).ToArray(), JsonSerializerOptions.Web);
-        if (photo && json.Length > StorageLimit)
-        {
-            title = "Household storage is nearly full. Remove a recipe photo before saving.";
-            return false;
-        }
-
         return true;
     }
 
@@ -77,7 +75,7 @@ internal static class CookbookRules
         meals = [];
         mealsJson = "{}";
         portionsJson = "{}";
-        var recipeNames = recipes.Select(recipe => recipe.Name).ToHashSet(StringComparer.Ordinal);
+        var recipeNames = recipes.Select(recipe => recipe.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var days = new HashSet<string>(StringComparer.Ordinal);
         var parsed = new List<MealResponse>(requests.Length);
         foreach (MealRequest request in requests)
@@ -140,10 +138,10 @@ internal static class CookbookRules
         out GroceryAddition? addition)
     {
         addition = null;
-        RecipeResponse? recipe = recipes.FirstOrDefault(item => item.Name == request.Recipe);
+        RecipeResponse? recipe = recipes.FirstOrDefault(item => string.Equals(item.Name, request.Recipe, StringComparison.OrdinalIgnoreCase));
         if (recipe is null || !DateOnly.TryParseExact(request.Day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
             return false;
-        MealResponse? meal = meals.FirstOrDefault(item => item.Day == request.Day && item.Name == recipe.Name);
+        MealResponse? meal = meals.FirstOrDefault(item => item.Day == request.Day && string.Equals(item.Name, recipe.Name, StringComparison.OrdinalIgnoreCase));
         string[] lines = IngredientScale.Lines(recipe.Ingredients, recipe.Serves, meal?.Portions ?? 0)
             .Select(line => line.Trim())
             .Where(line => line.Length > 0)
