@@ -13,7 +13,7 @@ Use the stable SDK pinned in global.json, Chrome and Node 26.15.0. A project-loc
 
 The foundation job restores locked NuGet dependencies, checks whitespace and Roslyn diagnostics, runs NUnit via Microsoft.Testing.Platform, collects Coverlet results and runs Stryker.NET against Core. Each C# assembly needs 90% line and 85% branch coverage. Core needs an 80% mutation score. Web checks include npm audit at high severity, Biome, strict TypeScript, production build, Vitest and Chrome. Vitest measures contract.ts and calendar.ts. Playwright tests the rendered interface, a failed request and recovery, narrow layout and axe. Automated scans do not replace keyboard or screen reader checks.
 
-For manual preview use two terminals. Run dotnet run --project src/HomeOS.Api --urls http://127.0.0.1:5187 and npm --prefix web run preview after building. Visit http://127.0.0.1:5188 and stop both before running tests. Keep services on loopback.
+For manual preview use two terminals. Run dotnet run --project src/HomeOS.Api --urls http://127.0.0.1:5187 and npm --prefix web run preview after building. Visit http://127.0.0.1:5188 and stop both before running tests. Keep services on loopback. To use other ports, set `HOMEOS_API_PORT` and `HOMEOS_WEB_PORT` to integers from 1 to 65535 and pass `--urls http://127.0.0.1:<HOMEOS_API_PORT>` to the API. The preview port, the preview proxy and the Playwright servers follow these variables. Leave them unset to keep 5187 and 5188.
 
 ## Change policy
 
