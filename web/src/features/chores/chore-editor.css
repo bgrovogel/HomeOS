@@ -1,0 +1,20 @@
+:host button,
+:host select {
+	min-height: 44px;
+}
+:host form {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+	align-items: center;
+}
+:host select {
+	font: inherit;
+}
+:host input {
+	box-sizing: border-box;
+	width: 100%;
+	margin: 0;
+}
+:host li {
+	margin-block: 0.5rem;
+}

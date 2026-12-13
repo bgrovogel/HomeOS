@@ -1,5 +1,6 @@
 <section aria-labelledby="chores-heading">
  <h1 id="chores-heading">Chores</h1>
+ <button type="button" [attr.aria-expanded]="managing()" (click)="managing.set(!managing())">{{managing() ? 'Close chore library' : 'Manage chores'}}</button>
  <div class="chores-filters">
  <label for="chore-date">Chore date</label>
  <input id="chore-date" type="date" #date [value]="day()" [disabled]="saving() !== null" (change)="chooseDay(date.value)" />
@@ -28,4 +29,5 @@
  </ul>
  }
  @else{<p aria-live="polite">No chores scheduled for this day.</p>}
+ @if(managing()){<homeos-chore-editor [selectedDay]="day()" (changed)="retry()" />}
 </section>
