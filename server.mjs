@@ -1,0 +1,111 @@
+import http from 'node:http'
+import fs from 'node:fs'
+import ICAL from 'ical.js'
+import {fileURLToPath} from 'node:url'
+process.chdir(fileURLToPath(new URL('.',import.meta.url)))
+const port=Number(process.env.HOMEOS_PORT||4177)
+const dir=process.env.HOMEOS_DATA||'private'
+fs.mkdirSync(dir,{recursive:true})
+const read=(key,init)=>fs.existsSync(dir+'/'+key)?JSON.parse(fs.readFileSync(dir+'/'+key,'utf8')):init
+function save(key,value){
+ const file=dir+'/'+key
+ fs.writeFileSync(file+'.tmp',JSON.stringify(value),{mode:0o600})
+ fs.renameSync(file+'.tmp',file)
+}
+let db=read('house.json',{rev:0,items:[],events:[],meals:{},recipes:[]})
+let cfg=read('connections.json',{}),external={},devices=[],calendar={},ha='Disconnected'
+const date=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')
+export function parseCalendar(text,now=new Date()){
+ const cal=new ICAL.Component(ICAL.parse(text))
+ for(const tz of cal.getAllSubcomponents('vtimezone'))ICAL.TimezoneService.register(tz)
+ const out=[],end=new Date(+now+92*86400000),start=new Date(+now-86400000*7)
+ const parts=cal.getAllSubcomponents('vevent')
+ for(const part of parts){
+  if(part.hasProperty('recurrence-id'))continue
+  let ev=new ICAL.Event(part,{exceptions:parts.filter(p=>p.hasProperty('recurrence-id')&&p.getFirstPropertyValue('uid')===part.getFirstPropertyValue('uid'))})
+  let it=ev.iterator()
+  for(let n=0;n<50000;n++){
+   const at=it.next()
+   if(!at)break
+   const info=ev.getOccurrenceDetails(at),time=info.startDate,dt=time.toJSDate()
+   if(dt>end)break
+   if(dt>=start&&info.item.component.getFirstPropertyValue('status')!=='CANCELLED'){
+    out.push({day:date(dt),time:time.isDate?'':dt.toTimeString().slice(0,5),name:info.item.summary||'Busy',remote:true})
+   }
+   if(!ev.isRecurring())break
+  }
+ }
+ return out
+}
+async function refresh(kind){
+ const c=cfg[kind]
+ if(!c)return
+ try{
+  const res=await fetch(c.url+(kind==='ha'?'/api/states':''),{signal:AbortSignal.timeout(12000),redirect:'error',headers:kind==='ha'?{Authorization:'Bearer '+c.token}:{}})
+  if(!res.ok)throw Error()
+  if(cfg[kind]!==c)return
+  if(kind==='ha'){
+   const list=(await res.json()).filter(x=>/^(light|climate|sensor|fan|switch|binary_sensor)\./.test(x.entity_id)).map(x=>({name:x.attributes.friendly_name||x.entity_id,value:x.state+' '+(x.attributes.unit_of_measurement||'')}))
+   if(cfg[kind]===c){devices=list;ha='Updated '+new Date().toLocaleTimeString()}
+  }else{
+   const events=parseCalendar(await res.text())
+   if(cfg[kind]===c){external[kind]=events.map(e=>({...e,person:c.person}));calendar[kind]='Updated '+new Date().toLocaleTimeString()}
+  }
+ }catch{if(cfg[kind]===c){if(kind==='ha')ha='Sync failed · data may be stale';else calendar[kind]='Sync failed · data may be stale'}}
+}
+const files={'/':'Household.html','/Providence.html':'Providence.html','/Home.html':'Home.html','/three.min.js':'three.min.js'}
+if(process.argv[1]===fileURLToPath(import.meta.url)){
+refresh('ha');setInterval(()=>refresh('ha'),30000)
+function feeds(){return Object.keys(cfg).filter(k=>k.startsWith('feed-'))}
+function sync(){for(const k of feeds())refresh(k)}
+sync();setInterval(sync,600000)
+http.createServer(async(req,res)=>{
+ const send=(code,obj)=>{res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(obj))}
+ try{
+ const host=req.headers.host
+ if(!['127.0.0.1:'+port,'localhost:'+port].includes(host)||(req.headers.origin&&req.headers.origin!=='http://'+host))return send(403,{})
+ if(req.method==='GET'&&Object.hasOwn(files,req.url)){
+  res.writeHead(200,{'Content-Type':req.url.endsWith('.js')?'application/javascript':'text/html;charset=utf-8','Cache-Control':'no-store'})
+  return res.end(fs.readFileSync(files[req.url]))
+ }
+ if(req.method==='POST'){
+  if(req.headers['content-type']!=='application/json'||req.headers.origin!=='http://'+host)return send(403,{})
+  let buf='';req.setEncoding('utf8')
+  for await(const chunk of req){buf+=chunk;if(buf.length>2000000)return send(413,{})}
+  const body=JSON.parse(buf)
+  if(req.url==='/data'){
+   if(body.rev!==db.rev)return send(409,{})
+   if(!['items','recipes','events'].every(k=>Array.isArray(body[k]))||!body.meals)return send(400,{})
+   const data={...body,rev:db.rev+1}
+   if(db.rev)save('previous.json',db)
+   save('house.json',data);db=data
+  }else if(req.url==='/connect'){
+   let {kind,url,token,person,provider,id}=body
+   if(!['ha','calendar'].includes(kind))return send(400,{})
+   if(kind==='calendar'){
+    if(url){
+     if(!person||!['Google','Apple','Outlook'].includes(provider))return send(400,{})
+     kind='feed-'+crypto.randomUUID()
+     url=url.replace(/^webcal:/i,'https:')
+    }else if(feeds().includes(id))kind=id
+    else return send(400,{})
+   }
+   if(url){
+    const u=new URL(url)
+    if(u.username||u.password||!(u.protocol==='https:'||kind==='ha'&&u.protocol==='http:'))return send(400,{})
+    if(kind==='ha'&&!token)return send(400,{})
+    if(kind!=='ha'){
+     const domains={Google:['calendar.google.com'],Apple:['icloud.com'],Outlook:['outlook.live.com','outlook.office365.com','outlook.office.com']}
+     if(!domains[provider].some(d=>u.hostname===d||u.hostname.endsWith('.'+d)))return send(400,{})
+    }
+    cfg[kind]={person,provider,url:kind==='ha'?u.origin:url,token}
+   }else delete cfg[kind]
+   save('connections.json',cfg)
+   if(kind==='ha'){devices=[];ha=url?'Connecting':'Disconnected'}else{delete external[kind];calendar[kind]='Connecting'}
+   await refresh(kind)
+  }else return send(404,{})
+ }else if(req.method!=='GET'||req.url!=='/data')return send(404,{})
+ send(200,{db,external:Object.values(external).flat(),devices,feeds:feeds().map(id=>({id,person:cfg[id].person,provider:cfg[id].provider,status:calendar[id]||'Connecting'})),ha})
+ }catch{send(400,{})}
+}).listen(port,'127.0.0.1',()=>console.log('HomeOS http://127.0.0.1:'+port))
+}
