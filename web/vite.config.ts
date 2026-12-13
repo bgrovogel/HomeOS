@@ -13,6 +13,7 @@ export default defineConfig({
 				"src/features/calendar/calendar.ts",
 				"src/features/assistant/command-model.ts",
 				"src/features/assistant/speech.ts",
+				"src/features/house/house-model.ts",
 			],
 			thresholds: { lines: 90, branches: 85, functions: 90, statements: 90 },
 		},
