@@ -69,3 +69,11 @@ dialog{width:min(96vw,1100px)}dialog::backdrop{background:#070b10e8}#big{width:1
 @media(max-width:700px){#board #pinned,#board #quickLinks{grid-column:1/-1}}
 @media(prefers-reduced-motion:no-preference){[data-view]:not([hidden]){animation:enter .25s ease-out}@keyframes enter{from{opacity:.3;transform:translateY(5px)}to{opacity:1;transform:none}}}
 
+#profilePanel{max-width:min(520px,96vw)}
+#profiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.person,#switchProfile{display:flex;gap:9px;align-items:center;padding:7px 11px;overflow-wrap:anywhere}
+.person[aria-pressed=true]{border-color:var(--accent)}
+.person strong,#avatar{flex:none;display:grid;place-items:center;background:var(--accent);color:#14252a;width:32px;height:32px;border-radius:50%}
+#palette button{height:44px;width:44px;padding:0;border-radius:50%;color:#112425;font-size:20px}
+#profileName{max-width:115px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:760px){#profileName{display:none}#switchProfile{padding:5px}.top nav{gap:6px}}

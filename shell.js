@@ -189,12 +189,84 @@ setInterval(()=>{
 },15000)
 const storageKey='homeos.layouts.v2'
 let prefs={}
+// Keep the existing shared layout key intact when adding personal views.
+let profile='', profileReady=false
+const layoutKey=()=>profile?storageKey+'.person.'+encodeURIComponent(profile):storageKey
+const colors=['#b6efdc','#ffc897','#c9bdff','#9bd4ff','#ffb5cf','#ffe289']
+function loadProfile(name){
+ profile=name
+ prefs={}
+ try{prefs=JSON.parse(localStorage.getItem(layoutKey()))||{}}catch{}
+ for(const card of $('board').querySelectorAll('[data-camera]'))card.remove()
+ signature=''
+ onlyStar=false;onlyMissing=false;limit=36
+ $('findDevice').value='';$('category').value=''
+ navigation()
+}
+function personColor(name){
+ const v=(db.profileColors||[]).find(x=>x.name===name)?.color
+ return colors.includes(v)?v:colors[(db.people.indexOf(name)+1)%colors.length]
+}
+function profileUI(){
+ const people=['Family',...db.people]
+ const first=!profileReady
+ if(first){
+  let last=''
+  try{last=localStorage.getItem('homeos.lastProfile')}catch{}
+  if(last&&db.people.includes(last))loadProfile(last)
+  profileReady=true
+ }
+ const name=profile||'Family'
+ document.documentElement.style.setProperty('--accent',personColor(name))
+ $('profileName').textContent=name
+ $('avatar').textContent=name.slice(0,1).toUpperCase()
+ $('profiles').replaceChildren(...people.map(person=>{
+  const b=document.createElement('button')
+  b.className='person'
+  b.setAttribute('aria-pressed',String(person===name))
+  const badge=document.createElement('strong')
+  badge.style.background=personColor(person)
+  badge.textContent=person.slice(0,1).toUpperCase()
+  b.append(badge,document.createTextNode(person))
+  b.onclick=()=>{
+   $('profilePanel').close()
+   if(person===name)return
+   loadProfile(person==='Family'?'':person)
+   try{localStorage.setItem('homeos.lastProfile',profile)}catch{}
+   $('filter').value=profile||'Everyone'
+   $('who').value=person
+   day=iso(new Date())
+   render();route()
+  }
+  return b
+ }))
+ $('palette').replaceChildren(...colors.map((color,i)=>{
+  const swatch=document.createElement('button')
+  swatch.style.background=color
+  swatch.setAttribute('aria-label',['Mint','Apricot','Lilac','Sky','Rose','Lemon'][i])
+  swatch.textContent=personColor(name)===color?'✓':''
+  swatch.onclick=()=>change(d=>{d.profileColors=[...(d.profileColors||[]).filter(c=>c.name!==name),{name,color}]})
+  return swatch
+ }))
+ if(first&&profile){$('filter').value=profile;$('who').value=profile;tick()}
+}
+$('switchProfile').onclick=()=>{if(db)$('profilePanel').showModal()}
+$('closeProfile').onclick=()=>$('profilePanel').close()
+$('newPerson').onsubmit=async e=>{
+ e.preventDefault()
+ const input=$('personName'),name=input.value.trim()
+ if(!name||['Family','Everyone',...db.people].some(n=>n.toLowerCase()===name.toLowerCase())){
+  $('profileNote').textContent='Choose a different name.';return
+ }
+ if(await change(d=>d.people.push(name))){input.value='';$('profileNote').textContent='Profile added. Select it to switch.'}
+}
+
 try{prefs=JSON.parse(localStorage.getItem(storageKey))||{}}catch{}
 let customizing=false,dragged=null
 const groups={smart:'board',family:'familyGrid',cameras:'wall',settings:'preferences',devices:'devices'}
 const titles={outlook:'House & weather',agendaCard:'Schedule',supper:'Dinner',basket:'Shopping',watch:'Camera wall',pinned:'Favorites',equipment:'Devices',planner:'Calendar',meals:'Meal plan',shopping:'Groceries',recipes:'Recipes',calendarSettings:'Calendar connections',connection:'Home Assistant'}
 function persist(){
- try{localStorage.setItem(storageKey,JSON.stringify(prefs))}
+ try{localStorage.setItem(layoutKey(),JSON.stringify(prefs))}
  catch{$('msg').textContent='This browser could not save the layout.'}
 }
 function ensure(id){return prefs[id]??={order:[],hidden:[],wide:[]}}
@@ -286,7 +358,7 @@ function compactDevice(d){
 function showBoard(){
  if(!info)return
  let today=iso(new Date()),now=new Date()
- const entries=[...db.events,...info.external].filter(x=>x.day===today).sort((x,y)=>x.time.localeCompare(y.time))
+ const entries=[...db.events,...info.external].filter(x=>x.day===today&&(!profile||x.person===profile||x.person==="Family")).sort((x,y)=>x.time.localeCompare(y.time))
  $('schedule').innerHTML=entries.slice(0,3).map(e=>'<div class=line><b>'+esc(e.time||'All day')+'</b><span>'+esc(e.name)+'</span></div>').join('')||'<p>No events scheduled for today.</p>'
  $('mealName').textContent=db.meals[today]||'Dinner is open'
  $('mealLink').textContent=db.meals[today]?'View meal plan →':'Plan tonight’s meal →'
@@ -315,7 +387,7 @@ function tick(){
  const now=new Date()
  $('clock').textContent=now.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})
  $('eyebrow').textContent=now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})
- if(page==='smart')$('heading').textContent=now.getHours()<12?'Good morning':now.getHours()<18?'Good afternoon':'Good evening'
+ if(page==='smart')$('heading').textContent=(now.getHours()<12?'Good morning':now.getHours()<18?'Good afternoon':'Good evening')+(profile?', '+profile:'')
 }
 let limit=36,onlyStar=false,onlyMissing=false
 $('onlyStar').onclick=()=>{onlyStar=!onlyStar;drawDevices()}

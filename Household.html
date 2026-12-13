@@ -6,7 +6,7 @@
 #upcoming{margin:12px 0}.mealRow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:5px 0;background:#121b28}.mealRow small{min-width:95px;letter-spacing:.4px}.mealRow span:first-of-type{flex:1;overflow-wrap:anywhere}.mealRow:hover small{color:inherit}#shoppingChecks{max-height:45vh;overflow:auto;margin-bottom:15px}#shoppingChecks label{cursor:pointer}
 </style><link rel=stylesheet href="/shell.css">
 <aside class=rail><div class=logo><span data-icon=house></span>HomeOS</div><nav id=routes></nav><div class=bottom><strong id=clock></strong><br><small>Anna, TX</small></div></aside>
-<div class=workspace><header class=top><div><small id=eyebrow></small><h1 id=heading></h1></div><nav><div class=badge id=health>Connecting…</div><button id=timerButton hidden></button><button id=ask class=primary>Ask HomeOS</button><button id=customize>Customize</button></nav></header>
+<div class=workspace><header class=top><div><small id=eyebrow></small><h1 id=heading></h1></div><nav><div class=badge id=health>Connecting…</div><button id=timerButton hidden></button><button id=ask class=primary>Ask HomeOS</button><button id=switchProfile aria-label="Switch profile"><strong id=avatar>F</strong><span id=profileName>Family</span></button><button id=customize>Customize</button></nav></header>
 <div id=msg role=status></div><div id=editBar hidden><header><div><b>Customize this screen</b><p>Drag tiles or use the arrows. Changes save in this browser.</p></div><nav><button id=resetLayout>Reset view</button><button id=done class=primary>Done</button></nav></header><nav id=hiddenTiles></nav><details id=navEdit><summary>Reorder navigation</summary><div id=navRows></div><button id=navDefault>Reset navigation</button></details></div>
 <section data-view=family><h2 id=title></h2><main id=familyGrid class=arrange><article id=planner><header><small>FAMILY CALENDAR</small><select id=filter aria-label="Filter family calendar"></select></header>
 <nav><button id=today>Today</button><input type=date id=date aria-label=Date></nav><div id=week></div><div id=agenda></div>
@@ -66,7 +66,13 @@
 <section data-view=cameras><header><p id=camNote></p><button id=reload>Refresh snapshots</button></header><div id=wall class=arrange></div></section>
 <dialog id=mealPlanner style="max-width:min(96vw,540px)"><header><h2 id=mealHeading></h2><button id=closeMeal>Close ×</button></header><form id=planForm><input name=dish list=dishes required aria-label="Dinner" placeholder="Recipe or dinner"><button class=primary>Save</button></form><button id=unplan>Remove dinner</button><p id=planStatus role=status></p></dialog>
 <dialog id=shoppingReview style="max-width:min(96vw,570px)"><header><h2>Shop for the week</h2><button id=closeReview>Close ×</button></header><p id=reviewNotes></p><div id=shoppingChecks></div><button id=acceptWeek class=primary>Add selected items</button><p id=reviewStatus role=status></p></dialog>
-<dialog id=renameItem style="max-width:min(96vw,470px)"><h2>Edit grocery</h2><form id=renameForm><input name=label required aria-label="Grocery name"><button class=primary>Save</button><button type=button id=cancelRename>Cancel</button></form><p id=editNote role=status></p></dialog><dialog id=assistant>
+<dialog id=renameItem style="max-width:min(96vw,470px)"><h2>Edit grocery</h2><form id=renameForm><input name=label required aria-label="Grocery name"><button class=primary>Save</button><button type=button id=cancelRename>Cancel</button></form><p id=editNote role=status></p></dialog><dialog id=profilePanel><header><h2>Who’s home?</h2><button id=closeProfile>Close ×</button></header>
+<p>Choose your view. These are shared household profiles, not private accounts.</p>
+<div id=profiles></div>
+<p>Accent for this profile</p><nav id=palette></nav>
+<form id=newPerson><input id=personName aria-label="Profile name" placeholder="New family member" maxlength=35 required><button class=primary>Add profile</button></form>
+<p id=profileNote role=status></p>
+</dialog><dialog id=assistant>
 <header><h2>Ask HomeOS</h2><button id=closeAsk>Close ×</button></header>
 <p>Speech stays on this PC. Tap Speak, say your request, then tap Stop.</p>
 <nav><button id=speak class=primary>Speak</button><span id=reply role=status></span></nav>
@@ -128,6 +134,7 @@ function render(){
   $(id).replaceChildren(...opts.map(n=>new Option(n,n)))
   if(opts.includes(value))$(id).value=value
  }
+ profileUI()
  rows('members',db.people,n=>esc(n))
  $('week').innerHTML=Array.from({length:7},(_,i)=>'<button data-act="day" data-i="'+(i-1)+'" class="'+(i===1?'primary':'')+'">'+offset(i-1).toLocaleDateString('en-US',{weekday:'short'})+'<br>'+offset(i-1).getDate()+'</button>').join('')
  let events=[...db.events.map((e,i)=>({...e,i})),...info.external].filter(e=>e.day===day&&(['Everyone',e.person].includes($('filter').value)||e.person==='Family')).sort((a,b)=>a.time.localeCompare(b.time))
