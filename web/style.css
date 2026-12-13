@@ -51,3 +51,25 @@ output {
 	border-top: 1px solid #40505d;
 	padding-top: 1rem;
 }
+main > header,
+main > header div {
+	display: flex;
+	gap: 0.5rem;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+}
+main > header {
+	margin-bottom: 1.5rem;
+}
+main > header button {
+	font-size: 1rem;
+	min-height: 48px;
+}
+main > header button[aria-pressed="false"] {
+	background: #263b4b;
+	color: #f4faf9;
+}
+main > article {
+	margin-bottom: 2rem;
+}

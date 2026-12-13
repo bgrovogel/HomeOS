@@ -350,3 +350,27 @@ test("local calendar uses staged household names in filters and editing", async 
 			.getByRole("combobox", { name: "For", exact: true }),
 	).toHaveValue("Chris");
 });
+test("screen order survives reload and keeps the date draft", async ({
+	page,
+}) => {
+	// Arrange
+	await page.goto("/");
+	const input = page.getByLabel("Reference date");
+	await input.fill("2028-02-29");
+	const move = page.getByRole("button", { name: "Calendar first" });
+	// Act
+	await move.press("Enter", { timeout: 3000 });
+	// Assert
+	await expect(input).toHaveValue("2028-02-29");
+	await expect(page.locator("main > article").first()).toHaveAccessibleName(
+		"Calendar",
+	);
+	await page.reload();
+	await expect(page.locator("main > article").first()).toHaveAccessibleName(
+		"Calendar",
+	);
+	await page.getByRole("button", { name: "Import preview first" }).click();
+	await expect(page.locator("main > article").first()).toHaveAccessibleName(
+		"Import preview",
+	);
+});
