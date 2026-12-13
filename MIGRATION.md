@@ -16,7 +16,8 @@ For each slice record the source behavior, write and run a failing test, impleme
 - [x] QA-03a Added Roslyn constraint-model test with passing and failing syntax fixtures and enabled the NSubstitute analyzer.
 - [ ] QA-03 Enforce assertion messages, grouped independent NUnit assertions, naming and type rules.
 - [x] QA-04a Every registered dashboard route gets an axe scan and primary-heading check at phone width. Fixed headings for the Calendar and Settings direct links.
-- [ ] QA-04 Add tracked checks for layering, suppressions, structured logging, documentation, complexity and additional bundle budgets.
+- [x] QA-04b Angular build enforces initial, individual script and component stylesheet budgets. Verified an intentionally undersized script budget fails the production build.
+- [ ] QA-04 Add tracked checks for layering, suppressions, structured logging, documentation and complexity.
 
 ## Calendar parity
 
