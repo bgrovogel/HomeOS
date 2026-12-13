@@ -1,6 +1,12 @@
 using HomeOS.Core;
 using System.Globalization;
 
+if (args is ["stage-household", var input, var output, var household])
+{
+    HomeOS.Api.HouseholdSections.Stage(Path.GetFullPath(input), Path.GetFullPath(output), Guid.Parse(household));
+    return;
+}
+
 if (args is ["restore-copy", var source, var destination])
 {
     HomeOS.Api.Schema.RestoreCopy(Path.GetFullPath(source), Path.GetFullPath(destination));

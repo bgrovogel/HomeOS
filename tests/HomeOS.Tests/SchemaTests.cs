@@ -47,7 +47,7 @@ public sealed class SchemaTests
         // Assert
         Assert.That(original, Is.EqualTo("original"));
         Assert.That(repeated, Is.Null);
-        Assert.That(Sql(db, "PRAGMA user_version"), Is.EqualTo(1));
+        Assert.That(Sql(db, "PRAGMA user_version"), Is.EqualTo(2));
         Assert.That(Sql(db, "SELECT count(*) FROM FeedLinks"), Is.EqualTo(0));
         Assert.That(Sql(db, "SELECT Payload FROM Rows"), Is.EqualTo("updated"));
         using var copy = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = recovered, Pooling = false }.ToString());
@@ -92,7 +92,7 @@ public sealed class SchemaTests
 
         // Assert
         Assert.That(File.Exists(backup), Is.True);
-        Assert.That(Sql(db, "PRAGMA user_version"), Is.EqualTo(1));
+        Assert.That(Sql(db, "PRAGMA user_version"), Is.EqualTo(2));
     }
 
     [Test]

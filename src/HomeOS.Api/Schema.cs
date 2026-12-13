@@ -4,7 +4,7 @@ namespace HomeOS.Api;
 
 internal static class Schema
 {
-    private const long Current = 1;
+    private const long Current = 2;
 
     private static object? Sql(SqliteConnection db, string sql, SqliteTransaction? transaction = null)
     {
@@ -27,17 +27,21 @@ internal static class Schema
             (SELECT name FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%' ORDER BY name)
             """) as string;
         if (tables is null && version == 0) return;
-        if (tables != "FeedLinks,Rows" && !(tables == "Rows" && version == 0))
+        if (version == 2 ? tables != "FeedLinks,Rows,Sections" : tables != "FeedLinks,Rows" && !(tables == "Rows" && version == 0))
             throw new InvalidDataException("Unrecognized HomeOS database.");
         var columns = Sql(db, """
             SELECT group_concat(CASE WHEN type='TEXT' AND "notnull"=1 THEN name || pk ELSE 'INVALID' END, ',') FROM pragma_table_info('Rows')
             """);
         if (columns is not "Household1,Id2,Payload0,Tag0")
             throw new InvalidDataException("Unexpected appointment schema.");
-        if (tables == "FeedLinks,Rows" && Sql(db, """
+        if (tables != "Rows" && Sql(db, """
             SELECT group_concat(CASE WHEN type='TEXT' AND "notnull"=1 THEN name || pk ELSE 'INVALID' END, ',') FROM pragma_table_info('FeedLinks')
             """) is not "Household1,Id2,Provider0,Owner0,ProtectedUrl0")
             throw new InvalidDataException("Unexpected subscription schema.");
+        if (version == 2 && Sql(db, """
+            SELECT group_concat(name || ':' || type || pk || "notnull", ',') FROM pragma_table_info('Sections')
+            """) is not "Household:TEXT11,Name:TEXT21,Payload:TEXT01,Revision:INTEGER01,Contract:INTEGER01")
+            throw new InvalidDataException("Unexpected section schema.");
     }
 
     internal static string? Upgrade(SqliteConnection db)
@@ -50,7 +54,7 @@ internal static class Schema
         string? backup = null;
         if (Sql(db, "SELECT count(*) FROM sqlite_schema WHERE name='Rows'") is 1L)
         {
-            backup = $"{db.DataSource}.pre-v1-{Guid.NewGuid():N}.db";
+            backup = $"{db.DataSource}.pre-v2-{Guid.NewGuid():N}.db";
             Copy(db, backup);
         }
 
@@ -62,7 +66,10 @@ internal static class Schema
             CREATE TABLE IF NOT EXISTS FeedLinks (
                 Household TEXT NOT NULL, Id TEXT NOT NULL, Provider TEXT NOT NULL,
                 Owner TEXT NOT NULL, ProtectedUrl TEXT NOT NULL, PRIMARY KEY (Household, Id));
-            PRAGMA user_version = 1;
+            CREATE TABLE Sections (
+                Household TEXT NOT NULL, Name TEXT NOT NULL, Payload TEXT NOT NULL,
+                Revision INTEGER NOT NULL, Contract INTEGER NOT NULL, PRIMARY KEY (Household, Name));
+            PRAGMA user_version = 2;
             """, transaction);
         transaction.Commit();
         return backup;
@@ -81,7 +88,7 @@ internal static class Schema
         Copy(db, target);
     }
 
-    private static void Copy(SqliteConnection db, string target)
+    internal static void Copy(SqliteConnection db, string target)
     {
         // Reserve a fresh destination. Never write over an existing installation.
         using (File.Open(target, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { }
