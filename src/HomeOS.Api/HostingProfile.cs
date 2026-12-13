@@ -1,12 +1,15 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace HomeOS.Api;
 
-internal sealed record HostingProfile(string Name, Guid Household, string Connection)
+internal sealed record HostingProfile(string Name, Guid Household, string Connection, string KeyRingDirectory = "")
 {
     public bool Samples => Name == "Development";
     public bool Calendar => Name != "Cloud";
+    /// <summary>Household profiles have no authentication, so they must stay reachable from this computer only.</summary>
+    public bool LoopbackOnly => Name is "Local" or "Hybrid";
 
     public static HostingProfile Load(IConfiguration config)
     {
@@ -27,7 +30,8 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
         }
 
         var connection = new SqliteConnectionStringBuilder { DataSource = path, Pooling = false };
-        return new(name, household, connection.ToString());
+        string keyRing = KeyRing.Resolve(config["HomeOS:KeyRing"], path, Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+        return new(name, household, connection.ToString(), keyRing);
     }
 
     public void Configure(IServiceCollection services)
@@ -50,7 +54,7 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
         services.AddScoped<ChoreLedger>();
         services.AddSingleton<HouseholdWriteGate>();
         services.AddSingleton(TimeProvider.System);
-        services.AddDataProtection();
+        AddProtection(services);
         if (Samples) services.AddSingleton<IFeedReader, SampleReader>();
         else
         {
@@ -66,6 +70,13 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
         services.AddHostedService(provider => provider.GetRequiredService<Subscriptions>());
         services.AddSingleton<CalendarFeed>();
         services.AddHostedService(provider => provider.GetRequiredService<CalendarFeed>());
+    }
+
+    private void AddProtection(IServiceCollection services)
+    {
+        // Sample data never holds real links, so its keys stay in memory.
+        if (Samples) services.AddSingleton<IDataProtectionProvider>(_ => new EphemeralDataProtectionProvider());
+        else KeyRing.Add(services, KeyRingDirectory);
     }
 
     public void Map(WebApplication app)
