@@ -5,22 +5,29 @@ import { hosting, profileOwners, readHosting } from "./src/core/hosting";
 import { Agenda } from "./src/features/calendar/agenda";
 import { formatDay, parseRange } from "./src/features/calendar/contract";
 import { Chores } from "./src/features/chores/chores";
+import { OverviewCard } from "./src/features/overview/overview-card";
 import { Profiles } from "./src/features/profiles/profiles";
 import { Rewards } from "./src/features/rewards/rewards";
 
-type Panel = "Import preview" | "Calendar";
+const dashboardPanels = [
+	"Import preview",
+	"Calendar",
+	"Chores today",
+	"Reward points",
+] as const;
+type Panel = (typeof dashboardPanels)[number];
 type PanelWidth = "full" | "compact";
 type DashboardRoute = (typeof routes)[number];
 const scaleOptions = ["90", "100", "110", "125"];
 const spacingOptions = ["compact", "comfortable", "spacious"];
 
-const panelRoutes: Record<Panel, string> = {
+const panelRoutes: Partial<Record<Panel, string>> = {
 	"Import preview": "import",
 	Calendar: "calendar",
 };
 
 @Component({
-	imports: [Agenda, Chores, Profiles, Rewards],
+	imports: [Agenda, Chores, Profiles, Rewards, OverviewCard],
 	selector: "homeos-preview",
 	host: { "(window:hashchange)": "updateRoute()" },
 	templateUrl: "./dashboard.html",
@@ -89,7 +96,7 @@ class CalendarPreview {
 	protected updateRoute() {
 		this.route.set(this.currentRoute());
 	}
-	protected readonly choices = ["Import preview", "Calendar"] as const;
+	protected readonly choices = dashboardPanels;
 	protected readonly panels = signal(this.initialOrder());
 	protected readonly theme = signal(
 		this.readSetting("theme") === "light" ? "light" : "dark",
@@ -97,6 +104,8 @@ class CalendarPreview {
 	protected readonly widths = signal<Record<Panel, PanelWidth>>({
 		"Import preview": this.readWidth("Import preview"),
 		Calendar: this.readWidth("Calendar"),
+		"Chores today": this.readWidth("Chores today"),
+		"Reward points": this.readWidth("Reward points"),
 	});
 
 	protected readonly scales = scaleOptions;
@@ -128,6 +137,8 @@ class CalendarPreview {
 	protected readonly visible = signal<Record<Panel, boolean>>({
 		"Import preview": this.readSetting("visible.Import preview") !== "false",
 		Calendar: this.readSetting("visible.Calendar") !== "false",
+		"Chores today": this.readSetting("visible.Chores today") !== "false",
+		"Reward points": this.readSetting("visible.Reward points") !== "false",
 	});
 	protected readonly overviewIsEmpty = computed(
 		() => !this.panels().some((panel) => this.visible()[panel]),
@@ -148,7 +159,7 @@ class CalendarPreview {
 		this.panels.set(
 			this.host?.calendar ? [...this.choices] : ["Import preview"],
 		);
-		this.saveSetting("firstPanel", "Import preview");
+		this.saveSetting("panelOrder", this.panels().join(","));
 		this.setScale("100");
 		this.setSpacing("comfortable");
 		for (const panel of this.choices) {
@@ -194,15 +205,22 @@ class CalendarPreview {
 
 	private initialOrder(): Panel[] {
 		if (!this.host?.calendar) return ["Import preview"];
-		return this.readSetting("firstPanel") === "Calendar"
-			? [...this.choices].reverse()
-			: [...this.choices];
+		const order = this.readSetting("panelOrder")?.split(",") ?? [
+			this.readSetting("firstPanel"),
+		];
+		const requested = new Set([...order, ...this.choices]);
+		return [...requested].flatMap((name) =>
+			this.choices.filter((choice) => choice === name),
+		);
 	}
 
 	protected placeFirst(name: Panel) {
 		if (this.panels()[0] === name) return;
-		this.panels.update((order) => [...order].reverse());
-		this.saveSetting("firstPanel", name);
+		this.panels.update((order) => [
+			name,
+			...order.filter((panel) => panel !== name),
+		]);
+		this.saveSetting("panelOrder", this.panels().join(","));
 	}
 	protected readonly message = signal("Choose a date to see the import range.");
 	protected readonly busy = signal(false);

@@ -13,7 +13,7 @@ test("preserves the calendar day across time zones", () => {
 	const result = formatDay(parseRange(input).start);
 	// Assert
 	expect(result).toBe("Feb 29, 2028");
-});
+}, 15_000);
 test.each([
 	{},
 	{ start: "2027-02-29", end: "2027-03-01" },

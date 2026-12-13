@@ -77,6 +77,11 @@
  @for(panel of panels(); track panel){
  <article [hidden]="!showsPanel(panel)" [attr.aria-label]="panel" [class.compact]="widths()[panel] === 'compact'">
  @if(panel === 'Calendar'){<homeos-calendar [primaryHeading]="route() === 'calendar'"/>}
+ @else if(panel === 'Chores today' || panel === 'Reward points'){
+ @if(showsPanel(panel)){
+ <homeos-overview-card [kind]="panel === 'Chores today' ? 'chores' : 'points'" />
+ }
+ }
  @else{
  <h1>Import preview</h1>
  <p>See the 7 days before and 92 days after a date. This preview does not connect to your calendar.</p>
