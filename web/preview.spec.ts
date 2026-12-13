@@ -266,14 +266,14 @@ test("edits one occurrence independently and rejects stale saves", async ({
 		calendar
 			.locator('[data-date="2028-02-29"]')
 			.getByRole("button", { name: "Edit Reading" }),
-		"February 29 should show the detached occurrence under its new title",
+		"February 29 should show the original occurrence before it is detached",
 	).toBeVisible();
 	await edit.first().click();
 	await dialog.getByLabel("Event name").fill("Story time");
 	await dialog.getByRole("button", { name: "Save" }).click();
 	await expect(
 		edit,
-		"Removing the detached occurrence should leave the original series occurrence",
+		"Renaming the detached occurrence should leave one occurrence with the original title",
 	).toHaveCount(1);
 	await edit.click();
 	await dialog.getByLabel("Apply to").selectOption("series");
@@ -284,6 +284,10 @@ test("edits one occurrence independently and rejects stale saves", async ({
 	).toHaveCount(0);
 	const detached = calendar.getByRole("button", { name: "Edit Story time" });
 	await detached.click();
+	await expect(
+		dialog.getByLabel("Event name"),
+		"The editor must load the original version before the simulated concurrent edit",
+	).toHaveValue("Story time");
 	const agenda = await request.get("/api/v1/calendar/agenda?day=2028-02-29");
 	const item = parseAgenda(await agenda.json()).find(
 		(entry) => entry.name === "Story time",
