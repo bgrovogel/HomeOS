@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { posix as path } from "node:path";
 
-const guides = new Set(["web/e2e"]);
+const guides = new Set(["web/e2e", "web/src/core", "web/src/features"]);
 
 export function repositoryFiles() {
  return execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z"], { encoding: "utf8" })

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
-import { parseAgenda } from "./contract";
 import { expect, test } from "./e2e/fixtures";
+import { parseAgenda } from "./src/features/calendar/contract";
 
 test("preview, accessibility and recovery on a narrow display", async ({
 	page,

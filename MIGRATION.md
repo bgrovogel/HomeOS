@@ -21,7 +21,8 @@ For each slice record the source behavior, write and run a failing test, impleme
 - [x] QA-04c Roslyn checks method size and complexity against 50 lines and 12 paths. Six existing API methods have exact complexity baselines that must fall when simplified.
 - [x] QA-04d Check relative Markdown links and anchors, required README files, the generated repository map and the pull request checklist in Verify.ps1.
 - [x] QA-04e Enforce documented C# and TypeScript suppressions, structured C# log templates and an allowlist of log fields. Verified using accepted and rejected source samples.
-- [ ] QA-04 Add tracked checks for layering and pinned source citations.
+- [x] QA-04f Check C# project references and Core imports, and enforce relative import boundaries between Angular Core, shared code and feature folders. Verified with allowed and rejected source samples.
+- [ ] QA-04 Add validation for pinned source citations.
 
 ## Calendar parity
 

@@ -6,8 +6,8 @@ import {
 	signal,
 	viewChild,
 } from "@angular/core";
+import { hosting } from "../../core/hosting";
 import { type Draft, frequencies, parseDraft } from "./contract";
-import { hosting } from "./hosting";
 
 const collection = "/api/v1/calendar/appointments";
 @Component({

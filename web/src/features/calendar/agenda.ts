@@ -9,10 +9,10 @@ import {
 	viewChild,
 } from "@angular/core";
 import * as v from "valibot";
+import { hosting } from "../../core/hosting";
 import { move, type Period, visibleDays } from "./calendar";
 import { parseAgenda } from "./contract";
 import { Editor } from "./editor";
-import { hosting } from "./hosting";
 import { type Feeds, feedList, Subscriptions } from "./subscriptions";
 
 const periods = ["day", "week", "month"] as const;
