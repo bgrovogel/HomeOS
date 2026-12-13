@@ -164,6 +164,70 @@ public sealed class ProfileApiTests
     }
 
     [Test]
+    public async Task RenameAndRemovalKeepAppointmentsAndLinkedCalendars()
+    {
+        // Arrange
+        await using IsolatedHost host = new();
+        using HttpClient client = host.CreateClient();
+        using HttpResponseMessage created = await client.PostAsJsonAsync(Profiles, new { name = "Nico" });
+        Uri profile = new(created.Headers.Location!.OriginalString, UriKind.Relative);
+        using HttpResponseMessage appointment = await client.PostAsJsonAsync(
+            new Uri("/api/v1/calendar/appointments", UriKind.Relative),
+            new { name = "Library", person = "Nico", day = "2028-02-29", repeat = "None" });
+        Uri appointmentPath = new(appointment.Headers.Location!.OriginalString, UriKind.Relative);
+        using HttpResponseMessage feed = await client.PostAsJsonAsync(
+            new Uri("/api/v1/calendar/feeds", UriKind.Relative),
+            new { provider = "Apple", owner = "Nico", url = "https://icloud.com/calendar/profile-test" });
+
+        // Act
+        using HttpResponseMessage renamed = await client.PutAsJsonAsync(profile, new { name = "Reese" });
+        string renamedAgenda = await client.GetStringAsync(AgendaFor("Reese"));
+        string oldAgenda = await client.GetStringAsync(AgendaFor("Nico"));
+        string member = await client.GetStringAsync(profile);
+        using HttpResponseMessage removed = await client.DeleteAsync(profile);
+        string familyAgenda = await client.GetStringAsync(AgendaFor("Family"));
+        string eventDetails = await client.GetStringAsync(appointmentPath);
+        using HttpResponseMessage missing = await client.GetAsync(profile);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(feed.StatusCode, Is.EqualTo(HttpStatusCode.Created), "The synthetic linked calendar should be available for reassignment.");
+            Assert.That(renamed.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), "The owner should be renameable.");
+            Assert.That(member, Does.Contain("Reese"), "The original stable profile ID should resolve to the new name.");
+            Assert.That(renamedAgenda, Does.Contain("Library").And.Contain("Sample appointment"), "Renaming should transfer saved events and already cached calendar occurrences.");
+            Assert.That(oldAgenda, Does.Not.Contain("Library").And.Not.Contain("Sample appointment"), "The old name should no longer own the reassigned events.");
+            Assert.That(removed.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), "The household profile should be removable.");
+            Assert.That(missing.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), "The removed profile's public record should disappear.");
+            Assert.That(eventDetails, Does.Contain("Family"), "Removal should update the owner without changing the appointment ID.");
+            Assert.That(familyAgenda, Does.Contain("Library").And.Contain("Sample appointment"), "Removal should preserve appointments and linked events under Family.");
+        }
+    }
+
+    [Test]
+    public async Task FamilyNameAndMembershipAreProtected()
+    {
+        // Arrange
+        await using IsolatedHost host = new();
+        using HttpClient client = host.CreateClient();
+        Uri shared = new("/api/v1/household/profiles/family", UriKind.Relative);
+
+        // Act
+        using HttpResponseMessage renamed = await client.PutAsJsonAsync(shared, new { name = "Everyone else" });
+        using HttpResponseMessage removed = await client.DeleteAsync(shared);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(renamed.StatusCode, Is.EqualTo(HttpStatusCode.Conflict), "The built-in Family profile must keep its name.");
+            Assert.That(removed.StatusCode, Is.EqualTo(HttpStatusCode.Conflict), "The built-in Family profile cannot be removed.");
+        }
+    }
+
+    private static Uri AgendaFor(string owner) =>
+        new("/api/v1/calendar/agenda?day=2028-02-29&owner=" + Uri.EscapeDataString(owner), UriKind.Relative);
+
+    [Test]
     public async Task CloudCapabilitiesDoNotExposeTheHouseholdDirectory()
     {
         // Arrange

@@ -8,7 +8,7 @@ internal sealed class CalendarAppointments(CalendarDatabase store)
 
     public static void Map(WebApplication app)
     {
-        RouteGroupBuilder routes = app.MapGroup(Path);
+        RouteGroupBuilder routes = HouseholdWriteGate.SerializeWrites(app.MapGroup(Path));
         routes.MapGet("/{id}", (CalendarAppointments store, string id, HttpContext context) =>
             store.Read(id, context.Response));
         routes.MapPost("", (CalendarAppointments store, AppointmentDraft draft, HttpContext context) =>

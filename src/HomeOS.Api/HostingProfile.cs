@@ -42,6 +42,7 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
         services.AddDbContext<CalendarDatabase>(options => options.UseSqlite(Connection));
         services.AddScoped<CalendarAppointments>();
         services.AddScoped<ProfileCatalog>();
+        services.AddSingleton<HouseholdWriteGate>();
         services.AddSingleton(TimeProvider.System);
         services.AddDataProtection();
         if (Samples) services.AddSingleton<IFeedReader, SampleReader>();
@@ -81,9 +82,9 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
         if (Samples) seedStore.Seed();
         CalendarAppointments.Map(app);
         ProfileEndpoints.Map(app);
-        RouteGroupBuilder feeds = app.MapGroup("/api/v1/calendar/feeds");
-        feeds.MapGet("", (CalendarFeed feed, Subscriptions subscriptions) =>
-            feed.Status.Cast<object>().Concat(subscriptions.Status));
+        RouteGroupBuilder feeds = HouseholdWriteGate.SerializeWrites(app.MapGroup("/api/v1/calendar/feeds"));
+        feeds.MapGet("", (CalendarFeed feed, Subscriptions subscriptions, CalendarDatabase store) =>
+            feed.Status.Cast<object>().Concat(subscriptions.Status(store)));
         feeds.MapPost("", (LinkRequest body, CalendarDatabase store, Subscriptions subscriptions, CancellationToken token) =>
             subscriptions.AddAsync(body, store, token));
         feeds.MapDelete("/{id:guid}", (Guid id, CalendarDatabase store, Subscriptions subscriptions, CancellationToken token) =>
