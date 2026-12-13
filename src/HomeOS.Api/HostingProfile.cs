@@ -70,6 +70,7 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
         services.AddHostedService(provider => provider.GetRequiredService<Subscriptions>());
         services.AddSingleton<CalendarFeed>();
         services.AddHostedService(provider => provider.GetRequiredService<CalendarFeed>());
+        HomeAssistantModule.Add(services, Samples);
     }
 
     private void AddProtection(IServiceCollection services)
@@ -104,6 +105,7 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
         GroceryEndpoints.Map(app);
         MealEndpoints.Map(app);
         CommandEndpoints.Map(app);
+        HomeAssistantEndpoints.Map(app);
         RouteGroupBuilder feeds = HouseholdWriteGate.SerializeWrites(app.MapGroup("/api/v1/calendar/feeds"));
         feeds.MapGet("", (CalendarFeed feed, Subscriptions subscriptions, CalendarDatabase store) =>
             feed.Status.Cast<object>().Concat(subscriptions.Status(store)));

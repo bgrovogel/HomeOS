@@ -1,0 +1,17 @@
+namespace HomeOS.Tests;
+
+// Synthetic Home Assistant responses. No household data.
+internal static class HomeAssistantFixtures
+{
+    internal const string Server = "http://ha.test:8123";
+    internal const string LongLivedToken = "synthetic-long-lived-token";
+    internal const string AuthorizationCode = "synthetic-code";
+    internal const string RefreshToken = "synthetic-refresh-token";
+    internal const string FirstAccessToken = "synthetic-access-1";
+    internal const string SecondAccessToken = "synthetic-access-2";
+
+    // The same states as EntitySummaryTests, as Home Assistant's /api/states returns them.
+    internal const string States = """
+        [{"entity_id":"light.porch","state":"on","attributes":{"friendly_name":"Porch light"}},{"entity_id":"sensor.outdoor_temperature","state":"71.5","attributes":{"friendly_name":"Outdoor temperature","unit_of_measurement":"°F"}},{"entity_id":"weather.forecast_home","state":"partlycloudy","attributes":{"friendly_name":"Forecast","temperature":72.50,"temperature_unit":"°F"}},{"entity_id":"weather.station","state":"sunny","attributes":{"friendly_name":"Station","temperature":"68"}},{"entity_id":"weather.quiet","state":"clear-night","attributes":{"friendly_name":"Quiet sky","temperature":null,"unit_of_measurement":"mph"}},{"entity_id":"camera.front_door","state":"idle","attributes":{"friendly_name":"Front door","supported_features":3}},{"entity_id":"camera.garage","state":"unavailable","attributes":{"friendly_name":"Garage","supported_features":1}},{"entity_id":"camera.yard","state":"idle","attributes":{"friendly_name":"Yard"}},{"entity_id":"sensor.sun_next_dawn","state":"2028-02-29T12:00:00+00:00","attributes":{"friendly_name":"Next dawn"}},{"entity_id":"binary_sensor.backup_failed","state":"off","attributes":{"friendly_name":"Backup failed"}},{"entity_id":"sensor.brother_mfc_l2820_toner","state":"80","attributes":{"friendly_name":"Printer toner","unit_of_measurement":"%"}},{"entity_id":"person.alex","state":"home","attributes":{"friendly_name":"Alex"}},{"entity_id":"automation.night","state":"on","attributes":{"friendly_name":"Night"}},{"entity_id":"lock.front","state":"locked","attributes":{}},{"entity_id":"switch.fan_power","state":"off","attributes":{"friendly_name":""}},{"entity_id":"media_player.living_room","state":"playing","attributes":{"friendly_name":"Living room"}},{"entity_id":"remote.television","state":"on","attributes":{"friendly_name":"Television"}},{"entity_id":"device_tracker.phone","state":"home","attributes":{"friendly_name":"Phone"}},{"entity_id":"vacuum.robot","state":"docked","attributes":{"friendly_name":"Robot"}},{"entity_id":"cover.garage_door","state":"closed","attributes":{"friendly_name":"Garage door"}},{"entity_id":"climate.hallway","state":"heat","attributes":{"friendly_name":"Hallway"}},{"entity_id":"fan.bedroom","state":"off","attributes":{"friendly_name":"Bedroom fan"}},{"entity_id":"humidifier.nursery","state":"on","attributes":{"friendly_name":"Nursery"}},{"entity_id":"number.speaker_volume","state":"30","attributes":{"friendly_name":"Speaker volume","unit_of_measurement":"%"}},{"entity_id":"select.dryer_mode","state":"auto","attributes":{"friendly_name":"Dryer mode"}},{"entity_id":"sensor.blank_unit","state":"5","attributes":{"friendly_name":"Blank unit","unit_of_measurement":""}},{"entity_id":"binary_sensor.window","state":"unavailable","attributes":{"friendly_name":"Window"}},{"entity_id":"light.attic","state":"off","attributes":{"friendly_name":"attic"}}]
+        """;
+}

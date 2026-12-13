@@ -111,7 +111,7 @@ internal sealed class HouseholdSections(SqliteConnection connection, Guid househ
     private static readonly HashSet<string> WritableSections = new(StringComparer.Ordinal)
     {
         "people", "profiles", "events", "chores", "ledger", "feedOwners", "profileColors", "rewards", "items",
-        "recipes", "meals", "portions",
+        "recipes", "meals", "portions", "homeAssistant",
     };
 
     internal void SaveOwnedSection(string name, string payload, SqliteTransaction transaction)
