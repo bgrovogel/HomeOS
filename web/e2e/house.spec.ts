@@ -119,6 +119,10 @@ test.describe("3D house with WebGL", () => {
 			"aria-pressed",
 			"true",
 		);
+		await expect(
+			page.getByRole("button", { name: "Labels" }),
+			"Room labels do not apply inside the walkthrough",
+		).toBeHidden();
 		await page.getByRole("button", { name: "Next view" }).click();
 		await expect(place, "Next moves to the kitchen").toHaveText("Kitchen");
 		await page.keyboard.press("ArrowRight");
