@@ -224,3 +224,33 @@ test("edits one occurrence independently and rejects stale saves", async ({
 		calendar.getByText("Updated elsewhere", { exact: true }),
 	).toHaveCount(0);
 });
+
+for (const profile of ["Cloud", "Local", "Hybrid"]) {
+	test(`${profile} honors host capabilities without exposing demo profiles`, async ({
+		page,
+	}) => {
+		// Arrange
+		await page.route("**/api/v1/capabilities", (route) =>
+			route.fulfill({ json: { profile, calendar: profile !== "Cloud" } }),
+		);
+		await page.route("**/api/v1/calendar/agenda?*", (route) =>
+			route.fulfill({ json: [] }),
+		);
+		// Act
+		await page.goto("/");
+		// Assert
+		await expect(
+			page.getByText(profile + " mode", { exact: true }),
+		).toBeVisible();
+		await expect(page.getByText(/Sample events/)).toHaveCount(0);
+		if (profile === "Cloud") {
+			await expect(
+				page.getByRole("region", { name: "Family calendar" }),
+			).toHaveCount(0);
+		} else {
+			await page.getByRole("button", { name: "New event" }).click();
+			await expect(page.getByRole("dialog")).toContainText("stored locally");
+			await expect(page.getByRole("option", { name: "Alex" })).toHaveCount(0);
+		}
+	});
+}

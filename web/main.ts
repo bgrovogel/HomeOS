@@ -1,7 +1,8 @@
-import { Component, signal } from "@angular/core";
+import { Component, inject, signal } from "@angular/core";
 import { bootstrapApplication } from "@angular/platform-browser";
 import { Agenda } from "./agenda";
 import { formatDay, parseRange } from "./contract";
+import { hosting, readHosting } from "./hosting";
 
 @Component({
 	imports: [Agenda],
@@ -16,9 +17,15 @@ import { formatDay, parseRange } from "./contract";
  <button type="submit" [disabled]="busy()">Preview dates</button>
  </form>
  <output aria-live="polite">{{ message() }}</output>
- <homeos-calendar/></main>`,
+ @if(host){
+ <p>{{host.profile}} mode</p>
+ @if(host.calendar){<homeos-calendar/>}
+ @else{<p>Calendar storage is unavailable in this stateless deployment.</p>}
+ }@else{<p role="alert">Could not verify hosting settings. Reload to retry.</p>}
+ </main>`,
 })
 class CalendarPreview {
+	readonly host = inject(hosting);
 	readonly message = signal("Choose a date to see the import range.");
 	readonly busy = signal(false);
 	async preview(day: string) {
@@ -42,4 +49,8 @@ class CalendarPreview {
 		}
 	}
 }
-bootstrapApplication(CalendarPreview);
+readHosting().then((value) =>
+	bootstrapApplication(CalendarPreview, {
+		providers: [{ provide: hosting, useValue: value }],
+	}),
+);

@@ -1,12 +1,12 @@
-import { Component, computed, effect, signal } from "@angular/core";
+import { Component, computed, effect, inject, signal } from "@angular/core";
 import { move, type Period, visibleDays } from "./calendar";
 import { parseAgenda } from "./contract";
 import { Editor } from "./editor";
+import { hosting } from "./hosting";
 
 const periods = ["day", "week", "month"] as const;
-const profiles = ["Everyone", "Alex", "Sam"];
-const key = "homeos.preview.calendar.v1";
-function preferences() {
+
+function preferences(key: string, profiles: string[]) {
 	const defaults = { mode: "week" as Period, monday: false, owner: "Everyone" };
 	try {
 		const saved = JSON.parse(localStorage.getItem(key) ?? "null");
@@ -35,9 +35,17 @@ function preferences() {
 })
 export class Agenda {
 	readonly periods = periods;
-	readonly profiles = profiles;
-	readonly settings = signal(preferences());
-	readonly day = signal("2028-02-29");
+	readonly demo = inject(hosting)?.profile === "Development";
+	private readonly key = this.demo
+		? "homeos.preview.calendar.v1"
+		: "homeos.local.calendar.v1";
+	readonly profiles = this.demo ? ["Everyone", "Alex", "Sam"] : ["Everyone"];
+	readonly settings = signal(preferences(this.key, this.profiles));
+	readonly day = signal(
+		this.demo
+			? "2028-02-29"
+			: new Intl.DateTimeFormat("sv-SE").format(new Date()),
+	);
 	readonly entries = signal<ReturnType<typeof parseAgenda>>([]);
 	readonly grouped = computed(() =>
 		this.entries().reduce((groups, item) => {
@@ -70,7 +78,7 @@ export class Agenda {
 		effect(() => {
 			const settings = this.settings();
 			try {
-				localStorage.setItem(key, JSON.stringify(settings));
+				localStorage.setItem(this.key, JSON.stringify(settings));
 			} catch {
 				/* Session-only preferences. */
 			}

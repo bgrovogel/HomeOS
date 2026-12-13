@@ -1,6 +1,6 @@
 <section aria-labelledby="agenda-heading">
  <h2 id="agenda-heading">Family calendar</h2>
- <p>Sample events only · February 28 to March 1, 2028</p>
+ @if(demo){<p>Sample events only · February 28 to March 1, 2028</p>}
  <div class="tools">
   @for(period of periods;track period){
    <button type="button" [attr.aria-pressed]="settings().mode===period" (click)="update({mode:period})">{{period.charAt(0).toUpperCase() + period.slice(1)}}</button>

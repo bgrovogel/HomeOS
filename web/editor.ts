@@ -1,11 +1,13 @@
 import {
 	Component,
 	type ElementRef,
+	inject,
 	output,
 	signal,
 	viewChild,
 } from "@angular/core";
 import { type Draft, frequencies, parseDraft } from "./contract";
+import { hosting } from "./hosting";
 
 const collection = "/api/v1/calendar/appointments";
 @Component({
@@ -14,6 +16,7 @@ const collection = "/api/v1/calendar/appointments";
 	styleUrl: "./editor.css",
 })
 export class Editor {
+	readonly demo = inject(hosting)?.profile === "Development";
 	readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>("dialog");
 	readonly changed = output<void>();
 	readonly busy = signal(false);

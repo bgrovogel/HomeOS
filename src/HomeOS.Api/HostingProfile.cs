@@ -1,0 +1,58 @@
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+
+namespace HomeOS.Api;
+
+internal sealed record HostingProfile(string Name, Guid Household, string Connection)
+{
+    public bool Samples => Name == "Development";
+    public bool Calendar => Name != "Cloud";
+
+    public static HostingProfile Load(IConfiguration config)
+    {
+        var name = config["HomeOS:Profile"] ?? "Development";
+        if (name == "Cloud") return new(name, Guid.Empty, string.Empty);
+        if (name == "Development")
+        {
+            var id = Guid.NewGuid();
+            return new(name, id, $"Data Source={id:N};Mode=Memory;Cache=Shared;Pooling=False");
+        }
+
+        var path = config["HomeOS:Database"];
+        if (name is not ("Local" or "Hybrid") || string.IsNullOrWhiteSpace(path)
+            || !Path.IsPathFullyQualified(path) || !Guid.TryParse(config["HomeOS:Household"], out var household)
+            || household == Guid.Empty)
+        {
+            throw new InvalidOperationException("HomeOS requires a supported profile, absolute database path and nonempty household GUID.");
+        }
+
+        var connection = new SqliteConnectionStringBuilder { DataSource = path, Pooling = false };
+        return new(name, household, connection.ToString());
+    }
+
+    public void Configure(IServiceCollection services)
+    {
+        services.AddSingleton(this);
+        if (!Calendar) return;
+        if (Samples)
+        {
+            // A keeper connection keeps the isolated in-memory database alive across requests.
+            services.AddSingleton(_ => new SqliteConnection(Connection));
+        }
+        services.AddDbContext<CalendarDatabase>(options => options.UseSqlite(Connection));
+        services.AddScoped<CalendarAppointments>();
+    }
+
+    public void Map(WebApplication app)
+    {
+        app.MapGet("/api/v1/capabilities", () => new { profile = Name, calendar = Calendar });
+        if (!Calendar) return;
+        if (Samples) app.Services.GetRequiredService<SqliteConnection>().Open();
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<CalendarDatabase>();
+        db.Database.EnsureCreated();
+        if (Samples) db.Seed();
+        CalendarAppointments.Map(app);
+        app.MapGet("/api/v1/calendar/agenda", PreviewAgenda.Get);
+    }
+}

@@ -9,6 +9,8 @@ For each slice record the source behavior, write and run a failing test, impleme
 - [x] MIG-01 Angular standalone preview, strict templates, .NET 11 and locked CI. See 0fd2039.
 - [x] MIG-02 NUnit with AAA, domain boundary check, coverage and mutation gates, simulated Pi viewport checks. See 0fd2039.
 
+- [x] HOST-01 Explicit Development, Local, Hybrid and Cloud capabilities. Verified restart durability and database isolation for Local and Hybrid. Cloud offers stateless calculations only. See ENGINEERING.md for limitations.
+
 ## Calendar parity
 
 - [x] MIG-03 Port Household.html repeatsOn to Core. Seventeen cases failed before implementation. Nineteen now pass including fallback cases. The full suite detected 27 of 27 Core mutations. This rule is not yet connected to the UI.
@@ -20,7 +22,7 @@ For each slice record the source behavior, write and run a failing test, impleme
 
 ## Remaining parity and rollout
 
-- [ ] MIG-09 Establish household-scoped SQLite persistence, versioned contracts, isolated migrations, backup and tested rollback against synthetic records.
+- [ ] MIG-09 Complete household-scoped SQLite persistence beyond the isolated calendar pilot, versioned contracts, isolated migrations, backup and tested rollback against synthetic records.
 - [ ] MIG-10 Port navigation, layouts, per-screen preferences, themes, resizing and settings with accessible alternatives.
 - [ ] MIG-11 Port profiles, photos, chores, rewards and overview cards.
 - [ ] MIG-12 Port groceries, bulk paste, edit, hide, clear, undo and redo.

@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.Mvc.Testing;
 using System.Net;
 using System.Text.Json;
 
@@ -19,7 +18,7 @@ public sealed class AgendaApiTests
     public async Task AgendaAcceptsOnlyValidDisplayWindows(string query, HttpStatusCode expected)
     {
         // Arrange
-        await using var app = new WebApplicationFactory<Program>();
+        await using var app = new IsolatedHost();
         using var client = app.CreateClient();
         var url = new Uri("/api/v1/calendar/agenda?" + query, UriKind.Relative);
 
@@ -36,7 +35,7 @@ public sealed class AgendaApiTests
     public async Task AgendaReturnsOnlyRequestedDaysInChronologicalOrder()
     {
         // Arrange
-        await using var app = new WebApplicationFactory<Program>();
+        await using var app = new IsolatedHost();
         using var client = app.CreateClient();
         var url = new Uri("/api/v1/calendar/agenda?day=2028-02-28&days=3&owner=Alex", UriKind.Relative);
 

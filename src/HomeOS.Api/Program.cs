@@ -3,9 +3,10 @@ using System.Globalization;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(server => server.AddServerHeader = false);
-builder.Services.AddSingleton<HomeOS.Api.PreviewAppointments>();
+var profile = HomeOS.Api.HostingProfile.Load(builder.Configuration);
+profile.Configure(builder.Services);
 var app = builder.Build();
-HomeOS.Api.PreviewAppointments.Map(app);
+profile.Map(app);
 app.MapGet("/api/v1/calendar/window", (string? day) =>
 {
     if (!DateOnly.TryParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture,
@@ -16,7 +17,7 @@ app.MapGet("/api/v1/calendar/window", (string? day) =>
 
     return Results.Ok(window);
 });
-app.MapGet("/api/v1/calendar/agenda", HomeOS.Api.PreviewAgenda.Get);
+
 app.Run();
 
 public partial class Program;
