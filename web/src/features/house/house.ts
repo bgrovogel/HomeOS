@@ -121,15 +121,23 @@ export class House {
 				},
 			);
 			this.scene.update(this.state());
-			this.scene.reduceMotion(
-				matchMedia("(prefers-reduced-motion: reduce)").matches,
-			);
+			this.followReducedMotion();
 			this.renderer.set("webgl");
 		} catch {
 			this.stopScene();
 			this.webglMissing.set(true);
 			this.renderer.set("plan");
 		}
+	}
+
+	private followReducedMotion() {
+		const preference = matchMedia("(prefers-reduced-motion: reduce)");
+		const apply = () => this.scene?.reduceMotion(preference.matches);
+		apply();
+		preference.addEventListener("change", apply);
+		this.destroyRef.onDestroy(() =>
+			preference.removeEventListener("change", apply),
+		);
 	}
 
 	private stopScene() {
