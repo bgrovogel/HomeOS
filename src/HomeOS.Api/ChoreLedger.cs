@@ -20,7 +20,7 @@ internal sealed class ChoreLedger(HostingProfile profile, TimeProvider clock)
         if (chore.Points is < 1 or > 10_000 || !chore.Due(day)) return ChoreCompletionResult.Unavailable;
 
         Section? ledger = sections.Read("ledger", transaction);
-        if (ChoreAgenda.Read<ChoreCompletion>(ledger).Any(entry => entry.Job == id && entry.Day == day))
+        if (ChoreAgenda.Read<HouseholdPointsEntry>(ledger).Any(entry => entry.Job == id && entry.Day == day))
             return ChoreCompletionResult.Completed;
 
         JsonArray records = JsonNode.Parse(ledger?.Payload ?? "[]")?.AsArray() ?? [];
@@ -44,11 +44,11 @@ internal sealed class ChoreLedger(HostingProfile profile, TimeProvider clock)
         using SqliteTransaction transaction = connection.BeginTransaction();
         var sections = new HouseholdSections(connection, profile.Household);
         Section? ledger = sections.Read("ledger", transaction);
-        ChoreCompletion[] entries = ChoreAgenda.Read<ChoreCompletion>(ledger);
+        HouseholdPointsEntry[] entries = ChoreAgenda.Read<HouseholdPointsEntry>(ledger);
         int index = Array.FindIndex(entries, entry => entry.Job == id && entry.Day == day);
         if (index < 0) return ChoreCompletionResult.Completed;
 
-        ChoreCompletion completed = entries[index];
+        HouseholdPointsEntry completed = entries[index];
         if (Balance(entries, completed.Person) < completed.Points) return ChoreCompletionResult.Spent;
 
         JsonArray records = JsonNode.Parse(ledger!.Payload)!.AsArray();
@@ -58,6 +58,6 @@ internal sealed class ChoreLedger(HostingProfile profile, TimeProvider clock)
         return ChoreCompletionResult.Completed;
     }
 
-    internal static long Balance(ChoreCompletion[] entries, string? owner) =>
+    internal static long Balance(HouseholdPointsEntry[] entries, string? owner) =>
         entries.Where(entry => entry.Person == owner).Sum(entry => (long)entry.Points);
 }

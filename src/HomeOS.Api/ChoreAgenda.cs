@@ -13,7 +13,7 @@ internal sealed class ChoreAgenda(HostingProfile profile)
         var sections = new HouseholdSections(connection, profile.Household);
 
         HouseholdChore[] chores = Read<HouseholdChore>(sections.Read("chores", transaction));
-        HashSet<string> completed = Read<ChoreCompletion>(sections.Read("ledger", transaction))
+        HashSet<string> completed = Read<HouseholdPointsEntry>(sections.Read("ledger", transaction))
             .Where(entry => entry.Job is not null && entry.Day == day)
             .Select(entry => entry.Job!)
             .ToHashSet(StringComparer.Ordinal);

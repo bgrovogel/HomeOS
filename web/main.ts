@@ -6,6 +6,7 @@ import { Agenda } from "./src/features/calendar/agenda";
 import { formatDay, parseRange } from "./src/features/calendar/contract";
 import { Chores } from "./src/features/chores/chores";
 import { Profiles } from "./src/features/profiles/profiles";
+import { Rewards } from "./src/features/rewards/rewards";
 
 type Panel = "Import preview" | "Calendar";
 type PanelWidth = "full" | "compact";
@@ -19,7 +20,7 @@ const panelRoutes: Record<Panel, string> = {
 };
 
 @Component({
-	imports: [Agenda, Chores, Profiles],
+	imports: [Agenda, Chores, Profiles, Rewards],
 	selector: "homeos-preview",
 	host: { "(window:hashchange)": "updateRoute()" },
 	templateUrl: "./dashboard.html",
@@ -31,7 +32,8 @@ class CalendarPreview {
 		(item) =>
 			(item.id !== "calendar" &&
 				item.id !== "profiles" &&
-				item.id !== "chores") ||
+				item.id !== "chores" &&
+				item.id !== "rewards") ||
 			this.host?.calendar,
 	);
 	protected readonly navigation = signal(this.initialNavigation());

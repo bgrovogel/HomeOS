@@ -1,0 +1,58 @@
+<section aria-labelledby="rewards-heading">
+ <h1 id="rewards-heading">Rewards</h1>
+ <label for="points-owner">Points for</label>
+ <select id="points-owner" #person [disabled]="busy()" (change)="switchOwner(person.value)">
+ @for(name of owners(); track name){
+ <option [value]="name" [selected]="name === owner()">{{name}}</option>
+ }
+ </select>
+ @if(board(); as rewards){
+ <p aria-live="polite">{{rewards.balance}} {{rewards.balance === 1 ? 'point' : 'points'}}</p>
+ <h2>Reward catalog</h2>
+ <button type="button" [disabled]="busy()" (click)="edit()">Add reward</button>
+ @if(rewards.rewards.length){
+ <ul>
+ @for(offer of rewards.rewards; track offer.id){
+ <li>
+ <strong>{{offer.name}}</strong> · {{offer.points}} points
+ <button type="button" [attr.aria-label]="'Redeem ' + offer.name" [disabled]="busy() || offer.points > rewards.balance" (click)="choose(offer, 'redeem')">Redeem</button>
+ <button type="button" [attr.aria-label]="'Edit ' + offer.name" [disabled]="busy()" (click)="edit(offer)">Edit</button>
+ <button type="button" [attr.aria-label]="'Remove ' + offer.name" [disabled]="busy()" (click)="choose(offer, 'remove')">Remove</button>
+ </li>
+ }
+ </ul>
+ } @else {<p>No rewards yet.</p>}
+ @if(draft(); as offer){
+ <form #form (submit)="$event.preventDefault(); save(form, offer.id)">
+ <label for="reward-name">Reward name</label>
+ <input id="reward-name" name="name" type="text" [value]="offer.name" maxlength="120" required />
+ <label for="reward-cost">Reward cost</label>
+ <input id="reward-cost" name="points" type="number" [value]="offer.points" min="1" max="10000" required />
+ <button type="submit" [disabled]="busy()">Save reward</button>
+ <button type="button" [disabled]="busy()" (click)="cancel()">Cancel</button>
+ </form>
+ }
+ @if(action(); as pending){
+ <p>{{pending.kind === 'redeem' ? 'Redeem' : pending.kind === 'undo' ? 'Undo' : 'Remove'}} {{pending.name}}?</p>
+ <button type="button" [disabled]="busy()" (click)="confirm(pending)">{{pending.kind === 'redeem' ? 'Confirm redemption' : pending.kind === 'undo' ? 'Confirm undo' : 'Confirm removal'}}</button>
+ <button type="button" [disabled]="busy()" (click)="cancel()">Cancel</button>
+ }
+ <h2>Points history</h2>
+ @if(rewards.history.length){
+ <ul>
+ @for(entry of rewards.history; track $index){
+ <li>{{entry.name}} · {{entry.day}} · {{entry.points > 0 ? '+' : ''}}{{entry.points}} points
+ @if(entry.id && entry.name && (entry.job || 0 > entry.points)){
+ <button type="button" [attr.aria-label]="'Undo ' + entry.name" [disabled]="busy()" (click)="chooseUndo(entry)">Undo</button>
+ }
+ </li>
+ }
+ </ul>
+ } @else {<p>No points activity yet.</p>}
+ } @else if(loading()) {
+ <p aria-live="polite">Loading rewards…</p>
+ } @else {
+ <button type="button" (click)="retry()">Retry rewards</button>
+ }
+ @if(error()){<p role="alert">{{error()}}</p>}
+</section>
