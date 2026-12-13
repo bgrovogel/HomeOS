@@ -69,7 +69,9 @@ Apply feature-level diagnostics as each migration slice lands. The diagnostics v
 - [x] MIG-11l Add, edit and remove chores through the API. Verified stable IDs, no accidental recreation after removal, and preservation of earned points.
 - [x] MIG-11m Add a dashboard chore library with create, edit and confirmed removal controls. The schedule refreshes after a write.
 - [x] MIG-11n Undo a chore completion from the dashboard. Preserve spent points and verify the occurrence can be reopened without losing unrelated ledger entries.
-- [ ] MIG-11 Port rewards and overview cards.
+- [x] MIG-11o Add the rewards API, including catalog edits, balances, concurrent redemption protection, and refunding the price originally paid.
+- [x] MIG-11p Add Rewards to Angular with profiles, editing, redemption and points history. Verified a real browser redemption and refund.
+- [ ] MIG-11 Port household overview cards.
 - [ ] MIG-12 Port groceries, bulk paste, edit, hide, clear, undo and redo.
 - [ ] MIG-13 Port recipes, images, portions, favorites, meal planning and shopping review.
 - [ ] MIG-14 Port typed commands, local speech, timers and action review.

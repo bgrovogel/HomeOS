@@ -1098,3 +1098,51 @@ test("the dashboard can add, edit and remove a chore schedule", async ({
 		"Removing the schedule should hide that chore",
 	).toHaveCount(0);
 });
+
+test("rewards can be created, redeemed and refunded from the dashboard", async ({
+	page,
+	request,
+}) => {
+	// Arrange
+	const chore = await request.post("/api/v1/household/chores", {
+		data: {
+			name: "Laundry",
+			person: "Sam",
+			points: 5,
+			start: "2028-02-29",
+			repeat: "once",
+		},
+	});
+	expect(chore.ok(), "The fixture chore should be created").toBe(true);
+	const award = await request.post(`${chore.headers().location}/complete`, {
+		data: { day: "2028-02-29" },
+	});
+	expect(award.ok(), "The chore should grant spendable points").toBe(true);
+	await page.goto("/#rewards");
+	const board = page.getByRole("region", { name: "Rewards" });
+	await board.getByLabel("Points for").selectOption("Sam", { timeout: 3000 });
+	await expect(
+		board.getByText("5 points", { exact: true }),
+		"The selected profile's balance should show earned points",
+	).toBeVisible();
+
+	// Act
+	await board.getByRole("button", { name: "Add reward" }).click();
+	await board.getByLabel("Reward name").fill("Movie");
+	await board.getByLabel("Reward cost").fill("4");
+	await board.getByRole("button", { name: "Save reward" }).click();
+	await board.getByRole("button", { name: "Redeem Movie" }).click();
+	await board.getByRole("button", { name: "Confirm redemption" }).click();
+
+	// Assert
+	await expect(
+		board.getByText("1 point", { exact: true }),
+		"Redemption should subtract the offer's price",
+	).toBeVisible();
+	await board.getByRole("button", { name: "Undo Movie" }).click();
+	await board.getByRole("button", { name: "Confirm undo" }).click();
+	await expect(
+		board.getByText("5 points", { exact: true }),
+		"Undo should refund the original reward price",
+	).toBeVisible();
+});

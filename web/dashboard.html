@@ -18,6 +18,7 @@
  </header>
 @if(route() === 'profiles'){<homeos-profiles/>}
 @if(route() === 'chores'){<homeos-chores/>}
+@if(route() === 'rewards'){<homeos-rewards/>}
  @if(route() === 'settings'){<h1>Settings</h1>}
  <details class="display-settings" [hidden]="route() !== 'overview' && route() !== 'settings'">
  <summary>Display settings</summary>
