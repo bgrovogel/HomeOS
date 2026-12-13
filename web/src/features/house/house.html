@@ -23,7 +23,7 @@
 					@if (labels() && !walking() && renderer() === "webgl") {
 						@for (room of rooms; track room.name; let index = $index) {
 							@if (room.labelled) {
-								<button type="button" hidden [attr.data-room]="index" [class.on]="state().lights[index]" (click)="chooseRoom(index)">{{ room.name }}</button>
+								<button type="button" hidden tabindex="-1" [attr.data-room]="index" [class.on]="state().lights[index]" (click)="chooseRoom(index)">{{ room.name }}</button>
 							}
 						}
 					}

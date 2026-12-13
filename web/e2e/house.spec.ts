@@ -152,6 +152,10 @@ test.describe("3D house with WebGL", () => {
 		await openHouse(page);
 		const room = page.getByLabel("Select room");
 		const labels = page.getByTestId("room-labels");
+		await expect(
+			labels.getByRole("button", { name: "Kitchen" }),
+			"Room labels duplicate the room select, so they stay out of the tab order",
+		).toHaveAttribute("tabindex", "-1");
 		// Act
 		await labels.getByRole("button", { name: "Kitchen" }).click();
 		// Assert
