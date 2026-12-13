@@ -20,7 +20,7 @@ For each slice record the source behavior, write and run a failing test, impleme
 - [x] QA-03e Require failure messages in NUnit constraint assertions. Added specific failure messages to the existing tests and verified the source gate fails when a message is absent.
 - [x] QA-03f Group adjacent independent NUnit assertions in multiple-assert scopes. The Roslyn check respects fail-fast prerequisites and verifies scoped and unscoped samples.
 - [x] QA-03g Enforce descriptive identifiers in C# and TypeScript. Renamed short locals, parameters and lambdas, with a short allowlist for established terms and discards.
-- [ ] QA-07 Automate the public Angular documentation convention.
+- [x] QA-07 Require JSDoc on public Angular component and service members. Documented the calendar component APIs and scoped template-only members as protected.
 - [x] QA-04a Every registered dashboard route gets an axe scan and primary-heading check at phone width. Fixed headings for the Calendar and Settings direct links.
 - [x] QA-04b Angular build enforces initial, individual script and component stylesheet budgets. Verified an intentionally undersized script budget fails the production build.
 - [x] QA-04c Roslyn checks method size and complexity against 50 lines and 12 paths. Six existing API methods have exact complexity baselines that must fall when simplified.

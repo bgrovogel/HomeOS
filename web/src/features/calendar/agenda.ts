@@ -49,13 +49,13 @@ function preferences(key: string) {
 export class Agenda {
 	/** Promotes the calendar heading when it is the only dashboard panel shown. */
 	readonly primaryHeading = input(false);
-	readonly periods = periods;
-	readonly demo = inject(hosting)?.profile === "Development";
+	protected readonly periods = periods;
+	protected readonly demo = inject(hosting)?.profile === "Development";
 	private readonly key = this.demo
 		? "homeos.preview.calendar.v1"
 		: "homeos.local.calendar.v1";
-	readonly feeds = signal<Feeds>([]);
-	readonly owners = computed(() => [
+	protected readonly feeds = signal<Feeds>([]);
+	protected readonly owners = computed(() => [
 		...new Set([
 			...this.profiles,
 			...this.feeds()
@@ -63,15 +63,18 @@ export class Agenda {
 				.map((feed) => feed.owner),
 		]),
 	]);
-	readonly profiles = ["Everyone", ...(inject(hosting)?.owners ?? [])];
-	readonly settings = signal(preferences(this.key));
-	readonly day = signal(
+	protected readonly profiles = [
+		"Everyone",
+		...(inject(hosting)?.owners ?? []),
+	];
+	protected readonly settings = signal(preferences(this.key));
+	protected readonly day = signal(
 		this.demo
 			? "2028-02-29"
 			: new Intl.DateTimeFormat("sv-SE").format(new Date()),
 	);
-	readonly entries = signal<ReturnType<typeof parseAgenda>>([]);
-	readonly grouped = computed(() =>
+	protected readonly entries = signal<ReturnType<typeof parseAgenda>>([]);
+	protected readonly grouped = computed(() =>
 		this.entries().reduce((groups, item) => {
 			const day = groups.get(item.occurrence) ?? [];
 			day.push(item);
@@ -79,8 +82,8 @@ export class Agenda {
 			return groups;
 		}, new Map<string, ReturnType<typeof parseAgenda>>()),
 	);
-	readonly feedWarning = signal("");
-	readonly message = signal("");
+	protected readonly feedWarning = signal("");
+	protected readonly message = signal("");
 	private readonly formatter = new Intl.DateTimeFormat("en-US", {
 		weekday: "short",
 		year: "numeric",
@@ -88,16 +91,16 @@ export class Agenda {
 		day: "numeric",
 		timeZone: "UTC",
 	});
-	formatDay(day: string) {
+	protected formatDay(day: string) {
 		return this.formatter.format(new Date(day));
 	}
-	readonly dates = computed(() =>
+	protected readonly dates = computed(() =>
 		visibleDays(
 			{ day: this.day(), mode: this.settings().mode },
 			this.settings().monday,
 		),
 	);
-	readonly reload = signal(0);
+	protected readonly reload = signal(0);
 
 	constructor() {
 		effect((cleanup) => {
@@ -129,12 +132,12 @@ export class Agenda {
 			void this.checkFeeds(controller.signal);
 		});
 	}
-	update(change: Partial<ReturnType<typeof preferences>>) {
+	protected update(change: Partial<ReturnType<typeof preferences>>) {
 		this.settings.update((current) => ({ ...current, ...change }));
 	}
 	private readonly dateInput =
 		viewChild.required<ElementRef<HTMLInputElement>>("date");
-	select(value: string) {
+	protected select(value: string) {
 		if (
 			/^\d{4}-\d{2}-\d{2}$/.test(value) &&
 			value >= "0002-01-01" &&
@@ -144,7 +147,7 @@ export class Agenda {
 		// Native edits can round-trip to the previous signal value before Angular renders.
 		this.dateInput().nativeElement.value = this.day();
 	}
-	shift(step: -1 | 1) {
+	protected shift(step: -1 | 1) {
 		this.select(move({ day: this.day(), mode: this.settings().mode }, step));
 	}
 	private async checkFeeds(signal: AbortSignal) {

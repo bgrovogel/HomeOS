@@ -40,12 +40,15 @@ const samples: Record<string, string> = {
 	styles: `details{margin:1rem 0}summary{cursor:pointer;min-height:44px}select{font:inherit;display:block;min-height:46px}label,input{max-width:100%;box-sizing:border-box}div{padding:.5rem 0}button{min-height:44px}`,
 })
 export class Subscriptions {
+	/** Shows the option to link a synthetic calendar in Development. */
 	readonly demo = input.required<boolean>();
+	/** Displays subscription ownership and the latest feed health. */
 	readonly feeds = input.required<Feeds>();
+	/** Signals that the parent should reload linked calendars and agenda data. */
 	readonly changed = output<void>();
-	readonly busy = signal(false);
-	readonly message = signal("");
-	async add(form: HTMLFormElement) {
+	protected readonly busy = signal(false);
+	protected readonly message = signal("");
+	protected async add(form: HTMLFormElement) {
 		const fields = new FormData(form);
 		const provider = String(fields.get("provider"));
 		const owner = String(fields.get("owner")).trim();
@@ -59,7 +62,7 @@ export class Subscriptions {
 		)
 			form.reset();
 	}
-	async remove(id: string) {
+	protected async remove(id: string) {
 		if (confirm("Remove this calendar and its imported events from HomeOS?"))
 			await this.send("/" + id, { method: "DELETE" });
 	}

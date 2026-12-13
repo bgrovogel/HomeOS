@@ -16,21 +16,24 @@ const collection = "/api/v1/calendar/appointments";
 	styleUrl: "./editor.css",
 })
 export class Editor {
-	readonly owners = ["Family", ...(inject(hosting)?.owners ?? [])];
-	readonly demo = inject(hosting)?.profile === "Development";
-	readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>("dialog");
+	protected readonly owners = ["Family", ...(inject(hosting)?.owners ?? [])];
+	protected readonly demo = inject(hosting)?.profile === "Development";
+	protected readonly dialog =
+		viewChild.required<ElementRef<HTMLDialogElement>>("dialog");
+	/** Signals that the calendar should refresh when the editor closes. */
 	readonly changed = output<void>();
-	readonly busy = signal(false);
-	readonly error = signal("");
-	readonly source = signal<Draft | null>(null);
-	readonly single = signal(false);
-	readonly frequency = signal<string>("None");
-	readonly frequencies = frequencies;
-	readonly occurrence = signal("");
+	protected readonly busy = signal(false);
+	protected readonly error = signal("");
+	protected readonly source = signal<Draft | null>(null);
+	protected readonly single = signal(false);
+	protected readonly frequency = signal<string>("None");
+	protected readonly frequencies = frequencies;
+	protected readonly occurrence = signal("");
 	private url = collection;
 	private tag = "";
 	private generation = 0;
 
+	/** Opens a draft for the given date or loads the saved appointment and version. */
 	async open(day: string, id?: string, person = "Family") {
 		const version = ++this.generation;
 		this.source.set(null);
@@ -74,16 +77,16 @@ export class Editor {
 			if (version === this.generation) this.busy.set(false);
 		}
 	}
-	close() {
+	protected close() {
 		this.generation++;
 		this.source.set(null);
 		this.dialog().nativeElement.close();
 		this.changed.emit();
 	}
-	get editing() {
+	protected get editing() {
 		return !!this.tag;
 	}
-	async save(form: HTMLFormElement, remove = false) {
+	protected async save(form: HTMLFormElement, remove = false) {
 		if (this.busy() || !this.source()) return;
 		if (
 			remove &&
