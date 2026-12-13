@@ -356,6 +356,88 @@ function persist(){
 function ensure(id){return prefs[id]??={order:[],hidden:[],wide:[]}}
 function keyOf(n){return n.dataset.key||n.id}
 function titleOf(n){return n.dataset.label||titles[keyOf(n)]||keyOf(n)}
+// Any new tile with a stable key can use this editor. Keep overrides device-local.
+let selection
+function applyScale(){
+ const scale=prefs.displayScale||100
+ for(const panel of document.querySelectorAll('[data-view]'))panel.style.zoom=scale/100
+ $('displayScale').value=scale
+ $('viewSpacing').value=prefs.gap??16
+ document.documentElement.style.setProperty('--grid-gap',(prefs.gap??16)+'px')
+}
+$('displayScale').onchange=()=>{prefs.displayScale=Number($('displayScale').value);persist();applyScale()}
+$('viewSpacing').onchange=()=>{prefs.gap=Number($('viewSpacing').value);persist();applyScale()}
+function clampSpan(grid){
+ if(grid.id==='sceneTools')return
+ const tracks=getComputedStyle(grid).gridTemplateColumns
+ if(!tracks||tracks==='none')return
+ const max=tracks.trim().split(/\s+/).length
+ for(const n of grid.querySelectorAll(':scope > [data-span]')){
+  const value=n.dataset.span
+  n.style.setProperty('grid-column',value==='full'?'1 / -1':'span '+Math.min(max,Number(value)),'important')
+ }
+}
+const gridObserver=new ResizeObserver(entries=>{for(const entry of entries)clampSpan(entry.target)})
+function setStyle(n,style){
+ for(const property of ['grid-column','height','min-height','overflow','border-radius','padding','background','align-self'])n.style.removeProperty(property)
+ delete n.dataset.span
+ if(!style)return
+ if(style.width!=='auto')n.dataset.span=style.width
+ if(style.height){
+  n.style.setProperty('min-height','0','important')
+  n.style.height=style.height+'px'
+  n.style.overflow='auto'
+  n.style.alignSelf='start'
+ }
+ n.style.setProperty('border-radius',style.radius+'px','important')
+ n.style.setProperty('padding',style.space+'px','important')
+ if(style.tint)n.style.background=style.tint
+}
+function draftStyle(){
+ return {width:$('columns').value,height:$('heightMode').value==='custom'?Number($('cardHeight').value):0,
+ radius:Number($('cornerRadius').value),space:Number($('innerSpace').value),tint:$('tint').value}
+}
+function previewStyle(){
+ const style=draftStyle()
+ $('cardHeight').disabled=!style.height
+ $('heightRead').textContent=style.height?style.height+' px':'Auto'
+ $('cornerRead').textContent=style.radius+' px'
+ $('spaceRead').textContent=style.space+' px'
+ const sample=$('sample')
+ sample.style.borderRadius=style.radius+'px';sample.style.padding=style.space+'px'
+ sample.style.background=style.tint||'#243041'
+ sample.style.width=({'1':'50%','2':'70%','3':'85%'})[style.width]||'100%'
+ sample.style.minHeight=style.height?Math.min(190,style.height/3)+'px':'82px'
+}
+function styleTile(grid,n){
+ const state=ensure(grid.id),key=keyOf(n),style=state.styles?.[key]
+ selection={state,key}
+ $('sampleName').textContent=titleOf(n)
+ $('columns').disabled=grid.id==='sceneTools'
+ $('columns').value=style?.width||(state.wide.includes(key)?'full':'auto')
+ $('heightMode').value=style?.height?'custom':'auto'
+ $('cardHeight').value=style?.height||280
+ const computed=n.ownerDocument.defaultView.getComputedStyle(n)
+ $('cornerRadius').value=style?.radius??(parseFloat(computed.borderRadius)||0)
+ $('innerSpace').value=style?.space??(parseFloat(computed.paddingLeft)||0)
+ $('tint').value=style?.tint||''
+ previewStyle()
+ $('styleEditor').showModal()
+}
+function finishStyle(reset){
+ const {state,key}=selection
+ state.styles??={}
+ state.wide=state.wide.filter(k=>k!==key)
+ if(reset)delete state.styles[key]
+ else state.styles[key]=draftStyle()
+ $('styleEditor').close()
+ persist();layout()
+}
+$('cancelStyle').onclick=()=>$('styleEditor').close()
+$('tileDefault').onclick=()=>finishStyle(true)
+$('appearance').oninput=previewStyle
+$('appearance').onsubmit=e=>{e.preventDefault();finishStyle(false)}
+
 function setupGrid(grid){
  const state=ensure(grid.id)
  const tiles=[...grid.children].filter(n=>keyOf(n))
@@ -366,6 +448,7 @@ function setupGrid(grid){
   n.hidden=state.hidden.includes(key)
   n.style.order=i
   n.classList.toggle('wide',state.wide.includes(key))
+  setStyle(n,state.styles?.[key])
   n.draggable=customizing
   n.querySelector(':scope > .moves')?.remove()
   if(!customizing||n.hidden)return
@@ -377,13 +460,13 @@ function setupGrid(grid){
   for(const dir of [-1,1])addControl(dir<0?'Earlier':'Later',dir<0?'←':'→',()=>{
    const other=visible[visible.indexOf(n)+dir];if(other)move(grid,n,other)
   })
-  if(grid.id!=='routes'&&grid.id!=='sceneTools')addControl('Resize',n.classList.contains('wide')?'Narrow':'Wide',()=>{
-   state.wide=state.wide.includes(key)?state.wide.filter(x=>x!==key):[...state.wide,key];persist();layout()
-  })
+  addControl('Resize','Style',()=>styleTile(grid,n))
   addControl('Hide','Hide',()=>{state.hidden.push(key);persist();layout()})
   n.prepend(bar)
  })
+ clampSpan(grid)
  if(!grid.dataset.listener){
+  if(grid.id!=='sceneTools')gridObserver.observe(grid)
   grid.dataset.listener='yes'
   const tile=e=>[...grid.children].find(n=>n.contains(e.target))
   grid.addEventListener('dragstart',e=>{
@@ -405,6 +488,7 @@ function move(grid,a,b){
  persist();layout()
 }
 function layout(){
+ applyScale()
  const grid=page==='house'?$('frame').contentDocument?.getElementById('sceneTools'):$(groups[page]);$('customize').hidden=!grid
  $('editBar').hidden=!customizing
  $('customize').textContent=customizing?'Done':'Customize'

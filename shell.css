@@ -83,3 +83,18 @@ dialog{width:min(96vw,1100px)}dialog::backdrop{background:#070b10e8}#big{width:1
 #profileFile{flex-basis:100%}#removePerson{color:#ffaea8;background:#412c36}
 .profileCard{display:flex;gap:4px;min-width:0}.profileCard .person{flex:1;min-width:0}.profileCard>button:last-child{font-size:13px;padding:8px}
 @media(max-width:540px){#profiles{grid-template-columns:1fr}}
+#styleEditor{width:min(560px,96vw);max-height:90dvh;overflow:auto}
+#appearance{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+#appearance label{display:grid;gap:8px}
+#appearance input,#appearance select{width:100%;min-width:0;margin:0}
+#appearance input[type=range]{accent-color:var(--accent);padding:0}
+#appearance output{color:var(--accent)}
+#appearance nav,#sample{grid-column:1/-1;justify-content:space-between}
+#sample{justify-self:center;display:flex;flex-direction:column;justify-content:center;border:1px solid #ffffff33;overflow-wrap:anywhere}
+#sample h2{font-size:18px}
+.displayTools{margin-top:15px}.displayTools label{display:flex;align-items:center;gap:10px}
+#board,#wall,#devices,#familyGrid,#preferences{gap:var(--grid-gap,16px)}
+.editing .moves{position:sticky;top:0;background:#15232ef5;border-radius:12px}
+[draggable=true] .moves button{font-size:13px}
+#devices article[style*="height:"]{scrollbar-width:thin}
+@media(max-width:540px){#appearance{gap:10px}#appearance select{padding:8px}.displayTools label{flex:1;justify-content:space-between;min-width:180px}}
