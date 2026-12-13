@@ -81,3 +81,13 @@ Apply feature-level diagnostics as each migration slice lands. The diagnostics v
 - [ ] MIG-17 Port 3D scene, walkthrough, guided views and simulated controls. Retain asset licenses. Use the [private 3D reference](docs/HOUSE-3D.md) for the listing photos and bedroom dimensions, and compare them with the survey and later owner measurements.
 - [ ] MIG-18 Verify clean install, startup, diagnostics, offline recovery, physical Pi behavior and feature-by-feature comparisons. Rehearse data migration on an isolated copy with permission.
 - [ ] MIG-19 Obtain owner approval for live backup, conversion and cutover. Verify recovery and retain rollback path before retiring legacy entry points.
+
+## MIG-18 progress
+
+MIG-18 stays unchecked. This slice covers the parts that do not depend on MIG-14 to MIG-17. Source behavior: the legacy start path in Start-HomeOS.cmd and server.mjs, recorded row by row in [the feature comparison](docs/FEATURE-COMPARISON.md).
+
+- Added tools/pilot scripts to install a clean isolated pilot from committed source, start the API and web preview on configurable loopback ports, stop only what was started and report redacted diagnostics. See [the pilot guide](ENGINEERING.md#pilot-install-start-and-diagnostics). Seventeen tests were written first and failed because the scripts did not exist, then passed. They run in Verify.ps1.
+- The comparison lists 60 legacy features and entry points with owner and status. Unassigned or unknown rows need decisions from Brandon.
+- Local verification on Linux, synthetic data only: Verify.ps1 passed with 227 NUnit, 49 Vitest and 44 Playwright tests, and a Core mutation score of 83.85 percent. The pilot scripts ran end to end for Development and Local profiles, including restart durability and a refused busy port.
+- Pending CI/Windows: the ha-auth.test.mjs DPAPI check, the pilot scripts and their tests under Windows and Windows PowerShell 5.1, and the first CI run.
+- Not done and still required before checking MIG-18: legacy-versus-new parity runs for MIG-14 to MIG-17, offline recovery drills on a release candidate, physical Pi behavior, and the data migration rehearsal on an isolated copy, which needs Brandon's permission.
