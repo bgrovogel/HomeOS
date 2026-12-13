@@ -58,6 +58,7 @@ Apply feature-level diagnostics as each migration slice lands. The diagnostics v
 - [x] MIG-11a Stage legacy profile color overrides with their existing profile identifiers. Accept the legacy color array and retain support for previously accepted object snapshots.
 - [x] MIG-11b Add household-scoped profile listing and creation with stable IDs, reserved-name validation and calendar owner updates. Verified API persistence across restart and household isolation.
 - [x] MIG-11c Add a Profiles screen for listing and creating profiles. New names become available to the calendar and appointment editor during the same session.
+- [x] MIG-11d Save, retrieve and clear profile photos by stable ID. The API accepts bounded JPEG data, sends private photos with no-store, and rejects unsupported or malformed inputs.
 - [ ] MIG-11 Port profile editing, photos, chores, rewards and overview cards.
 - [ ] MIG-12 Port groceries, bulk paste, edit, hide, clear, undo and redo.
 - [ ] MIG-13 Port recipes, images, portions, favorites, meal planning and shopping review.

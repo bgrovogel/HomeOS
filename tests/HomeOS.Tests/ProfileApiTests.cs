@@ -7,6 +7,7 @@ namespace HomeOS.Tests;
 [TestFixture]
 public sealed class ProfileApiTests
 {
+    private const string SyntheticPhoto = "/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAMCAgMCAgMDAwMEAwMEBQgFBQQEBQoHBwYIDAoMDAsKCwsNDhIQDQ4RDgsLEBYQERMUFRUVDA8XGBYUGBIUFRT/2wBDAQMEBAUEBQkFBQkUDQsNFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBT/wAARCAABAAEDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDxqiiivuz+VD//2Q==";
     private static readonly Uri Profiles = new("/api/v1/household/profiles", UriKind.Relative);
     private static readonly Uri Capabilities = new("/api/v1/capabilities", UriKind.Relative);
 
@@ -70,6 +71,96 @@ public sealed class ProfileApiTests
 
         // Assert
         Assert.That(response.StatusCode, Is.EqualTo(expected), "Invalid and duplicate names must leave the profile catalog unchanged.");
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task SavesAndRemovesAProfilePhotoThroughItsStableId(bool shared)
+    {
+        // Arrange
+        await using IsolatedHost host = new();
+        using HttpClient client = host.CreateClient();
+        using HttpResponseMessage created = await client.PostAsJsonAsync(Profiles, new { name = "Morgan" });
+        string path = shared ? "/api/v1/household/profiles/family" : created.Headers.Location!.OriginalString;
+        Uri photo = new(path + "/photo", UriKind.Relative);
+        byte[] fixture = Convert.FromBase64String(SyntheticPhoto);
+
+        // Act
+        using HttpResponseMessage saved = await client.PutAsJsonAsync(photo, new { photo = "data:image/jpeg;base64," + SyntheticPhoto });
+        using HttpResponseMessage loaded = await client.GetAsync(photo);
+        byte[] picture = await loaded.Content.ReadAsByteArrayAsync();
+        using HttpResponseMessage removed = await client.PutAsJsonAsync(photo, new { photo = (string?)null });
+        using HttpResponseMessage after = await client.GetAsync(photo);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(saved.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), "A valid JPEG should be saved against the profile ID.");
+            Assert.That(loaded.Content.Headers.ContentType?.MediaType, Is.EqualTo("image/jpeg"), "An uploaded photo must be served with its image content type.");
+            Assert.That(picture, Is.EqualTo(fixture), "Reading a saved photo should return the original JPEG bytes.");
+            Assert.That(loaded.Headers.CacheControl?.NoStore, Is.True, "The browser should not keep a reusable copy of a private profile photo.");
+            Assert.That(removed.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), "Clearing a profile photo should succeed.");
+            Assert.That(after.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), "Removing a picture should leave the profile without a photo.");
+        }
+    }
+
+    [TestCase("data:image/svg+xml;base64,PHN2Zy8+")]
+    [TestCase("data:image/jpeg;base64,AAECAwQ=")]
+    [TestCase("data:image/jpeg;base64,%%%%%%")]
+    public async Task RefusesUnsupportedOrMalformedPhotos(string value)
+    {
+        // Arrange
+        await using IsolatedHost host = new();
+        using HttpClient client = host.CreateClient();
+        Uri photo = new("/api/v1/household/profiles/family/photo", UriKind.Relative);
+
+        // Act
+        using HttpResponseMessage response = await client.PutAsJsonAsync(photo, new { photo = value });
+
+        // Assert
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), "The photo endpoint should reject other media and invalid JPEG data.");
+    }
+
+    [Test]
+    public async Task MissingProfileDoesNotCreateAPhotoRecord()
+    {
+        // Arrange
+        await using IsolatedHost host = new();
+        using HttpClient client = host.CreateClient();
+        Uri photo = new("/api/v1/household/profiles/missing/photo", UriKind.Relative);
+
+        // Act
+        using HttpResponseMessage saved = await client.PutAsJsonAsync(photo, new { photo = "data:image/jpeg;base64," + SyntheticPhoto });
+        using HttpResponseMessage loaded = await client.GetAsync(photo);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(saved.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), "A photo cannot be assigned to a missing profile.");
+            Assert.That(loaded.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), "An unknown profile must have no accessible photo.");
+        }
+    }
+
+    [Test]
+    public void RejectsPhotosOverTheDimensionAndPayloadLimits()
+    {
+        // Arrange
+        byte[] oversized = Convert.FromBase64String(SyntheticPhoto);
+        int marker = oversized.AsSpan().IndexOf(new byte[] { 0xff, 0xc0 });
+        oversized[marker + 5] = 3;
+        string tooTall = "data:image/jpeg;base64," + Convert.ToBase64String(oversized);
+        string tooLarge = "data:image/jpeg;base64," + new string('A', 175_000);
+
+        // Act
+        byte[]? wrongDimensions = HomeOS.Api.ProfilePhoto.Decode(tooTall);
+        byte[]? excessivePayload = HomeOS.Api.ProfilePhoto.Decode(tooLarge);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(wrongDimensions, Is.Null, "JPEG dimensions must stay within the supported avatar size.");
+            Assert.That(excessivePayload, Is.Null, "Oversized uploads must be rejected before decoding.");
+        }
     }
 
     [Test]
