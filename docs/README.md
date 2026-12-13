@@ -4,6 +4,7 @@ This directory records household rollout decisions and reference material for Ho
 
 - [Project decisions](PROJECT-DECISIONS.md)
 - [Private 3D house reference](HOUSE-3D.md)
+- [Legacy to new feature comparison](FEATURE-COMPARISON.md)
 - [Migration tracker](../MIGRATION.md)
 - [Feature backlog](../BACKLOG.md)
 
