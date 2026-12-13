@@ -17,19 +17,19 @@ public sealed class HomeAssistantApiTests
     private static readonly JsonSerializerOptions Web = JsonSerializerOptions.Web;
     private static readonly string[] NoReferrer = ["no-referrer"];
 
-    private static FakeTimeProvider Clock() => new(new DateTimeOffset(2028, 2, 29, 18, 0, 0, TimeSpan.Zero));
+    internal static FakeTimeProvider Clock() => new(new DateTimeOffset(2028, 2, 29, 18, 0, 0, TimeSpan.Zero));
 
     private static Task<HttpResponseMessage> LinkTokenAsync(HttpClient client, string url = HomeAssistantFixtures.Server + "/lovelace/0",
         string? token = HomeAssistantFixtures.LongLivedToken) =>
         client.PutAsJsonAsync(Connection, new { url, token });
 
-    private static async Task<JsonElement> ReadAsync(HttpClient client)
+    internal static async Task<JsonElement> ReadAsync(HttpClient client)
     {
         using HttpResponseMessage response = await client.GetAsync(Devices);
         return JsonElement.Parse(await response.Content.ReadAsStringAsync());
     }
 
-    private static async Task<JsonElement> AwaitStatusAsync(HttpClient client, string status)
+    internal static async Task<JsonElement> AwaitStatusAsync(HttpClient client, string status)
     {
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         while (true)
@@ -43,7 +43,7 @@ public sealed class HomeAssistantApiTests
     private static EntitySummary[] Entities(JsonElement snapshot) =>
         snapshot.GetProperty("entities").Deserialize<EntitySummary[]>(Web)!;
 
-    private static async Task<string> BeginAsync(HttpClient client, string origin = "http://127.0.0.1:5288")
+    internal static async Task<string> BeginAsync(HttpClient client, string origin = "http://127.0.0.1:5288")
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, Account);
         request.Headers.Add("Origin", origin);
@@ -51,7 +51,7 @@ public sealed class HomeAssistantApiTests
         return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("location").GetString()!;
     }
 
-    private static Uri Callback(string location, string? code = HomeAssistantFixtures.AuthorizationCode)
+    internal static Uri Callback(string location, string? code = HomeAssistantFixtures.AuthorizationCode)
     {
         string state = System.Web.HttpUtility.ParseQueryString(new Uri(location).Query)["state"]!;
         string query = code is null ? $"state={state}" : $"code={code}&state={state}";
@@ -525,7 +525,7 @@ public sealed class HomeAssistantApiTests
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), "The stateless Cloud profile has no device link.");
     }
 
-    private static string ReadSections(string database)
+    internal static string ReadSections(string database)
     {
         using var connection = new SqliteConnection($"Data Source={database};Mode=ReadOnly;Pooling=False");
         connection.Open();
