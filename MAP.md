@@ -1,0 +1,13 @@
+# Repository map
+
+Update this file with `node tools/check-docs.mjs --write-map`.
+
+- [.github](.github/README.md) — This directory defines the checks GitHub runs for HomeOS changes.
+- [src](src/README.md) — This directory contains the HomeOS API and framework-independent Core libraries.
+- [src/HomeOS.Api](src/HomeOS.Api/README.md) — This project hosts versioned HTTP endpoints and adapts Core behavior to persistence and external services.
+- [src/HomeOS.Core](src/HomeOS.Core/README.md) — This project contains the calendar and household rules that run independently of HTTP and persistence.
+- [tests](tests/README.md) — This directory contains the NUnit project for HomeOS production code and conventions.
+- [tests/HomeOS.Tests](tests/HomeOS.Tests/README.md) — This project tests Core behavior, API contracts, isolated persistence and source conventions.
+- [tools](tools/README.md) — This directory contains developer checks that run without access to a HomeOS installation.
+- [web](web/README.md) — This project contains the Angular HomeOS preview and communicates with the API through versioned HTTP contracts.
+- [web/e2e](web/e2e/README.md) — This directory contains shared Playwright fixtures for the Angular preview.
