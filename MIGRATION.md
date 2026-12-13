@@ -15,7 +15,8 @@ For each slice record the source behavior, write and run a failing test, impleme
 - [x] QA-02 Added generated OpenAPI and Swagger UI for the isolated Development preview. Tests verify the calendar contract includes C# XML documentation and both routes are disabled in Cloud and Production.
 - [x] QA-03a Added Roslyn constraint-model test with passing and failing syntax fixtures and enabled the NSubstitute analyzer.
 - [ ] QA-03 Enforce assertion messages, grouped independent NUnit assertions, naming and type rules.
-- [ ] QA-04 Add tracked checks for layering, suppressions, structured logging, documentation, complexity, accessibility coverage and bundle budgets.
+- [x] QA-04a Every registered dashboard route gets an axe scan and primary-heading check at phone width. Fixed headings for the Calendar and Settings direct links.
+- [ ] QA-04 Add tracked checks for layering, suppressions, structured logging, documentation, complexity and additional bundle budgets.
 
 ## Calendar parity
 

@@ -2,17 +2,11 @@ import { Component, inject, signal } from "@angular/core";
 import { bootstrapApplication } from "@angular/platform-browser";
 import { Agenda } from "./agenda";
 import { formatDay, parseRange } from "./contract";
+import { routes } from "./dashboard-routes";
 import { hosting, readHosting } from "./hosting";
 
 type Panel = "Import preview" | "Calendar";
 type PanelWidth = "full" | "compact";
-
-const routes = [
-	{ id: "overview", label: "Overview" },
-	{ id: "calendar", label: "Calendar" },
-	{ id: "import", label: "Import preview" },
-	{ id: "settings", label: "Settings" },
-] as const;
 
 const panelRoutes: Record<Panel, string> = {
 	"Import preview": "import",
@@ -41,6 +35,7 @@ const panelRoutes: Record<Panel, string> = {
  </div>
  }
  </header>
+ @if(route() === 'settings'){<h1>Settings</h1>}
  <details class="display-settings" [hidden]="route() !== 'overview' && route() !== 'settings'">
  <summary>Display settings</summary>
  <div>
@@ -63,7 +58,7 @@ const panelRoutes: Record<Panel, string> = {
  @if(temporary()){<p>Display settings apply until reload. Browser storage is unavailable.</p>}
  @for(panel of panels(); track panel){
  <article [hidden]="route() !== 'overview' && route() !== panelRoutes[panel]" [attr.aria-label]="panel" [class.compact]="widths()[panel] === 'compact'">
- @if(panel === 'Calendar'){<homeos-calendar/>}
+ @if(panel === 'Calendar'){<homeos-calendar [primaryHeading]="route() === 'calendar'"/>}
  @else{
  <h1>Import preview</h1>
  <p>See the 7 days before and 92 days after a date. This preview does not connect to your calendar.</p>

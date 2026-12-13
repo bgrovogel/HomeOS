@@ -4,6 +4,7 @@ import {
 	type ElementRef,
 	effect,
 	inject,
+	input,
 	signal,
 	viewChild,
 } from "@angular/core";
@@ -46,6 +47,8 @@ function preferences(key: string) {
 	styleUrl: "./agenda.css",
 })
 export class Agenda {
+	/** Promotes the calendar heading when it is the only dashboard panel shown. */
+	readonly primaryHeading = input(false);
 	readonly periods = periods;
 	readonly demo = inject(hosting)?.profile === "Development";
 	private readonly key = this.demo

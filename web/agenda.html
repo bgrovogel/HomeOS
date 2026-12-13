@@ -1,5 +1,9 @@
 <section aria-labelledby="agenda-heading">
- <h2 id="agenda-heading">Family calendar</h2>
+ @if (primaryHeading()) {
+  <h1 id="agenda-heading">Family calendar</h1>
+ } @else {
+  <h2 id="agenda-heading">Family calendar</h2>
+ }
  @if(demo){<p>Sample events only · February 28 to March 1, 2028</p>}
  <homeos-subscriptions [demo]="demo" [feeds]="feeds()" (changed)="reload.set(reload()+1)"/>
  <div class="tools">
