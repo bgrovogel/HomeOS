@@ -23,6 +23,10 @@ export class Profiles {
 	protected readonly busy = signal(false);
 	protected readonly error = signal("");
 	protected readonly status = signal("");
+	protected readonly activeAction = signal<{
+		id: string;
+		action: "rename" | "remove";
+	} | null>(null);
 	private readonly photoRevisions = signal<Record<string, number>>({});
 	private readonly owners = inject(profileOwners);
 	private readonly lifecycle = new AbortController();
@@ -79,6 +83,85 @@ export class Profiles {
 			this.publish([...members, member]);
 			field.value = "";
 			this.status.set("Profile added.");
+		} catch {
+			if (!this.lifecycle.signal.aborted)
+				this.error.set(
+					"Could not confirm the change. Open Profiles again to check.",
+				);
+		} finally {
+			this.busy.set(false);
+		}
+	}
+
+	protected chooseAction(id: string, action: "rename" | "remove") {
+		this.activeAction.set({ id, action });
+		this.error.set("");
+		this.status.set("");
+	}
+
+	protected cancelAction() {
+		this.activeAction.set(null);
+		this.error.set("");
+	}
+
+	protected rename(id: string, field: HTMLInputElement) {
+		const name = field.value.trim();
+		if (!name) {
+			this.error.set("Enter a profile name.");
+			return;
+		}
+		return this.changeMember(id, name);
+	}
+
+	protected remove(id: string) {
+		return this.changeMember(id, null);
+	}
+
+	private async changeMember(id: string, name: string | null) {
+		const members = this.members();
+		if (!members || this.busy()) return;
+		this.busy.set(true);
+		this.error.set("");
+		this.status.set("");
+		try {
+			const response = await fetch(`${endpoint}/${encodeURIComponent(id)}`, {
+				method: name === null ? "DELETE" : "PUT",
+				...(name === null
+					? {}
+					: {
+							headers: { "Content-Type": "application/json" },
+							body: JSON.stringify({ name }),
+						}),
+				signal: this.deadline(),
+			});
+			if (response.status === 409) {
+				this.error.set(
+					name === null
+						? "This profile cannot be removed."
+						: "That name is already in use.",
+				);
+				return;
+			}
+			if (response.status === 400) {
+				this.error.set(
+					"Choose a unique household name between 1 and 35 characters.",
+				);
+				return;
+			}
+			if (!response.ok) throw new Error();
+			this.publish(
+				name === null
+					? members.filter((member) => member.id !== id)
+					: members.map((member) =>
+							member.id === id ? { ...member, name } : member,
+						),
+			);
+			this.activeAction.set(null);
+			this.status.set(
+				name === null
+					? "Profile removed. Assigned records moved to Family."
+					: "Profile name updated.",
+			);
 		} catch {
 			if (!this.lifecycle.signal.aborted)
 				this.error.set(
@@ -148,8 +231,14 @@ export class Profiles {
 	private publish(members: Member[]) {
 		if (this.lifecycle.signal.aborted) return;
 		this.members.set(members);
-		this.owners.set(
-			members.filter((member) => member.canRemove).map((member) => member.name),
+		const names = members
+			.filter((member) => member.canRemove)
+			.map((member) => member.name);
+		this.owners.update((previous) =>
+			previous.length === names.length &&
+			previous.every((name, index) => name === names[index])
+				? previous
+				: names,
 		);
 	}
 

@@ -118,6 +118,7 @@ export class Agenda {
 		});
 		effect((cleanup) => {
 			this.reload();
+			this.people();
 			const dates = this.dates();
 			const controller = new AbortController();
 			cleanup(() => controller.abort());

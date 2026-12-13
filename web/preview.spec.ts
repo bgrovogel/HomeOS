@@ -879,3 +879,73 @@ test("families can upload and clear a profile picture from the dashboard", async
 		"Removing a photo should preserve the profile itself",
 	).toBeVisible();
 });
+
+test("families can rename and remove profiles without losing events", async ({
+	page,
+	request,
+}) => {
+	// Arrange
+	await page.goto("/#profiles");
+	await page.getByLabel("Profile name").fill("Robin");
+	await page.getByRole("button", { name: "Add profile" }).click();
+	const row = page.getByRole("listitem").filter({ hasText: "Robin" });
+	await expect(
+		row,
+		"The profile must be created before assigning an event",
+	).toBeVisible();
+	const appointment = await request.post("/api/v1/calendar/appointments", {
+		data: {
+			name: "Preserved event",
+			person: "Robin",
+			day: "2028-02-29",
+			repeat: "None",
+		},
+	});
+	expect(appointment.ok(), "An event should belong to the new profile").toBe(
+		true,
+	);
+
+	// Act
+	await row
+		.getByRole("button", { name: "Edit profile for Robin" })
+		.click({ timeout: 3000 });
+	await row.getByLabel("Name for Robin").fill("Avery");
+	await row.getByRole("button", { name: "Save name" }).click();
+
+	// Assert
+	const updated = page.getByRole("listitem").filter({ hasText: "Avery" });
+	await expect(
+		updated,
+		"Renaming should update the visible card",
+	).toBeVisible();
+	await page.reload();
+	await expect(updated, "The renamed profile should persist").toBeVisible();
+	await updated
+		.getByRole("button", { name: "Remove profile for Avery" })
+		.click();
+	await expect(
+		updated.getByText(/move to Family/),
+		"Removal should explain what happens to assigned records",
+	).toBeVisible();
+	await updated.getByRole("button", { name: "Keep profile" }).click();
+	await expect(updated, "Cancel should keep the profile").toBeVisible();
+	await updated
+		.getByRole("button", { name: "Remove profile for Avery" })
+		.click();
+	await updated
+		.getByRole("button", { name: "Move records and remove" })
+		.click();
+	await expect(
+		updated,
+		"Confirming removal should clear the profile card",
+	).toHaveCount(0);
+	const family = await request.get(
+		"/api/v1/calendar/agenda?day=2028-02-29&owner=Family",
+	);
+	expect(
+		parseAgenda(await family.json()).find(
+			(entry) => entry.name === "Preserved event",
+		)?.person,
+		"The removed profile's appointment should remain available under Family",
+	).toBe("Family");
+});

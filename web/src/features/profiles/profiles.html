@@ -17,6 +17,29 @@
  @if(member.hasPhoto){
  <button type="button" [disabled]="busy()" [attr.aria-label]="'Remove photo for ' + member.name" (click)="removePhoto(member.id)">Remove photo</button>
  }
+ @if(member.canRemove){
+ <div class="profile-actions">
+ <button type="button" [disabled]="busy()" [attr.aria-label]="'Edit profile for ' + member.name" (click)="chooseAction(member.id, 'rename')">Edit profile</button>
+ <button type="button" [disabled]="busy()" [attr.aria-label]="'Remove profile for ' + member.name" (click)="chooseAction(member.id, 'remove')">Remove profile</button>
+ </div>
+ @if(activeAction(); as pending){
+ @if(pending.id === member.id && pending.action === 'rename'){
+ <form class="profile-edit" (submit)="$event.preventDefault(); rename(member.id, editName)">
+ <label for="edit-profile-{{member.id}}">Name for {{member.name}}</label>
+ <input id="edit-profile-{{member.id}}" #editName type="text" [value]="member.name" maxlength="35" required [disabled]="busy()" />
+ <button type="submit" [disabled]="busy()">Save name</button>
+ <button type="button" [disabled]="busy()" (click)="cancelAction()">Cancel</button>
+ </form>
+ }
+ @if(pending.id === member.id && pending.action === 'remove'){
+ <p>Their events, linked calendars, chores, and reward history will move to Family.</p>
+ <div class="profile-actions">
+ <button type="button" [disabled]="busy()" (click)="remove(member.id)">Move records and remove</button>
+ <button type="button" [disabled]="busy()" (click)="cancelAction()">Keep profile</button>
+ </div>
+ }
+ }
+ }
  </li>
  }
  </ul>
