@@ -13,6 +13,17 @@ internal static class LoopbackBinding
         }
     }
 
+    /// <summary>Throws when a listening address the server actually bound reaches beyond the loopback interface.</summary>
+    public static void RequireBound(IEnumerable<string> addresses)
+    {
+        string? exposed = addresses.FirstOrDefault(address => !IsLoopbackUrl(address));
+        if (exposed is not null)
+        {
+            throw new InvalidOperationException(
+                $"HomeOS household profiles accept loopback addresses only, so the bound address {exposed} must not expose the API beyond this computer.");
+        }
+    }
+
     private static string? Violation(IConfiguration config)
     {
         // The port settings bind every network interface, so they cannot be made loopback-only.

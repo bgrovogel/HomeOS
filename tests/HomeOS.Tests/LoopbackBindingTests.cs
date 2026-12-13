@@ -1,5 +1,10 @@
+using HomeOS.Api;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace HomeOS.Tests;
 
@@ -84,6 +89,113 @@ public sealed class LoopbackBindingTests
 
         // Assert
         Assert.That(failure, Is.Null, "Loopback addresses are the supported way to run a household profile.");
+    }
+
+    private static async Task<Exception?> StartReportingAsync(string profile, params string[] addresses)
+    {
+        DirectoryInfo directory = Directory.CreateTempSubdirectory("homeos-bound-");
+        try
+        {
+            await using var isolated = new IsolatedHost(profile, Path.Combine(directory.FullName, "test.db"), Guid.NewGuid().ToString());
+            using WebApplicationFactory<Program> app = isolated.WithWebHostBuilder(builder =>
+                builder.ConfigureTestServices(services =>
+                    services.AddHostedService(provider => new AddressReporter(provider.GetRequiredService<IServer>(), addresses))));
+            try
+            {
+                using HttpClient client = app.CreateClient();
+                return null;
+            }
+            catch (InvalidOperationException failure)
+            {
+                return failure;
+            }
+        }
+        finally
+        {
+            directory.Delete(true);
+        }
+    }
+
+    [TestCase("Local", "http://0.0.0.0:5187")]
+    [TestCase("Local", "http://[::]:5187")]
+    [TestCase("Local", "http://192.168.1.20:5187")]
+    [TestCase("Local", "http://127.0.0.1:5187", "http://0.0.0.0:5188")]
+    [TestCase("Hybrid", "http://0.0.0.0:5187")]
+    [TestCase("Hybrid", "http://[::]:5187", "http://localhost:5188")]
+    public async Task ServerListeningBeyondLoopbackFailsStartupWhateverConfiguredIt(string profile, params string[] addresses)
+    {
+        // Arrange
+        // The server reports what it bound, as it would after a code-based Listen call that no setting shows.
+
+        // Act
+        Exception? failure = await StartReportingAsync(profile, addresses);
+
+        // Assert
+        Assert.That(failure, Is.Not.Null.And.Message.Contains("loopback").And.Message.Contains("bound"),
+            "A household profile must stop when the address the server actually listens on reaches beyond this computer.");
+    }
+
+    [TestCase("Local", "http://127.0.0.1:5187")]
+    [TestCase("Local", "http://localhost:5187", "http://[::1]:5187")]
+    [TestCase("Hybrid", "http://127.0.0.1:0")]
+    [TestCase("Hybrid")]
+    public async Task ServerListeningOnLoopbackOnlyStarts(string profile, params string[] addresses)
+    {
+        // Arrange
+        // The server reports loopback addresses, or none when the host does not listen on a socket.
+
+        // Act
+        Exception? failure = await StartReportingAsync(profile, addresses);
+
+        // Assert
+        Assert.That(failure, Is.Null, "Loopback listening addresses are the supported way to run a household profile.");
+    }
+
+    [Test]
+    public async Task RealKestrelBoundToEveryInterfaceByCodeIsRefused()
+    {
+        // Arrange
+        WebApplicationBuilder builder = WebApplication.CreateBuilder();
+        builder.WebHost.ConfigureKestrel(server => server.ListenAnyIP(0));
+        builder.Services.AddHostedService<BoundAddressGuard>();
+        await using WebApplication app = builder.Build();
+
+        // Act
+        Exception? failure = null;
+        try
+        {
+            await app.StartAsync();
+        }
+        catch (InvalidOperationException refused)
+        {
+            failure = refused;
+        }
+        finally
+        {
+            await app.StopAsync();
+        }
+
+        // Assert
+        Assert.That(failure, Is.Not.Null.And.Message.Contains("bound"),
+            "A real Kestrel server that a code-based Listen call exposed on every interface must be stopped by the guard.");
+    }
+
+    [Test]
+    public async Task RealKestrelBoundToLoopbackByCodeStarts()
+    {
+        // Arrange
+        WebApplicationBuilder builder = WebApplication.CreateBuilder();
+        builder.WebHost.ConfigureKestrel(server => server.Listen(System.Net.IPAddress.Loopback, 0));
+        builder.Services.AddHostedService<BoundAddressGuard>();
+        await using WebApplication app = builder.Build();
+
+        // Act
+        Task start = app.StartAsync();
+        await start;
+        await app.StopAsync();
+
+        // Assert
+        Assert.That(start.IsCompletedSuccessfully, Is.True, "A real Kestrel server on loopback should pass the guard.");
     }
 
     [TestCase("Development")]
