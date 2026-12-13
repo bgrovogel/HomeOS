@@ -7,6 +7,12 @@ internal static class ChoreEndpoints
     internal static void Map(WebApplication app)
     {
         RouteGroupBuilder chores = HouseholdWriteGate.SerializeWrites(app.MapGroup("/api/v1/household/chores"));
+        chores.MapGet("", (ChoreLibrary library) => library.List()).WithSummary("List chores available for editing");
+        chores.MapGet("/{id}", (string id, ChoreLibrary library) => library.List().FirstOrDefault(item => item.Id == id) is { } item
+            ? Results.Ok(item) : Results.NotFound());
+        chores.MapPost("", (ChoreDraft draft, ChoreLibrary library) => library.Change(null, draft)).WithSummary("Add a chore");
+        chores.MapPut("/{id}", (string id, ChoreDraft draft, ChoreLibrary library) => library.Change(id, draft)).WithSummary("Edit a chore schedule");
+        chores.MapDelete("/{id}", (string id, ChoreLibrary library) => library.Change(id, null)).WithSummary("Remove a chore schedule");
         chores.MapPost("/{id}/complete", Complete).WithSummary("Complete a chore and award its points once")
             .Produces(204).ProducesProblem(400).Produces(404);
         chores.MapGet("/agenda", Get)
