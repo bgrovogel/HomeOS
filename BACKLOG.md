@@ -1,8 +1,10 @@
 # HomeOS feature backlog
 
+[Migration tracker](MIGRATION.md) — existing feature parity comes before new features.
+
 [Project guide](README.md) · [Station budget](Shopping.md) · [Network inventory](UniFi.csv)
 
-**Next project — Google Calendar two-way sync.** Start with GGL-01 through GGL-04. Keep published ICS subscriptions read-only. Finish one project at a time. Run the relevant QA work alongside each change.
+**After migration — Google Calendar two-way sync.** Start with GGL-01 through GGL-04. Keep published ICS subscriptions read-only. Finish one project at a time. Run the relevant QA work alongside each change.
 
 **Before connecting a second screen** complete OPS-01 through OPS-05 and verify access restrictions. The current server is local to one computer. Hiding a widget does not restrict access.
 
