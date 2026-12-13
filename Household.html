@@ -2,7 +2,8 @@
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:1300px;padding:3vw;background:#10191b;color:#f6f4ec;font:16px 'Segoe UI',sans-serif}header,nav,form,.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header{justify-content:space-between}main{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;margin-top:22px}article{padding:23px;background:#1b292c;border:1px solid #304044;border-radius:22px;min-width:0}h1,h2{font-weight:500;letter-spacing:-.04em;margin:8px 0 16px}h1{font-size:36px}h2{font-size:26px}small,b{color:#95dcca;font-size:12px;letter-spacing:1.4px}p,summary{color:#b1c5c4;line-height:1.5}a{color:#b9eada}button,input,select,textarea,a.pill{font:inherit;color:inherit;background:#2b4044;border:1px solid #ffffff14;border-radius:12px;padding:11px;min-height:44px;max-width:100%;min-width:0}input,textarea{background:#101c1f;flex:1;min-width:110px}select{max-width:100%}button,summary{cursor:pointer}button:hover,.primary{background:#ace5ce;color:#132826}form{margin:14px 0}textarea{min-width:100%;height:100px}.row{border-top:1px solid #ffffff18;padding:10px 0}.row span{flex:1;overflow-wrap:anywhere}input[type=checkbox]{min-width:23px;flex:none;accent-color:#9cdfbd}.hero{background:linear-gradient(130deg,#394c3f,#213439);border-radius:14px;padding:18px;margin-top:12px}.hero h2{color:#ffe1ae}#week{display:flex;gap:5px;margin:15px 0}#week button{flex:1;padding:12px 2px;font-size:14px}details{padding:10px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.6}#msg{color:#ffcc93;position:sticky;top:0;background:#10191b;z-index:1}summary{font-weight:600}#devices{max-height:300px;overflow:auto}@media(max-width:800px){main{display:block}article{margin-bottom:14px;padding:16px}}
 #assistant{max-width:min(600px,96vw)}#reply{flex:1}#timerButton.ring{background:#ffc483;color:#15191b}#player{width:100%;max-height:64vh;background:black}#assistant [data-example]{font-size:14px;text-align:left}#review small{width:100%}#timerButton{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#assistant #timers b{font-variant-numeric:tabular-nums}#wall .tile img{background:#05080e}
-#player{width:100%;max-height:64vh;background:black}.tile video{display:block;aspect-ratio:16/9;object-fit:contain;width:100%;margin-bottom:12px;background:black}.tile>button.playHere{display:block;padding:12px 15px;text-align:center;background:#2b414a;color:#beefdf}.tile>button.playHere:hover{background:#385963}</style><link rel=stylesheet href="/shell.css">
+#player{width:100%;max-height:64vh;background:black}.tile video{display:block;aspect-ratio:16/9;object-fit:contain;width:100%;margin-bottom:12px;background:black}.tile>button.playHere{display:block;padding:12px 15px;text-align:center;background:#2b414a;color:#beefdf}.tile>button.playHere:hover{background:#385963}button:disabled{opacity:.42;cursor:default}#list .row button{font-size:14px;border:1px solid #ffffff14;padding:8px 12px}#list .row button:hover{color:#15232a}#clear{margin-top:12px}
+</style><link rel=stylesheet href="/shell.css">
 <aside class=rail><div class=logo><span data-icon=house></span>HomeOS</div><nav id=routes></nav><div class=bottom><strong id=clock></strong><br><small>Anna, TX</small></div></aside>
 <div class=workspace><header class=top><div><small id=eyebrow></small><h1 id=heading></h1></div><nav><div class=badge id=health>Connecting…</div><button id=timerButton hidden></button><button id=ask class=primary>Ask HomeOS</button><button id=customize>Customize</button></nav></header>
 <div id=msg role=status></div><div id=editBar hidden><header><div><b>Customize this screen</b><p>Drag tiles or use the arrows. Changes save in this browser.</p></div><nav><button id=resetLayout>Reset view</button><button id=done class=primary>Done</button></nav></header><nav id=hiddenTiles></nav><details id=navEdit><summary>Reorder navigation</summary><div id=navRows></div><button id=navDefault>Reset navigation</button></details></div>
@@ -13,7 +14,9 @@
 <article id=meals><small>MEAL PLAN</small><div id=dinner class=hero></div>
 <form id=meal><input list=dishes name=name placeholder="Choose or type a dinner" required><datalist id=dishes></datalist><button class=primary>Plan dinner</button></form>
 <div id=upcoming></div></article>
-<article id=shopping><small>SHOPPING</small><h2 id=how>Groceries</h2><form id=add><input name=name required placeholder="Add milk, 1 gallon"><button class=primary>+ Add</button></form><div id=list></div><button id=clear>Clear checked</button></article>
+<article id=shopping><small>SHOPPING</small><h2 id=how>Groceries</h2><form id=add><input name=name required placeholder="Add milk, 1 gallon"><button class=primary>+ Add</button></form><details id=batch><summary>Paste a grocery list</summary><form id=pasteList><textarea name=items placeholder="One item per line" aria-label="Grocery items" required></textarea><button class=primary>Add all</button></form></details>
+<nav><button id=remaining>Hide checked</button><button id=undoList disabled>Undo</button><button id=redoList disabled>Redo</button></nav>
+<div id=list></div><button id=clear>Clear checked</button></article>
 <article id=recipes><small>COOKBOOK</small><h2>Recipes</h2><div id=book></div>
 <details id=editor><summary>Add or edit a recipe</summary><form id=recipe><input name=name required placeholder="Recipe name"><textarea name=ingredients required placeholder="Ingredients, one per line"></textarea><textarea name=method required placeholder="Cooking instructions"></textarea><button class=primary>Save recipe</button></form></details>
 </article></main></section>
@@ -60,7 +63,7 @@
 </div></section>
 <section data-view=devices><article class=inventory><header><h2>Device states</h2><p id=matches></p></header><nav><input type=search id=findDevice placeholder="Search devices or states" aria-label="Filter entities"><select id=category aria-label="Entity category"></select></nav><nav id=chips></nav><nav class=traits><button id=onlyStar>☆ Favorites</button><button id=onlyMissing>Unavailable</button></nav><div id=devices class=arrange></div><button id=more>Show more</button></article></section>
 <section data-view=cameras><header><p id=camNote></p><button id=reload>Refresh snapshots</button></header><div id=wall class=arrange></div></section>
-<dialog id=assistant>
+<dialog id=renameItem style="max-width:min(96vw,470px)"><h2>Edit grocery</h2><form id=renameForm><input name=label required aria-label="Grocery name"><button class=primary>Save</button><button type=button id=cancelRename>Cancel</button></form><p id=editNote role=status></p></dialog><dialog id=assistant>
 <header><h2>Ask HomeOS</h2><button id=closeAsk>Close ×</button></header>
 <p>Speech stays on this PC. Tap Speak, say your request, then tap Stop.</p>
 <nav><button id=speak class=primary>Speak</button><span id=reply role=status></span></nav>
@@ -132,7 +135,7 @@ function render(){
  $('dishes').replaceChildren(...db.recipes.map(x=>new Option(x.name,x.name)))
  rows('upcoming',Object.keys(db.meals).filter(d=>d>day).sort().slice(0,5),d=>esc(d)+'<span>'+esc(db.meals[d])+'</span>')
  $('how').textContent='Groceries · '+db.items.filter(x=>!x.done).length+' left'
- rows('list',db.items,(x,i)=>'<input aria-label="Purchased" type=checkbox data-act=check data-i='+i+(x.done?' checked':'')+'><span style="text-decoration:'+(x.done?'line-through':'none')+'">'+esc(x.name)+'</span>'+button('×','item',i))
+ drawList()
  $('book').innerHTML=db.recipes.map((x,i)=>'<details><summary>'+esc(x.name)+'</summary><pre>'+esc(x.ingredients+'\n\n'+x.method)+'</pre><nav>'+button('Plan dinner','plan',i)+button('Add ingredients','shop',i)+button('Edit','edit',i)+button('Delete','delete',i)+'</nav></details>').join('')
  rows('feeds',info.feeds,(x,i)=>'<span>'+esc(x.person+' · '+x.provider+' · '+x.status)+'</span>'+button('Disconnect','unlink',i))
  $('ha').textContent=info.ha
@@ -157,11 +160,57 @@ async function sync(body,path='/data'){
   return false
  }finally{busy=false}
 }
-function change(fn){
+const undoStack=[],redoStack=[]
+let hideChecked=false,renameIndex,renameSnapshot
+function drawList(){
+ const signature=JSON.stringify(db.items)
+ if(undoStack.length&&undoStack.at(-1).after!==signature||redoStack.length&&redoStack.at(-1).before!==signature){
+  undoStack.length=redoStack.length=0
+ }
+ $('undoList').disabled=!undoStack.length
+ $('redoList').disabled=!redoStack.length
+ $('clear').disabled=!db.items.some(x=>x.done)
+ $('remaining').textContent=hideChecked?'Show checked':'Hide checked'
+ const show=db.items.map((x,i)=>({...x,i})).filter(x=>!hideChecked||!x.done).sort((a,b)=>Number(a.done)-Number(b.done))
+ rows('list',show,x=>'<input aria-label="Purchased '+esc(x.name)+'" type=checkbox data-act=check data-i='+x.i+(x.done?' checked':'')+'><span style="text-decoration:'+(x.done?'line-through':'none')+'">'+esc(x.name)+'</span>'+button('Edit','rename',x.i)+button('×','item',x.i))
+ if(!show.length)$('list').innerHTML='<p>'+(db.items.length?'Everything is checked.':'Your shopping list is clear.')+'</p>'
+}
+$('remaining').onclick=()=>{hideChecked=!hideChecked;drawList()}
+$('cancelRename').onclick=()=>$('renameItem').close()
+$('renameForm').onsubmit=async e=>{
+ e.preventDefault()
+ const label=e.currentTarget.elements.label.value.trim()
+ if(!label||db.items.some((x,i)=>i!==renameIndex&&x.name.toLowerCase()===label.toLowerCase())){$('editNote').textContent='Enter a unique item name.';return}
+ if(renameSnapshot!==JSON.stringify(db.items)){$('editNote').textContent='This list changed. Reopen the item to edit it.';return}
+ if(await change(d=>{d.items[renameIndex].name=label}))$('renameItem').close()
+}
+$('pasteList').onsubmit=async e=>{
+ e.preventDefault()
+ const form=e.currentTarget
+ const items=form.elements.items.value.split(/\r?\n/).map(s=>s.replace(/^\s*[-•*]\s+/,'').trim()).filter(Boolean)
+ if(items.length&&await change(d=>items.forEach(x=>add(d,x)))){form.reset();$('batch').open=false}
+}
+async function historyStep(from,to,side){
+ if(busy||!from.length)return
+ const entry=from.pop()
+ to.push(entry)
+ const ok=await sync({...db,items:JSON.parse(entry[side])})
+ if(!ok){undoStack.length=redoStack.length=0;drawList()}
+}
+$('undoList').onclick=()=>historyStep(undoStack,redoStack,'before')
+$('redoList').onclick=()=>historyStep(redoStack,undoStack,'after')
+async function change(fn){
  if(busy||!db)return false
  let copy=structuredClone(db)
  if(fn(copy)===false)return false
- return sync(copy)
+ const before=JSON.stringify(db.items),after=JSON.stringify(copy.items)
+ if(before!==after){
+  undoStack.push({before,after});if(undoStack.length>20)undoStack.shift()
+  redoStack.length=0
+ }
+ const ok=await sync(copy)
+ if(!ok&&before!==after){undoStack.length=redoStack.length=0;drawList()}
+ return ok
 }
 function add(d,name){
  if(!name)return
@@ -193,6 +242,11 @@ $('today').onclick=()=>{day=iso(new Date());render()}
 document.addEventListener('click',e=>{
  let {act,i}=e.target.dataset;i=+i
  if(!act||busy||act==='editEvent')return
+ if(act==='rename'){
+  renameIndex=i;renameSnapshot=JSON.stringify(db.items)
+  $('renameForm').elements.label.value=db.items[i].name
+  $('editNote').textContent='';$('renameItem').showModal();return
+ }
  if(act==='day'){day=iso(offset(i));render();return}
  if(act==='unlink')return sync({kind:'calendar',id:info.feeds[i].id},'/connect')
  if(act==='edit'){editing=i;for(let k in db.recipes[i])$('recipe').elements[k].value=db.recipes[i][k];$('editor').open=true;return}
