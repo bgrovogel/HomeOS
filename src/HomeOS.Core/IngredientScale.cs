@@ -32,7 +32,7 @@ public static partial class IngredientScale
 
     private static string ScaleLine(string line, double ratio)
     {
-        if (ratio == 1) return line;
+        if (!double.IsFinite(ratio) || ratio == 1) return line;
         string prepared = ConvertLeadingFraction(line.Trim());
         return LeadingQuantity().Replace(prepared, match => Scaled(match, ratio), 1);
     }
@@ -51,18 +51,28 @@ public static partial class IngredientScale
         string amount = match.Groups[2].Value;
         bool wholePresent = match.Groups[1].Success;
         if (wholePresent && !amount.Contains('/')) return match.Value;
-        int slash = amount.IndexOf('/');
-        double numerator = double.Parse(slash < 0 ? amount : amount[..slash], CultureInfo.InvariantCulture);
-        double denominator = slash < 0 ? 1 : double.Parse(amount[(slash + 1)..], CultureInfo.InvariantCulture);
-        if (denominator == 0) return match.Value;
-        double whole = wholePresent ? double.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) : 0;
+        if (!TryQuantity(amount, out double numerator, out double denominator) || denominator == 0) return match.Value;
+        double whole = 0;
+        if (wholePresent && !double.TryParse(match.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out whole))
+            return match.Value;
         double rounded = Math.Round((whole + numerator / denominator) * ratio * 100, MidpointRounding.AwayFromZero) / 100;
+        if (!double.IsFinite(rounded)) return match.Value;
         return rounded.ToString("0.##", CultureInfo.InvariantCulture);
     }
 
-    [GeneratedRegex(@"^(\d*)\s*([½¼¾⅓⅔⅛⅜⅝⅞])(?=\s|$)", RegexOptions.CultureInvariant)]
+    private static bool TryQuantity(string amount, out double numerator, out double denominator)
+    {
+        denominator = 1;
+        int slash = amount.IndexOf('/');
+        if (slash < 0)
+            return double.TryParse(amount, NumberStyles.Float, CultureInfo.InvariantCulture, out numerator);
+        return double.TryParse(amount[..slash], NumberStyles.Float, CultureInfo.InvariantCulture, out numerator)
+            && double.TryParse(amount[(slash + 1)..], NumberStyles.Float, CultureInfo.InvariantCulture, out denominator);
+    }
+
+    [GeneratedRegex(@"^([0-9]*)\s*([½¼¾⅓⅔⅛⅜⅝⅞])(?=\s|$)", RegexOptions.CultureInvariant)]
     private static partial Regex LeadingFraction();
 
-    [GeneratedRegex(@"^(?:(\d+)\s+)?(\d+/\d+|\d+(?:\.\d+)?)(?=\s|$)", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(?:([0-9]+)\s+)?([0-9]+/[0-9]+|[0-9]+(?:\.[0-9]+)?)(?=\s|$)", RegexOptions.CultureInvariant)]
     private static partial Regex LeadingQuantity();
 }
