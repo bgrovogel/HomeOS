@@ -11,3 +11,5 @@ Update this file with `node tools/check-docs.mjs --write-map`.
 - [tools](tools/README.md) — This directory contains developer checks that run without access to a HomeOS installation.
 - [web](web/README.md) — This project contains the Angular HomeOS preview and communicates with the API through versioned HTTP contracts.
 - [web/e2e](web/e2e/README.md) — This directory contains shared Playwright fixtures for the Angular preview.
+- [web/src/core](web/src/core/README.md) — This directory owns client configuration and shared runtime services used by feature components.
+- [web/src/features](web/src/features/README.md) — This directory groups client views and browser behavior by feature ownership.

@@ -8,6 +8,7 @@ Apply these conventions to new and changed code. Use source scanners or build ch
 - C# production projects generate XML documentation and fail on undocumented public API. Document contracts once and use `<inheritdoc />` for implementations. Use JSDoc for public Angular component and service members. The C# rule is compiler-enforced. The JSDoc convention is reviewed pending automation.
 - Playwright specs import the shared fixture. A TypeScript source check rejects direct imports of Playwright test helpers and reports assertions without failure messages. The fixture checks that the isolated preview sends a frame-ancestors policy on its HTML entry point. Playwright uses zero retries.
 - Source checks require explanations for C# and TypeScript suppressions, reject broad TypeScript ignores, and check C# log templates against an allowlist of fields. Review the actual values passed to logs.
+- C# checks enforce inward project and Core source dependencies. Angular tests check imports, re-exports and literal dynamic imports across the Core, shared and feature folders.
 - The documentation gate checks relative Markdown links and anchors, project and folder guides, the generated repository map and the pull request checklist.
 - Roslyn measures production methods and constructors against 50 lines and cyclomatic complexity 12. Existing overages have per-method limits that must fall when the code improves.
 - Browser accessibility tests scan every shared dashboard route and verify its primary heading at phone width.

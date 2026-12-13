@@ -1,9 +1,9 @@
 import { Component, inject, signal } from "@angular/core";
 import { bootstrapApplication } from "@angular/platform-browser";
-import { Agenda } from "./agenda";
-import { formatDay, parseRange } from "./contract";
 import { routes } from "./dashboard-routes";
-import { hosting, readHosting } from "./hosting";
+import { hosting, readHosting } from "./src/core/hosting";
+import { Agenda } from "./src/features/calendar/agenda";
+import { formatDay, parseRange } from "./src/features/calendar/contract";
 
 type Panel = "Import preview" | "Calendar";
 type PanelWidth = "full" | "compact";

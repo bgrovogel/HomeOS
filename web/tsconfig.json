@@ -12,5 +12,5 @@
 		"skipLibCheck": true,
 		"experimentalDecorators": true
 	},
-	"include": ["*.ts"]
+	"include": ["*.ts", "src/**/*.ts", "e2e/**/*.ts"]
 }

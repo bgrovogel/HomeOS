@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { move, visibleDays } from "./calendar";
+import { move, visibleDays } from "./src/features/calendar/calendar";
 
 test.each([
 	["day", "2027-03-14", 1, "2027-03-15"],

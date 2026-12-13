@@ -1,5 +1,10 @@
 import { expect, test } from "vitest";
-import { formatDay, parseAgenda, parseDraft, parseRange } from "./contract";
+import {
+	formatDay,
+	parseAgenda,
+	parseDraft,
+	parseRange,
+} from "./src/features/calendar/contract";
 
 test("preserves the calendar day across time zones", () => {
 	// Arrange
