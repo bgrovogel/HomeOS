@@ -24,7 +24,8 @@ For each slice record the source behavior, write and run a failing test, impleme
 ## Remaining parity and rollout
 
 - [x] MIG-09a SQLite version 1, known-schema adoption, pre-upgrade backup, integrity check and separate-file recovery. Verified using synthetic data with 84 NUnit, 25 Vitest and 13 browser tests.
-- [ ] MIG-09b Migrate the remaining household records using versioned contracts and household-scoped persistence. Test isolated imports, repeatability, rollback and concurrency before replacing any source.
+- [x] MIG-09b Added household-scoped section staging in schema version 2. Verified synthetic source preservation, transaction rollback, duplicate imports and conflicting writes. This stages the original records without activating them.
+- [ ] MIG-09c Translate staged events and profile names into the typed calendar store and validate parity. Other modules must consume and validate staged records during MIG-10 through MIG-17. Reconcile totals before live rehearsal.
 - [ ] MIG-10 Port navigation, layouts, per-screen preferences, themes, resizing and settings with accessible alternatives.
 - [ ] MIG-11 Port profiles, photos, chores, rewards and overview cards.
 - [ ] MIG-12 Port groceries, bulk paste, edit, hide, clear, undo and redo.
