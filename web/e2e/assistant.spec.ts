@@ -1,6 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
+import { apiPort } from "../dev-ports";
 import { expect, test } from "./fixtures";
+
+const api = `http://127.0.0.1:${apiPort()}`;
 
 const morning = new Date("2028-02-29T09:00:00");
 
@@ -163,7 +166,7 @@ test("a spoken grocery addition waits for the transcript check, then adds once",
 		"Recognition must be requested on the device",
 	).toBe(true);
 	const before = await (
-		await request.get("http://127.0.0.1:5287/api/v1/household/groceries")
+		await request.get(`${api}/api/v1/household/groceries`)
 	).text();
 	expect(before, "Nothing is added before Run").not.toContain("star fruit");
 	await dialog.getByRole("button", { name: "Run" }).click();
@@ -231,9 +234,7 @@ test("scheduled and moved appointments wait for review and refresh the calendar"
 		"Discarding changes nothing",
 	).toHaveText("No calendar changes made.");
 	const kept = await (
-		await request.get(
-			"http://127.0.0.1:5287/api/v1/calendar/agenda?day=2028-03-03",
-		)
+		await request.get(`${api}/api/v1/calendar/agenda?day=2028-03-03`)
 	).text();
 	expect(kept, "A discarded move must not be saved").not.toContain(
 		"kite parade",
@@ -241,9 +242,7 @@ test("scheduled and moved appointments wait for review and refresh the calendar"
 
 	await ask(page, "Move kite parade to Friday at 6 PM");
 	const agenda = await (
-		await request.get(
-			"http://127.0.0.1:5287/api/v1/calendar/agenda?day=2028-02-29",
-		)
+		await request.get(`${api}/api/v1/calendar/agenda?day=2028-02-29`)
 	).json();
 	const entry = (agenda as { id: string; name: string }[]).find(
 		(item) => item.name === "kite parade",
@@ -253,10 +252,10 @@ test("scheduled and moved appointments wait for review and refresh the calendar"
 		"Prerequisite: the saved appointment should be in the agenda",
 	).toBeDefined();
 	const current = await request.get(
-		`http://127.0.0.1:5287/api/v1/calendar/appointments/${entry?.id}`,
+		`${api}/api/v1/calendar/appointments/${entry?.id}`,
 	);
 	const changed = await request.put(
-		`http://127.0.0.1:5287/api/v1/calendar/appointments/${entry?.id}`,
+		`${api}/api/v1/calendar/appointments/${entry?.id}`,
 		{
 			headers: { "If-Match": current.headers().etag ?? "" },
 			data: { ...(await current.json()), notes: "Changed on another screen" },
@@ -279,9 +278,7 @@ test("scheduled and moved appointments wait for review and refresh the calendar"
 		"A current review saves the move",
 	).toHaveText("Saved to HomeOS for 2028-03-03.");
 	const moved = await (
-		await request.get(
-			"http://127.0.0.1:5287/api/v1/calendar/agenda?day=2028-03-03",
-		)
+		await request.get(`${api}/api/v1/calendar/agenda?day=2028-03-03`)
 	).text();
 	expect(moved, "The confirmed move should persist").toContain("kite parade");
 });
