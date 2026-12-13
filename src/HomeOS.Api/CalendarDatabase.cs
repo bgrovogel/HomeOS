@@ -1,5 +1,6 @@
 using HomeOS.Core;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using System.Text.Json;
 
 namespace HomeOS.Api;
@@ -31,7 +32,7 @@ internal sealed class CalendarDatabase(DbContextOptions<CalendarDatabase> option
     {
         modelBuilder.Entity<FeedLink>().HasKey(row => new { row.Household, row.Id });
         modelBuilder.Entity<FeedLink>().HasQueryFilter(row => row.Household == Household);
-        var entity = modelBuilder.Entity<StoredAppointment>();
+        EntityTypeBuilder<StoredAppointment> entity = modelBuilder.Entity<StoredAppointment>();
         entity.HasKey(row => new { row.Household, row.Id });
         entity.HasQueryFilter(row => row.Household == Household);
         entity.Property(row => row.Tag).IsConcurrencyToken();
@@ -40,8 +41,8 @@ internal sealed class CalendarDatabase(DbContextOptions<CalendarDatabase> option
     public string[] Owners()
     {
         if (profile.Samples) return ["Alex", "Sam"];
-        var payload = Database.SqlQuery<string>($"SELECT Payload AS Value FROM Sections WHERE Household={Household} AND Name='people' AND Contract=1").SingleOrDefault();
-        var owners = payload == null ? [] : JsonSerializer.Deserialize<string[]>(payload) ?? [];
+        string? payload = Database.SqlQuery<string>($"SELECT Payload AS Value FROM Sections WHERE Household={Household} AND Name='people' AND Contract=1").SingleOrDefault();
+        string[] owners = payload == null ? [] : JsonSerializer.Deserialize<string[]>(payload) ?? [];
         if (owners.Any(name => string.IsNullOrWhiteSpace(name) || name.Length > 80 || name is "Family" or "Everyone")
             || owners.Distinct(StringComparer.OrdinalIgnoreCase).Count() != owners.Length)
             throw new InvalidDataException("Invalid household profiles.");
@@ -50,7 +51,7 @@ internal sealed class CalendarDatabase(DbContextOptions<CalendarDatabase> option
 
     public void Seed()
     {
-        foreach (var item in PreviewAgenda.Seed)
+        foreach (Appointment item in PreviewAgenda.Seed)
         {
             Insert(item, new AppointmentDraft(item.Name, item.Person, item.Schedule.Start,
                 item.Time, null, item.Schedule.Pattern.ToString(), item.Schedule.Until, null, null));

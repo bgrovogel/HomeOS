@@ -8,7 +8,7 @@ internal static class Schema
 
     private static object? Sql(SqliteConnection db, string sql, SqliteTransaction? transaction = null)
     {
-        using var command = db.CreateCommand();
+        using SqliteCommand command = db.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = sql;
         return command.ExecuteScalar();
@@ -22,14 +22,14 @@ internal static class Schema
 
     private static void ValidateTables(SqliteConnection db, long version)
     {
-        var tables = Sql(db, """
+        string? tables = Sql(db, """
             SELECT group_concat(name, ',') FROM
             (SELECT name FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%' ORDER BY name)
             """) as string;
         if (tables is null && version == 0) return;
         if (version == 2 ? tables != "FeedLinks,Rows,Sections" : tables != "FeedLinks,Rows" && !(tables == "Rows" && version == 0))
             throw new InvalidDataException("Unrecognized HomeOS database.");
-        var columns = Sql(db, """
+        object? columns = Sql(db, """
             SELECT group_concat(CASE WHEN type='TEXT' AND "notnull"=1 THEN name || pk ELSE 'INVALID' END, ',') FROM pragma_table_info('Rows')
             """);
         if (columns is not "Household1,Id2,Payload0,Tag0")
@@ -46,7 +46,7 @@ internal static class Schema
 
     internal static string? Upgrade(SqliteConnection db)
     {
-        var version = (long)Sql(db, "PRAGMA user_version")!;
+        long version = (long)Sql(db, "PRAGMA user_version")!;
         if (version is < 0 or > Current) throw new InvalidDataException("Unsupported HomeOS schema version.");
         ValidateTables(db, version);
         if (version == Current) return null;
@@ -58,7 +58,7 @@ internal static class Schema
             Copy(db, backup);
         }
 
-        using var transaction = db.BeginTransaction();
+        using SqliteTransaction transaction = db.BeginTransaction();
         Sql(db, """
             CREATE TABLE IF NOT EXISTS Rows (
                 Household TEXT NOT NULL, Id TEXT NOT NULL, Payload TEXT NOT NULL,

@@ -25,17 +25,17 @@ public sealed class AppointmentApiTests
     {
         // Arrange
         await using var app = new IsolatedHost();
-        using var client = app.CreateClient();
-        using var created = await client.PostAsJsonAsync(new Uri(Path, UriKind.Relative), Draft("Tea"));
+        using HttpClient client = app.CreateClient();
+        using HttpResponseMessage created = await client.PostAsJsonAsync(new Uri(Path, UriKind.Relative), Draft("Tea"));
         Assert.That(created.StatusCode, Is.EqualTo(HttpStatusCode.Created));
-        var uri = created.Headers.Location!;
-        using var fetched = await client.GetAsync(uri);
+        Uri uri = created.Headers.Location!;
+        using HttpResponseMessage fetched = await client.GetAsync(uri);
 
         // Act
-        using var changed = await Change(client, uri, fetched.Headers.ETag!.Tag, Draft("Coffee", time: "09:00:00", end: "10:00:00"));
-        using var details = await client.GetFromJsonAsync<JsonDocument>(uri);
-        using var deleted = await Change(client, uri, changed.Headers.ETag!.Tag, null);
-        using var after = await client.GetAsync(uri);
+        using HttpResponseMessage changed = await Change(client, uri, fetched.Headers.ETag!.Tag, Draft("Coffee", time: "09:00:00", end: "10:00:00"));
+        using JsonDocument? details = await client.GetFromJsonAsync<JsonDocument>(uri);
+        using HttpResponseMessage deleted = await Change(client, uri, changed.Headers.ETag!.Tag, null);
+        using HttpResponseMessage after = await client.GetAsync(uri);
 
         // Assert
         Assert.That(changed.StatusCode, Is.EqualTo(HttpStatusCode.OK));
@@ -56,11 +56,11 @@ public sealed class AppointmentApiTests
     {
         // Arrange
         await using var app = new IsolatedHost();
-        using var client = app.CreateClient();
-        var draft = Draft(name, "2028-02-26", repeat, time, end, until);
+        using HttpClient client = app.CreateClient();
+        object draft = Draft(name, "2028-02-26", repeat, time, end, until);
 
         // Act
-        using var response = await client.PostAsJsonAsync(new Uri(Path, UriKind.Relative), draft);
+        using HttpResponseMessage response = await client.PostAsJsonAsync(new Uri(Path, UriKind.Relative), draft);
 
         // Assert
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
@@ -71,19 +71,19 @@ public sealed class AppointmentApiTests
     {
         // Arrange
         await using var app = new IsolatedHost();
-        using var client = app.CreateClient();
+        using HttpClient client = app.CreateClient();
         var uri = new Uri(Path + "/lesson", UriKind.Relative);
-        using var original = await client.GetAsync(uri);
-        var tag = original.Headers.ETag?.Tag;
+        using HttpResponseMessage original = await client.GetAsync(uri);
+        string? tag = original.Headers.ETag?.Tag;
 
         // Act
-        var writes = await Task.WhenAll(Change(client, uri, tag, Draft("A")), Change(client, uri, tag, Draft("B")));
-        using var missing = await Change(client, uri, null, null);
-        using var imported = await Change(client, new Uri(Path + "/holiday", UriKind.Relative), tag, null);
+        HttpResponseMessage[] writes = await Task.WhenAll(Change(client, uri, tag, Draft("A")), Change(client, uri, tag, Draft("B")));
+        using HttpResponseMessage missing = await Change(client, uri, null, null);
+        using HttpResponseMessage imported = await Change(client, new Uri(Path + "/holiday", UriKind.Relative), tag, null);
 
         // Assert
-        using var first = writes[0];
-        using var second = writes[1];
+        using HttpResponseMessage first = writes[0];
+        using HttpResponseMessage second = writes[1];
         Assert.That(writes.Select(w => w.StatusCode), Is.EquivalentTo(new[] { HttpStatusCode.OK, HttpStatusCode.PreconditionFailed }));
         Assert.That(missing.StatusCode, Is.EqualTo(HttpStatusCode.PreconditionRequired));
         Assert.That(imported.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
@@ -94,26 +94,26 @@ public sealed class AppointmentApiTests
     {
         // Arrange
         await using var app = new IsolatedHost();
-        using var client = app.CreateClient();
+        using HttpClient client = app.CreateClient();
         var series = new Uri(Path + "/practice", UriKind.Relative);
         var occurrence = new Uri(Path + "/practice?occurrence=2028-02-28", UriKind.Relative);
-        using var original = await client.GetAsync(series);
+        using HttpResponseMessage original = await client.GetAsync(series);
 
         // Act
-        using var moved = await Change(client, occurrence, original.Headers.ETag?.Tag, Draft("Detached"));
-        using var current = await client.GetAsync(series);
-        using var changed = await Change(client, series, current.Headers.ETag?.Tag, Draft("Renamed", "2028-02-28", "Daily"));
-        using var skipped = await Change(client, occurrence, changed.Headers.ETag?.Tag, null);
-        using var removed = await Change(client, new Uri(Path + "/practice?occurrence=2028-03-01", UriKind.Relative), changed.Headers.ETag?.Tag, null);
-        using var remaining = await client.GetAsync(series);
-        using var deleted = await Change(client, series, remaining.Headers.ETag?.Tag, null);
+        using HttpResponseMessage moved = await Change(client, occurrence, original.Headers.ETag?.Tag, Draft("Detached"));
+        using HttpResponseMessage current = await client.GetAsync(series);
+        using HttpResponseMessage changed = await Change(client, series, current.Headers.ETag?.Tag, Draft("Renamed", "2028-02-28", "Daily"));
+        using HttpResponseMessage skipped = await Change(client, occurrence, changed.Headers.ETag?.Tag, null);
+        using HttpResponseMessage removed = await Change(client, new Uri(Path + "/practice?occurrence=2028-03-01", UriKind.Relative), changed.Headers.ETag?.Tag, null);
+        using HttpResponseMessage remaining = await client.GetAsync(series);
+        using HttpResponseMessage deleted = await Change(client, series, remaining.Headers.ETag?.Tag, null);
 
         // Assert
         Assert.That(moved.StatusCode, Is.EqualTo(HttpStatusCode.Created));
         Assert.That(skipped.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
         Assert.That(removed.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
         Assert.That(deleted.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
-        using var detached = await client.GetAsync(moved.Headers.Location);
+        using HttpResponseMessage detached = await client.GetAsync(moved.Headers.Location);
         Assert.That(detached.StatusCode, Is.EqualTo(HttpStatusCode.OK));
     }
 
@@ -122,15 +122,15 @@ public sealed class AppointmentApiTests
     {
         // Arrange
         await using var app = new IsolatedHost();
-        using var client = app.CreateClient();
+        using HttpClient client = app.CreateClient();
         var uri = new Uri(Path + "/practice", UriKind.Relative);
         var date = new Uri(Path + "/practice?occurrence=2028-02-28", UriKind.Relative);
-        using var original = await client.GetAsync(uri);
+        using HttpResponseMessage original = await client.GetAsync(uri);
 
         // Act
-        using var bad = await Change(client, date, original.Headers.ETag?.Tag, Draft("Invalid", repeat: "Daily"));
-        using var after = await client.GetAsync(uri);
-        using var agenda = await client.GetFromJsonAsync<JsonDocument>(
+        using HttpResponseMessage bad = await Change(client, date, original.Headers.ETag?.Tag, Draft("Invalid", repeat: "Daily"));
+        using HttpResponseMessage after = await client.GetAsync(uri);
+        using JsonDocument? agenda = await client.GetFromJsonAsync<JsonDocument>(
             new Uri("/api/v1/calendar/agenda?day=2028-02-28", UriKind.Relative));
 
         // Assert

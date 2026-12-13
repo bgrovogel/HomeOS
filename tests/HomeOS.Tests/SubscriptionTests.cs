@@ -16,17 +16,17 @@ public sealed class SubscriptionTests
     {
         // Arrange
         await using var app = new IsolatedHost();
-        using var client = app.CreateClient();
+        using HttpClient client = app.CreateClient();
         var body = new { owner = "Alex", provider, url };
         var alex = new Uri("/api/v1/calendar/agenda?day=2028-02-29&owner=Alex", UriKind.Relative);
         var sam = new Uri("/api/v1/calendar/agenda?day=2028-02-29&owner=Sam", UriKind.Relative);
 
         // Act
-        using var created = await client.PostAsJsonAsync(Feeds, body);
-        using var duplicate = await client.PostAsJsonAsync(Feeds, body);
-        var listing = await client.GetStringAsync(Feeds);
-        var own = await client.GetStringAsync(alex);
-        var other = await client.GetStringAsync(sam);
+        using HttpResponseMessage created = await client.PostAsJsonAsync(Feeds, body);
+        using HttpResponseMessage duplicate = await client.PostAsJsonAsync(Feeds, body);
+        string listing = await client.GetStringAsync(Feeds);
+        string own = await client.GetStringAsync(alex);
+        string other = await client.GetStringAsync(sam);
 
         // Assert
         Assert.That(created.StatusCode, Is.EqualTo(HttpStatusCode.Created));
@@ -34,7 +34,7 @@ public sealed class SubscriptionTests
         Assert.That(listing, Does.Not.Contain("private-test").And.Contain(provider));
         Assert.That(own, Does.Contain("Sample appointment"));
         Assert.That(other, Does.Not.Contain("Sample appointment"));
-        using var deleted = await client.DeleteAsync(created.Headers.Location);
+        using HttpResponseMessage deleted = await client.DeleteAsync(created.Headers.Location);
         Assert.That(deleted.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
         Assert.That(await client.GetStringAsync(alex), Does.Not.Contain("Sample appointment"));
     }
@@ -48,10 +48,10 @@ public sealed class SubscriptionTests
     {
         // Arrange
         await using var app = new IsolatedHost();
-        using var client = app.CreateClient();
+        using HttpClient client = app.CreateClient();
 
         // Act
-        using var response = await client.PostAsJsonAsync(Feeds, new { provider, owner = "Family", url });
+        using HttpResponseMessage response = await client.PostAsJsonAsync(Feeds, new { provider, owner = "Family", url });
 
         // Assert
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));

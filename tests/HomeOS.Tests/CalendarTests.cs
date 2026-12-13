@@ -1,5 +1,6 @@
 using HomeOS.Core;
 using System.Net;
+using System.Reflection;
 using System.Text.Json;
 
 namespace HomeOS.Tests;
@@ -15,7 +16,7 @@ public sealed class CalendarTests
     {
         // Arrange
         var day = DateOnly.FromDayNumber(number);
-        var expected = accepted ? new CalendarWindow(day.AddDays(-7), day.AddDays(92)) : null;
+        CalendarWindow? expected = accepted ? new CalendarWindow(day.AddDays(-7), day.AddDays(92)) : null;
 
         // Act
         var actual = CalendarWindow.Around(day);
@@ -29,10 +30,10 @@ public sealed class CalendarTests
     {
         // Arrange
         var first = new DateOnly(2000, 1, 1);
-        var days = Enumerable.Range(0, 146097).Select(first.AddDays);
+        IEnumerable<DateOnly> days = Enumerable.Range(0, 146097).Select(first.AddDays);
 
         // Act
-        var valid = days.All(day => CalendarWindow.Around(day) is { } window
+        bool valid = days.All(day => CalendarWindow.Around(day) is { } window
             && day.DayNumber - window.Start.DayNumber == 7
             && window.End.DayNumber - window.Start.DayNumber == 99);
 
@@ -44,10 +45,10 @@ public sealed class CalendarTests
     public void CoreAssemblyReferencesStayIndependent()
     {
         // Arrange
-        var assembly = typeof(CalendarWindow).Assembly;
+        Assembly assembly = typeof(CalendarWindow).Assembly;
 
         // Act
-        var references = assembly.GetReferencedAssemblies().Select(reference => reference.Name);
+        IEnumerable<string?> references = assembly.GetReferencedAssemblies().Select(reference => reference.Name);
 
         // Assert
         Assert.That(references.Except(["netstandard"]), Is.All.StartsWith("System."));
@@ -58,11 +59,11 @@ public sealed class CalendarTests
     {
         // Arrange
         await using var app = new IsolatedHost();
-        using var client = app.CreateClient();
+        using HttpClient client = app.CreateClient();
         var url = new Uri("/api/v1/calendar/window?day=2028-02-29", UriKind.Relative);
 
         // Act
-        using var response = await client.GetAsync(url);
+        using HttpResponseMessage response = await client.GetAsync(url);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
 
         // Assert
@@ -79,11 +80,11 @@ public sealed class CalendarTests
     {
         // Arrange
         await using var app = new IsolatedHost();
-        using var client = app.CreateClient();
+        using HttpClient client = app.CreateClient();
         var url = new Uri("/api/v1/calendar/window" + query, UriKind.Relative);
 
         // Act
-        using var response = await client.GetAsync(url);
+        using HttpResponseMessage response = await client.GetAsync(url);
 
         // Assert
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));

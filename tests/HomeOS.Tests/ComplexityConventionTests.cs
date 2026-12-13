@@ -54,10 +54,10 @@ public sealed class ComplexityConventionTests
         foreach (string path in paths)
         {
             string relative = Path.GetRelativePath(root, path).Replace('\\', '/');
-            foreach (var (name, line, lines, pathsCount) in ComplexityConventions.Measure(File.ReadAllText(path)))
+            foreach ((string? name, int line, int lines, int pathsCount) in ComplexityConventions.Measure(File.ReadAllText(path)))
             {
                 string identity = $"{relative}:{name}";
-                var (lineLimit, pathLimit) = Baselines.GetValueOrDefault(identity, (DefaultLines, DefaultPaths));
+                (int lineLimit, int pathLimit) = Baselines.GetValueOrDefault(identity, (DefaultLines, DefaultPaths));
                 if (lines > lineLimit || pathsCount > pathLimit)
                 {
                     issues.Add($"{relative}:{line} {identity} | {lines} lines | {pathsCount} paths");

@@ -11,7 +11,7 @@ internal sealed record AppointmentDraft(string Name, string Person, DateOnly Day
             || Day.Year is 1 or 9999 || Until < Day || End.HasValue && (!Time.HasValue || End <= Time)
             || Location?.Length > 250 || Notes?.Length > 4000 || Time?.Ticks % TimeSpan.TicksPerMinute > 0
             || End?.Ticks % TimeSpan.TicksPerMinute > 0
-            || !Enum.TryParse<RepeatPattern>(Repeat, out var pattern) || pattern.ToString() != Repeat
+            || !Enum.TryParse<RepeatPattern>(Repeat, out RepeatPattern pattern) || pattern.ToString() != Repeat
             || !Enum.IsDefined(pattern) || pattern == RepeatPattern.None && Until.HasValue)
         {
             return null;
@@ -29,7 +29,7 @@ internal sealed class CalendarAppointments(CalendarDatabase db)
 
     public static void Map(WebApplication app)
     {
-        var routes = app.MapGroup(Path);
+        RouteGroupBuilder routes = app.MapGroup(Path);
         routes.MapGet("/{id}", (CalendarAppointments store, string id, HttpContext context) =>
             store.Read(id, context.Response));
         routes.MapPost("", (CalendarAppointments store, AppointmentDraft draft, HttpContext context) =>
@@ -42,7 +42,7 @@ internal sealed class CalendarAppointments(CalendarDatabase db)
 
     private IResult Read(string id, HttpResponse response)
     {
-        var row = db.Rows.SingleOrDefault(item => item.Id == id);
+        StoredAppointment? row = db.Rows.SingleOrDefault(item => item.Id == id);
         if (row is null) return Results.NotFound();
         response.Headers.ETag = row.Tag;
         return Results.Ok(CalendarDatabase.Decode(row).Draft);
@@ -53,13 +53,13 @@ internal sealed class CalendarAppointments(CalendarDatabase db)
     private IResult Create(AppointmentDraft draft, HttpResponse response)
     {
         if (draft.Person != "Family" && !db.Owners().Contains(draft.Person, StringComparer.Ordinal)) return Invalid();
-        var item = draft.Build(Guid.NewGuid().ToString("N"));
+        Appointment? item = draft.Build(Guid.NewGuid().ToString("N"));
         return item is null ? Invalid() : Add(item, draft, response);
     }
 
     private IResult Add(Appointment item, AppointmentDraft draft, HttpResponse response)
     {
-        var row = db.Insert(item, draft);
+        StoredAppointment row = db.Insert(item, draft);
         db.SaveChanges();
         response.Headers.ETag = row.Tag;
         return Results.Created($"{Path}/{item.Id}", draft);
@@ -67,27 +67,27 @@ internal sealed class CalendarAppointments(CalendarDatabase db)
 
     private IResult Change(string id, DateOnly? occurrence, AppointmentDraft? draft, HttpContext context)
     {
-        var row = db.Rows.SingleOrDefault(entry => entry.Id == id);
+        StoredAppointment? row = db.Rows.SingleOrDefault(entry => entry.Id == id);
         if (row is null) return Results.NotFound();
-        var tag = context.Request.Headers.IfMatch.ToString();
+        string tag = context.Request.Headers.IfMatch.ToString();
         if (tag.Length == 0) return Results.StatusCode(428);
         if (tag != row.Tag) return Results.StatusCode(412);
 
         if (draft is not null && draft.Person != "Family" && !db.Owners().Contains(draft.Person, StringComparer.Ordinal)) return Invalid();
-        var current = CalendarDatabase.Decode(row);
-        var original = current.Restore(id);
-        var schedule = original.Schedule;
+        SavedDraft current = CalendarDatabase.Decode(row);
+        Appointment original = current.Restore(id);
+        Recurrence schedule = original.Schedule;
 
         try
         {
             if (occurrence is { } day)
             {
                 if (schedule.Pattern == RepeatPattern.None || !schedule.OccursOn(day)) return Invalid();
-                var detached = draft?.Build(Guid.NewGuid().ToString("N"));
+                Appointment? detached = draft?.Build(Guid.NewGuid().ToString("N"));
                 if (draft is not null && detached?.Schedule.Pattern != RepeatPattern.None) return Invalid();
-                var skipped = current.Skipped.ToHashSet();
+                HashSet<DateOnly> skipped = current.Skipped.ToHashSet();
                 skipped.Add(day);
-                var updated = original with { Schedule = schedule with { Skipped = skipped } };
+                Appointment updated = original with { Schedule = schedule with { Skipped = skipped } };
                 CalendarDatabase.Replace(row, updated, current.Draft);
                 // Save the skip and detached entry in a single EF transaction.
                 if (draft is not null) return Add(detached!, draft, context.Response);
@@ -98,7 +98,7 @@ internal sealed class CalendarAppointments(CalendarDatabase db)
             }
             else
             {
-                var item = draft.Build(id, schedule.Skipped);
+                Appointment? item = draft.Build(id, schedule.Skipped);
                 if (item is null) return Invalid();
                 CalendarDatabase.Replace(row, item, draft);
                 db.SaveChanges();

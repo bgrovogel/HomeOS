@@ -10,7 +10,7 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
 
     public static HostingProfile Load(IConfiguration config)
     {
-        var name = config["HomeOS:Profile"] ?? "Development";
+        string name = config["HomeOS:Profile"] ?? "Development";
         if (name == "Cloud") return new(name, Guid.Empty, string.Empty);
         if (name == "Development")
         {
@@ -18,9 +18,9 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
             return new(name, id, $"Data Source={id:N};Mode=Memory;Cache=Shared;Pooling=False");
         }
 
-        var path = config["HomeOS:Database"];
+        string? path = config["HomeOS:Database"];
         if (name is not ("Local" or "Hybrid") || string.IsNullOrWhiteSpace(path)
-            || !Path.IsPathFullyQualified(path) || !Guid.TryParse(config["HomeOS:Household"], out var household)
+            || !Path.IsPathFullyQualified(path) || !Guid.TryParse(config["HomeOS:Household"], out Guid household)
             || household == Guid.Empty)
         {
             throw new InvalidOperationException("HomeOS requires a supported profile, absolute database path and nonempty household GUID.");
@@ -70,8 +70,8 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
         app.MapGet("/api/v1/capabilities", (CalendarDatabase calendar) =>
             new { profile = Name, calendar = true, owners = calendar.Owners() });
         if (Samples) app.Services.GetRequiredService<SqliteConnection>().Open();
-        using var scope = app.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<CalendarDatabase>();
+        using IServiceScope scope = app.Services.CreateScope();
+        CalendarDatabase db = scope.ServiceProvider.GetRequiredService<CalendarDatabase>();
         using (var connection = new SqliteConnection(Connection))
         {
             connection.Open();
@@ -79,7 +79,7 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
         }
         if (Samples) db.Seed();
         CalendarAppointments.Map(app);
-        var feeds = app.MapGroup("/api/v1/calendar/feeds");
+        RouteGroupBuilder feeds = app.MapGroup("/api/v1/calendar/feeds");
         feeds.MapGet("", (CalendarFeed feed, Subscriptions subscriptions) =>
             feed.Status.Cast<object>().Concat(subscriptions.Status));
         feeds.MapPost("", (LinkRequest body, CalendarDatabase db, Subscriptions subscriptions, CancellationToken token) =>

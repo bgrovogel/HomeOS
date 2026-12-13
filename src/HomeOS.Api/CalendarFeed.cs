@@ -38,16 +38,16 @@ internal sealed class CalendarFeed(HostingProfile profile, TimeProvider clock) :
             return;
         }
 
-        var database = new SqliteConnectionStringBuilder(profile.Connection).DataSource;
-        var path = Path.Combine(database + ".feeds", profile.Household.ToString("N"), "Family.ics");
+        string database = new SqliteConnectionStringBuilder(profile.Connection).DataSource;
+        string path = Path.Combine(database + ".feeds", profile.Household.ToString("N"), "Family.ics");
         if (!configured && !File.Exists(path)) return;
         configured = true;
         try
         {
-            await using var file = File.OpenRead(path);
+            await using FileStream file = File.OpenRead(path);
             if (file.Length > 2_000_000) throw new InvalidDataException("Oversized calendar.");
             using var reader = new StreamReader(file);
-            var text = await reader.ReadToEndAsync(token);
+            string text = await reader.ReadToEndAsync(token);
             cache.Refresh(text, Owner, DateOnly.FromDateTime(clock.GetLocalNow().DateTime), clock.LocalTimeZone);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidDataException)
