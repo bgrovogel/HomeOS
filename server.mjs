@@ -1,3 +1,4 @@
+import {homeAuth} from './ha-auth.mjs'
 import http from 'node:http'
 import fs from 'node:fs'
 import ICAL from 'ical.js'
@@ -12,6 +13,8 @@ function save(key,value){
  fs.writeFileSync(file+'.tmp',JSON.stringify(value),{mode:0o600})
  fs.renameSync(file+'.tmp',file)
 }
+const haUrl=read('ha-url.json',null)
+const auth=homeAuth(haUrl)
 let db=read('house.json',{rev:0,items:[],events:[],meals:{},recipes:[]})
 let cfg=read('connections.json',{}),external={},devices=[],calendar={},ha='Disconnected'
 const date=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')
@@ -41,7 +44,7 @@ async function refresh(kind){
  const c=cfg[kind]
  if(!c)return
  try{
-  const res=await fetch(c.url+(kind==='ha'?'/api/states':''),{signal:AbortSignal.timeout(12000),redirect:'error',headers:kind==='ha'?{Authorization:'Bearer '+c.token}:{}})
+  const res=await fetch(c.url+(kind==='ha'?'/api/states':''),{signal:AbortSignal.timeout(12000),redirect:'error',headers:kind==='ha'?{Authorization:'Bearer '+await auth.bearer(c)}:{}})
   if(!res.ok)throw Error()
   if(cfg[kind]!==c)return
   if(kind==='ha'){
@@ -64,6 +67,17 @@ http.createServer(async(req,res)=>{
  try{
  const host=req.headers.host
  if(!['127.0.0.1:'+port,'localhost:'+port].includes(host)||(req.headers.origin&&req.headers.origin!=='http://'+host))return send(403,{})
+ if(req.method==='GET'&&haUrl&&req.url.startsWith('/ha/callback?')){
+  let result='failed'
+  try{
+   const c=await auth.finish(new URL(req.url,'http://'+host).searchParams,host)
+   save('connections.json',{...cfg,ha:c})
+   cfg.ha=c;devices=[];await refresh('ha')
+   result='linked'
+  }catch{}
+  res.writeHead(303,{Location:'/?ha='+result+'#smart','Cache-Control':'no-store','Referrer-Policy':'no-referrer'})
+  return res.end()
+ }
  if(req.method==='GET'&&Object.hasOwn(files,req.url)){
   res.writeHead(200,{'Content-Type':req.url.endsWith('.js')?'application/javascript':'text/html;charset=utf-8','Cache-Control':'no-store'})
   return res.end(fs.readFileSync(files[req.url]))
@@ -73,6 +87,7 @@ http.createServer(async(req,res)=>{
   let buf='';req.setEncoding('utf8')
   for await(const chunk of req){buf+=chunk;if(buf.length>2000000)return send(413,{})}
   const body=JSON.parse(buf)
+  if(req.url==='/ha/login'&&haUrl)return send(200,{location:auth.begin(host)})
   if(req.url==='/data'){
    if(body.rev!==db.rev)return send(409,{})
    if(!['items','recipes','events'].every(k=>Array.isArray(body[k]))||!body.meals)return send(400,{})
@@ -105,7 +120,9 @@ http.createServer(async(req,res)=>{
    await refresh(kind)
   }else return send(404,{})
  }else if(req.method!=='GET'||req.url!=='/data')return send(404,{})
- send(200,{db,external:Object.values(external).flat(),devices,feeds:feeds().map(id=>({id,person:cfg[id].person,provider:cfg[id].provider,status:calendar[id]||'Connecting'})),ha})
+ send(200,{haUrl,db,external:Object.values(external).flat(),devices,feeds:feeds().map(id=>({id,person:cfg[id].person,provider:cfg[id].provider,status:calendar[id]||'Connecting'})),ha})
  }catch{send(400,{})}
 }).listen(port,'127.0.0.1',()=>console.log('HomeOS http://127.0.0.1:'+port))
 }
+
+
