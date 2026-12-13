@@ -270,3 +270,37 @@ test("shows a stale feed warning without hiding cached events", async ({
 	).toBeVisible({ timeout: 1800 });
 	await expect(page.getByText("Holiday", { exact: true })).toBeVisible();
 });
+
+test("links a read-only sample calendar and removes only that connection", async ({
+	page,
+}) => {
+	// Arrange
+	await page.goto("/");
+	await page
+		.getByText("Calendar subscriptions", { exact: true })
+		.click({ timeout: 3000 });
+	const calendar = page.getByRole("region", { name: "Family calendar" });
+	const appointment = calendar.getByText("Sample appointment", { exact: true });
+	// Act
+	await page.getByLabel("Calendar owner").fill("Jordan");
+	await page.getByRole("button", { name: "Link sample calendar" }).click();
+	// Assert
+	await expect(appointment).toBeVisible();
+	await expect(
+		calendar.getByRole("button", { name: /Edit Sample appointment/ }),
+	).toHaveCount(0);
+	await calendar.getByLabel("Profile").selectOption("Sam");
+	await expect(appointment).toHaveCount(0);
+	await calendar.getByLabel("Profile").selectOption("Jordan");
+	await expect(appointment).toBeVisible();
+	page.once("dialog", (d) => d.accept());
+	await page.reload();
+	await expect(calendar.getByLabel("Profile")).toHaveValue("Jordan", {
+		timeout: 1500,
+	});
+	await page.getByText("Calendar subscriptions", { exact: true }).click();
+	await page.getByRole("button", { name: "Remove Google for Jordan" }).click();
+	await expect(calendar.getByLabel("Profile")).toHaveValue("Everyone");
+	await expect(appointment).toHaveCount(0);
+	await expect(calendar.getByText("Holiday", { exact: true })).toBeVisible();
+});

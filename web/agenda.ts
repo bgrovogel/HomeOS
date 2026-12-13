@@ -4,16 +4,19 @@ import { move, type Period, visibleDays } from "./calendar";
 import { parseAgenda } from "./contract";
 import { Editor } from "./editor";
 import { hosting } from "./hosting";
+import { type Feeds, feedList, Subscriptions } from "./subscriptions";
 
 const periods = ["day", "week", "month"] as const;
 
-function preferences(key: string, profiles: string[]) {
+function preferences(key: string) {
 	const defaults = { mode: "week" as Period, monday: false, owner: "Everyone" };
 	try {
 		const saved = JSON.parse(localStorage.getItem(key) ?? "null");
 		if (
 			periods.includes(saved?.mode) &&
-			profiles.includes(saved.owner) &&
+			typeof saved.owner === "string" &&
+			saved.owner.length > 0 &&
+			saved.owner.length <= 80 &&
 			typeof saved.monday === "boolean"
 		) {
 			return {
@@ -29,7 +32,7 @@ function preferences(key: string, profiles: string[]) {
 }
 
 @Component({
-	imports: [Editor],
+	imports: [Editor, Subscriptions],
 	selector: "homeos-calendar",
 	templateUrl: "./agenda.html",
 	styleUrl: "./agenda.css",
@@ -40,8 +43,17 @@ export class Agenda {
 	private readonly key = this.demo
 		? "homeos.preview.calendar.v1"
 		: "homeos.local.calendar.v1";
+	readonly feeds = signal<Feeds>([]);
+	readonly owners = computed(() => [
+		...new Set([
+			...this.profiles,
+			...this.feeds()
+				.filter((f) => f.id)
+				.map((f) => f.owner),
+		]),
+	]);
 	readonly profiles = this.demo ? ["Everyone", "Alex", "Sam"] : ["Everyone"];
-	readonly settings = signal(preferences(this.key, this.profiles));
+	readonly settings = signal(preferences(this.key));
 	readonly day = signal(
 		this.demo
 			? "2028-02-29"
@@ -123,17 +135,17 @@ export class Agenda {
 				signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
 			});
 			if (!response.ok) throw new Error();
-			const feeds = v.parse(
-				v.array(v.strictObject({ owner: v.string(), stale: v.boolean() })),
-				await response.json(),
+			const feeds = v.parse(feedList, await response.json());
+			if (signal.aborted) return;
+			this.feeds.set(feeds);
+			if (!this.owners().includes(this.settings().owner))
+				this.update({ owner: "Everyone" });
+			this.feedWarning.set(
+				feeds
+					.filter((feed) => feed.stale)
+					.map((feed) => `${feed.owner} calendar may be out of date.`)
+					.join(" "),
 			);
-			if (!signal.aborted)
-				this.feedWarning.set(
-					feeds
-						.filter((feed) => feed.stale)
-						.map((feed) => `${feed.owner} calendar may be out of date.`)
-						.join(" "),
-				);
 		} catch {
 			if (!signal.aborted)
 				this.feedWarning.set("Calendar refresh status unavailable.");
