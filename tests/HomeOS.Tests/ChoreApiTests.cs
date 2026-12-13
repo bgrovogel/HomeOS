@@ -1,4 +1,5 @@
 using HomeOS.Api;
+using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -8,6 +9,79 @@ namespace HomeOS.Tests;
 [TestFixture]
 public sealed class ChoreApiTests
 {
+    [TestCase("", "Family", 5, "2028-02-29", "daily")]
+    [TestCase("Dishes", "Unknown", 5, "2028-02-29", "daily")]
+    [TestCase("Dishes", "Family", 0, "2028-02-29", "daily")]
+    [TestCase("Dishes", "Family", 5, null, "daily")]
+    [TestCase("Dishes", "Family", 5, "2028-02-29", "monthly")]
+    public async Task InvalidChoreDraftsDoNotChangeTheLibrary(string name, string person, int points, string? start, string repeat)
+    {
+        // Arrange
+        await using IsolatedHost host = new();
+        using HttpClient client = host.CreateClient();
+        Uri path = new("/api/v1/household/chores", UriKind.Relative);
+
+        // Act
+        using HttpResponseMessage response = await client.PostAsJsonAsync(path, new { name, person, points, start, repeat });
+        string library = await client.GetStringAsync(path);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), "The API must reject an invalid chore draft.");
+            Assert.That(library, Is.EqualTo("[]"), "Invalid drafts must leave the chore library unchanged.");
+        }
+    }
+
+    [Test]
+    public async Task EditingAndRemovingAChoreKeepsEarnedPoints()
+    {
+        // Arrange
+        await using IsolatedHost host = new();
+        using HttpClient client = host.CreateClient();
+        Uri library = new("/api/v1/household/chores", UriKind.Relative);
+        using HttpResponseMessage created = await client.PostAsJsonAsync(library,
+            new { name = "Dishes", person = "Alex", points = 5, start = "2028-02-29", repeat = "daily" });
+        // Prerequisite before accessing the created chore location.
+        Assert.That(created.StatusCode, Is.EqualTo(HttpStatusCode.Created), "The household should be able to create a chore.");
+        Uri location = created.Headers.Location!;
+        using HttpResponseMessage completed = await client.PostAsJsonAsync(
+            new Uri(location.OriginalString + "/complete", UriKind.Relative), new { day = "2028-02-29" });
+
+        // Act
+        using HttpResponseMessage changed = await client.PutAsJsonAsync(location,
+            new { name = "Kitchen", person = "Sam", points = 9, start = "2028-02-29", repeat = "weekly" });
+        string before = await client.GetStringAsync(library);
+        string details = await client.GetStringAsync(location);
+        using HttpResponseMessage removed = await client.DeleteAsync(location);
+        using HttpResponseMessage repeat = await client.PutAsJsonAsync(location,
+            new { name = "Kitchen", person = "Sam", points = 9, start = "2028-02-29", repeat = "weekly" });
+        string after = await client.GetStringAsync(library);
+        using HttpResponseMessage missing = await client.GetAsync(location);
+        HostingProfile profile = host.Services.GetRequiredService<HostingProfile>();
+        using var connection = new Microsoft.Data.Sqlite.SqliteConnection(profile.Connection);
+        connection.Open();
+        var sections = new HouseholdSections(connection, profile.Household);
+        using var ledger = JsonDocument.Parse(sections.Read("ledger")?.Payload ?? "[]");
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(completed.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), "The original chore must be completed first.");
+            Assert.That(changed.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), "Editing should update the same chore.");
+            Assert.That(details, Does.Contain("Kitchen"), "The original ID should still load the edited chore.");
+            Assert.That(missing.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), "The removed schedule must disappear by ID.");
+            Assert.That(before, Does.Contain("Kitchen").And.Contain("Sam").And.Contain("weekly"), "The library must reflect the updated schedule.");
+            Assert.That(removed.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), "The household should be able to delete a chore.");
+            Assert.That(repeat.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), "Editing a deleted chore must not recreate it.");
+            Assert.That(after, Is.EqualTo("[]"), "Removing a chore should clear its future schedule.");
+            Assert.That(ledger.RootElement.EnumerateArray().Select(entry => entry.GetProperty("points").GetInt32()),
+                Is.EqualTo(new List<int> { 5 }), "Completion history must keep the original points.");
+            Assert.That(ledger.RootElement.EnumerateArray().Select(entry => entry.GetProperty("person").GetString()),
+                Is.EqualTo(new List<string> { "Alex" }), "Changing the schedule must preserve the original points recipient.");
+        }
+    }
+
     [Test]
     public async Task ReturnsDueChoresAndCompletionForTheSelectedOwner()
     {

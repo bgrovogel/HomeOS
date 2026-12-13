@@ -43,6 +43,7 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
         services.AddScoped<CalendarAppointments>();
         services.AddScoped<ProfileCatalog>();
         services.AddScoped<ChoreAgenda>();
+        services.AddScoped<ChoreLibrary>();
         services.AddScoped<ChoreLedger>();
         services.AddSingleton<HouseholdWriteGate>();
         services.AddSingleton(TimeProvider.System);
