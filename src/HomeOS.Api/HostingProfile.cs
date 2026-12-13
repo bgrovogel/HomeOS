@@ -7,6 +7,8 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
 {
     public bool Samples => Name == "Development";
     public bool Calendar => Name != "Cloud";
+    /// <summary>Household profiles have no authentication, so they must stay reachable from this computer only.</summary>
+    public bool LoopbackOnly => Name is "Local" or "Hybrid";
 
     public static HostingProfile Load(IConfiguration config)
     {
