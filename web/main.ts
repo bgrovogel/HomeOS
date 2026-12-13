@@ -6,6 +6,7 @@ import { Agenda } from "./src/features/calendar/agenda";
 import { formatDay, parseRange } from "./src/features/calendar/contract";
 import { Chores } from "./src/features/chores/chores";
 import { Groceries } from "./src/features/groceries/groceries";
+import { Meals } from "./src/features/meals/meals";
 import { OverviewCard } from "./src/features/overview/overview-card";
 import { Profiles } from "./src/features/profiles/profiles";
 import { Rewards } from "./src/features/rewards/rewards";
@@ -16,6 +17,7 @@ const dashboardPanels = [
 	"Chores today",
 	"Reward points",
 	"Groceries left",
+	"Tonight's dinner",
 ] as const;
 type Panel = (typeof dashboardPanels)[number];
 type PanelWidth = "full" | "compact";
@@ -29,7 +31,7 @@ const panelRoutes: Partial<Record<Panel, string>> = {
 };
 
 @Component({
-	imports: [Agenda, Chores, Profiles, Rewards, OverviewCard, Groceries],
+	imports: [Agenda, Chores, Profiles, Rewards, OverviewCard, Groceries, Meals],
 	selector: "homeos-preview",
 	host: { "(window:hashchange)": "updateRoute()" },
 	templateUrl: "./dashboard.html",
@@ -43,7 +45,8 @@ class CalendarPreview {
 				item.id !== "profiles" &&
 				item.id !== "chores" &&
 				item.id !== "rewards" &&
-				item.id !== "groceries") ||
+				item.id !== "groceries" &&
+				item.id !== "meals") ||
 			this.host?.calendar,
 	);
 	protected readonly navigation = signal(this.initialNavigation());
@@ -110,6 +113,7 @@ class CalendarPreview {
 		"Chores today": this.readWidth("Chores today"),
 		"Reward points": this.readWidth("Reward points"),
 		"Groceries left": this.readWidth("Groceries left"),
+		"Tonight's dinner": this.readWidth("Tonight's dinner"),
 	});
 
 	protected readonly scales = scaleOptions;
@@ -144,10 +148,20 @@ class CalendarPreview {
 		"Chores today": this.readSetting("visible.Chores today") !== "false",
 		"Reward points": this.readSetting("visible.Reward points") !== "false",
 		"Groceries left": this.readSetting("visible.Groceries left") !== "false",
+		"Tonight's dinner":
+			this.readSetting("visible.Tonight's dinner") !== "false",
 	});
 	protected readonly overviewIsEmpty = computed(
 		() => !this.panels().some((panel) => this.visible()[panel]),
 	);
+
+	protected cardKind(panel: Panel) {
+		if (panel === "Chores today") return "chores" as const;
+		if (panel === "Reward points") return "points" as const;
+		if (panel === "Groceries left") return "groceries" as const;
+		if (panel === "Tonight's dinner") return "dinner" as const;
+		return null;
+	}
 
 	protected showsPanel(panel: Panel) {
 		return this.route() === "overview"

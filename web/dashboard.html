@@ -20,6 +20,13 @@
 @if(route() === 'chores'){<homeos-chores/>}
 @if(route() === 'rewards'){<homeos-rewards/>}
 @if(route() === 'groceries'){<homeos-groceries/>}
+@if(route() === 'meals'){
+ @defer (on immediate) {
+  <homeos-meals/>
+ } @placeholder {
+  <p>Loading meals…</p>
+ }
+}
  @if(route() === 'settings'){<h1>Settings</h1>}
  <details class="display-settings" [hidden]="route() !== 'overview' && route() !== 'settings'">
  <summary>Display settings</summary>
@@ -78,9 +85,9 @@
  @for(panel of panels(); track panel){
  <article [hidden]="!showsPanel(panel)" [attr.aria-label]="panel" [class.compact]="widths()[panel] === 'compact'">
  @if(panel === 'Calendar'){<homeos-calendar [primaryHeading]="route() === 'calendar'"/>}
- @else if(panel === 'Chores today' || panel === 'Reward points' || panel === 'Groceries left'){
+ @else if(cardKind(panel); as kind){
  @if(showsPanel(panel)){
- <homeos-overview-card [kind]="panel === 'Chores today' ? 'chores' : panel === 'Reward points' ? 'points' : 'groceries'" />
+ <homeos-overview-card [kind]="kind" />
  }
  }
  @else{

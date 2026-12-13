@@ -1312,3 +1312,196 @@ test("a stale grocery screen keeps its draft and reloads newer groceries", async
 		"The unsaved item should remain available to resubmit",
 	).toHaveValue("My unsaved draft");
 });
+
+const ricePhoto = Buffer.from(
+	"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+	"base64",
+);
+
+test("recipes, favorites, portions and shopping review stay together", async ({
+	page,
+}) => {
+	// Arrange
+	await page.goto("/#meals");
+	const meals = page.getByRole("region", { name: "Meals" });
+	await meals.getByRole("button", { name: "Add a recipe" }).click();
+	await meals.getByLabel("Recipe name").fill("Rice");
+	await meals
+		.getByLabel("Ingredients")
+		.fill("2 cups rice\n½ cup beans\n1 1/2 cups stock\nsalt");
+	await meals.getByLabel("Instructions").fill("Simmer");
+	await meals.getByLabel("Photo").setInputFiles({
+		name: "rice.png",
+		mimeType: "image/png",
+		buffer: ricePhoto,
+	});
+	await expect(
+		meals.getByRole("img", { name: "Recipe preview" }),
+		"The selected photo should be previewed before it is saved",
+	).toBeVisible();
+
+	// Act
+	await meals.getByRole("button", { name: "Save recipe" }).click();
+	await meals.getByRole("button", { name: "Favorite Rice" }).click();
+	await meals.getByRole("button", { name: /Favorites/ }).click();
+	await meals.getByRole("button", { name: /Feb 29/ }).click();
+	await meals.getByRole("button", { name: "Suggest dinner" }).click();
+
+	// Assert
+	await expect(
+		meals.getByLabel("Dinner"),
+		"Suggest dinner should choose the favorite that is not already planned",
+	).toHaveValue("Rice");
+	await meals.getByLabel("Planned servings").fill("6");
+	await expect(
+		meals.getByText("0.75 cup beans"),
+		"Changing the serving count should preview the scaled ingredients",
+	).toBeVisible();
+	await meals.getByLabel("Add ingredients to groceries").check();
+	await meals.getByRole("button", { name: "Save dinner" }).click();
+	await expect(
+		meals.getByRole("button", { name: /Feb 29/ }),
+		"Saving dinner should show the planned serving count before leaving the page",
+	).toContainText("serves 6");
+	await page.reload();
+	await expect(
+		meals.locator("img"),
+		"The recipe photo should still be there after reload",
+	).toBeVisible();
+	await page.goto("/#groceries");
+	const list = page.getByRole("region", { name: "Groceries" });
+	await expect(
+		list.getByText("3 cups rice", { exact: true }),
+		"Saving dinner should add the scaled rice",
+	).toBeVisible();
+	await expect(
+		list.getByText("0.75 cup beans", { exact: true }),
+		"The bean quantity should use the larger serving count",
+	).toBeVisible();
+	await expect(
+		list.getByText("2.25 cups stock", { exact: true }),
+		"Mixed numbers should scale with the serving count",
+	).toBeVisible();
+	await expect(
+		list.getByText("salt", { exact: true }),
+		"Seasonings without a quantity should be copied as written",
+	).toBeVisible();
+	await page.goto("/#meals");
+	await meals.getByRole("button", { name: "Review shopping list" }).click();
+	const review = page.getByRole("region", { name: "Shopping review" });
+	await expect(
+		review.locator("input:disabled"),
+		"Ingredients already on the open list should not be selected again",
+	).toHaveCount(4);
+	await review.getByRole("button", { name: "Close review" }).click();
+	await meals.getByRole("button", { name: "Edit Rice" }).click();
+	await expect(
+		meals.getByLabel("Original servings"),
+		"Editing should keep the recipe's original serving count",
+	).toHaveValue("4");
+	await meals.getByRole("button", { name: "Remove photo" }).click();
+	await meals.getByRole("button", { name: "Save recipe" }).click();
+	await expect(
+		meals.locator("img"),
+		"Removing the photo should clear it from the cookbook",
+	).toHaveCount(0);
+});
+
+test("a stale recipe editor keeps the unsaved draft", async ({
+	page,
+	request,
+}) => {
+	// Arrange
+	await page.goto("/#meals");
+	const meals = page.getByRole("region", { name: "Meals" });
+	await meals.getByRole("button", { name: "Add a recipe" }).click();
+	await expect(
+		meals.getByRole("textbox", { name: "Recipe name" }),
+		"The editor should be ready before another screen changes the cookbook",
+	).toBeEnabled();
+	const saved = await request.get("/api/v1/household/cookbook");
+	const other = await request.put("/api/v1/household/cookbook", {
+		headers: { "if-match": saved.headers().etag ?? "" },
+		data: {
+			recipes: [
+				{
+					name: "Soup",
+					serves: 4,
+					ingredients: "water",
+					method: "Boil",
+					photo: null,
+					favorite: false,
+				},
+			],
+			meals: [],
+		},
+	});
+	expect(
+		other.status(),
+		"The other screen should save with the current cookbook version",
+	).toBe(204);
+
+	// Act
+	await meals.getByRole("textbox", { name: "Recipe name" }).fill("Stew");
+	await meals.getByRole("textbox", { name: "Ingredients" }).fill("beans");
+	await meals.getByRole("textbox", { name: "Instructions" }).fill("Simmer");
+	await meals.getByRole("button", { name: "Save recipe" }).click();
+
+	// Assert
+	await expect(
+		meals.getByRole("alert"),
+		"The open editor should explain that another window changed the cookbook",
+	).toContainText("another window");
+	await expect(
+		meals.getByRole("textbox", { name: "Recipe name" }),
+		"The unsaved recipe name should stay in the editor",
+	).toHaveValue("Stew");
+	await expect(
+		meals.getByRole("heading", { name: "Soup", level: 3 }),
+		"The editor should show the recipe saved by the other window",
+	).toBeVisible();
+});
+
+test("tonight's dinner card opens the meal plan", async ({ page, request }) => {
+	// Arrange
+	const saved = await request.get("/api/v1/household/cookbook");
+	const planned = await request.put("/api/v1/household/cookbook", {
+		headers: { "if-match": saved.headers().etag ?? "" },
+		data: {
+			recipes: [
+				{
+					name: "Rice",
+					serves: 4,
+					ingredients: "rice",
+					method: "Simmer",
+					photo: null,
+					favorite: true,
+				},
+			],
+			meals: [{ day: "2028-02-29", name: "Rice", portions: 6 }],
+		},
+	});
+	expect(
+		planned.status(),
+		"The dinner card should have a saved meal to show",
+	).toBe(204);
+
+	// Act
+	await page.goto("/");
+	const card = page.getByRole("article", { name: "Tonight's dinner" });
+
+	// Assert
+	await expect(
+		card.getByText("Rice", { exact: true }),
+		"The overview should name tonight's planned dinner",
+	).toBeVisible();
+	await expect(
+		card.getByText("Serves 6"),
+		"The overview should show the planned serving count",
+	).toBeVisible();
+	await card.getByRole("link", { name: "Open meals" }).click();
+	await expect(
+		page.getByRole("heading", { name: "Meals" }),
+		"The dinner card should open the meal plan",
+	).toBeVisible();
+});
