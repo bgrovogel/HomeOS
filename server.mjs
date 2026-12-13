@@ -1,3 +1,5 @@
+import {pipeline} from 'node:stream/promises'
+import {Readable} from 'node:stream'
 import {summarize} from './entities.mjs'
 import {homeAuth} from './ha-auth.mjs'
 import http from 'node:http'
@@ -57,13 +59,14 @@ async function refresh(kind){
   }
  }catch{if(cfg[kind]===c){if(kind==='ha')ha='Sync failed · data may be stale';else calendar[kind]='Sync failed · data may be stale'}}
 }
-const files={'/':'Household.html','/Providence.html':'Providence.html','/Home.html':'Home.html','/three.min.js':'three.min.js'}
+const files={'/shell.js':'shell.js','/shell.css':'shell.css','/':'Household.html','/Providence.html':'Providence.html','/Home.html':'Home.html','/three.min.js':'three.min.js'}
 if(process.argv[1]===fileURLToPath(import.meta.url)){
 refresh('ha');setInterval(()=>refresh('ha'),30000)
 function feeds(){return Object.keys(cfg).filter(k=>k.startsWith('feed-'))}
 function sync(){for(const k of feeds())refresh(k)}
 sync();setInterval(sync,600000)
 http.createServer(async(req,res)=>{
+ res.setHeader('Content-Security-Policy',"frame-ancestors 'self'")
  const send=(code,obj)=>{res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(obj))}
  try{
  const host=req.headers.host
@@ -79,8 +82,32 @@ http.createServer(async(req,res)=>{
   res.writeHead(303,{Location:'/?ha='+result+'#smart','Cache-Control':'no-store','Referrer-Policy':'no-referrer'})
   return res.end()
  }
+// Accept only same-origin requests for known camera entities.
+const camera=req.url.match(/^\/camera\/(snapshot|stream)\/(camera\.[a-z0-9_]+)$/)
+if(camera&&req.method==='GET'){
+ const [,mode,id]=camera
+ const c=cfg.ha
+ if(!c||!devices.some(d=>d.camera===id))return send(404,{})
+ if(req.headers['sec-fetch-site']!=='same-origin')return send(403,{})
+ const abort=new AbortController()
+ res.on('close',()=>abort.abort())
+ const timer=setTimeout(()=>abort.abort(),15000)
+ try{
+  const endpoint=mode==='stream'?'camera_proxy_stream':'camera_proxy'
+  const upstream=await fetch(c.url+'/api/'+endpoint+'/'+id,{signal:abort.signal,redirect:'error',headers:{Authorization:'Bearer '+await auth.bearer(c)}})
+  const mime=upstream.headers.get('content-type')||''
+  if(!upstream.ok||cfg.ha!==c||!(/^(image\/(jpeg|png|webp)|multipart\/x-mixed-replace)(;|$)/i.test(mime))){
+   abort.abort();return send(502,{})
+  }
+  if(mode==='stream')clearTimeout(timer)
+  res.writeHead(200,{'Content-Type':mime,'Cache-Control':'private, no-store','Cross-Origin-Resource-Policy':'same-origin','X-Content-Type-Options':'nosniff'})
+  await pipeline(Readable.fromWeb(upstream.body),res,{signal:abort.signal})
+ }catch{if(!res.headersSent&&!res.destroyed)send(502,{});else res.destroy()}
+ finally{clearTimeout(timer)}
+ return
+}
  if(req.method==='GET'&&Object.hasOwn(files,req.url)){
-  res.writeHead(200,{'Content-Type':req.url.endsWith('.js')?'application/javascript':'text/html;charset=utf-8','Cache-Control':'no-store'})
+  res.writeHead(200,{'Content-Type':req.url.endsWith('.css')?'text/css':req.url.endsWith('.js')?'application/javascript':'text/html;charset=utf-8','Cache-Control':'no-store'})
   return res.end(fs.readFileSync(files[req.url]))
  }
  if(req.method==='POST'){

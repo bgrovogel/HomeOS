@@ -15,6 +15,6 @@ export function summarize(states){
   let value=state
   if(type==='weather'&&a.temperature!=null)value+=' · '+a.temperature+(a.temperature_unit||'')
   else if(a.unit_of_measurement)value+=' '+a.unit_of_measurement
-  return [{name:a.friendly_name||id,value,group}]
+  return [{...(type==='camera'?{camera:id}:{}),name:a.friendly_name||id,value,group}]
  }).sort((x,y)=>x.group.localeCompare(y.group)||x.name.localeCompare(y.name))
 }

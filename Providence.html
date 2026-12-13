@@ -8,10 +8,10 @@
 <aside><nav id=steps style="margin-bottom:18px;justify-content:space-between"><button id=prev aria-label="Previous view">‹</button><b id=place></b><button id=next aria-label="Next view">›</button></nav><small>ROOM CONTROL</small>
 <select id=room aria-label="Select room"></select><nav><button id=light>Light</button><button id=focusRoom>Close-up</button><strong id=pct></strong></nav>
 <input type=range min=0 max=100 id=dim aria-label=Brightness>
-<nav><a id=back hidden href="/">Household</a><button id=shades>Lower shades</button><button id=fan>Fan</button><button id=door>Garage</button></nav>
+<nav><a id=back target="_top" hidden href="/">Household</a><button id=shades>Lower shades</button><button id=fan>Fan</button><button id=door>Garage</button></nav>
 <hr><small>WHOLE HOME</small><p id=count></p><nav><button id=day>Day</button><button id=dusk>Evening</button><button id=off>All lights off</button></nav>
 <hr><small>CLIMATE &nbsp; / &nbsp; ECOBEE</small><p><nav><button id=cold>−</button><strong id=temp>72°F</strong><button id=hot>+</button></nav>
-<hr><details><summary>Protect · 7 cameras</summary><p>Locations and feeds pending</p>G6 Pro Entry · G6 PTZ · 2 G6 Instant · G6 Turret · 2 G6 Pro Turret</details>
+<hr><a id=gallery target="_top" href="/#cameras">Open camera wall ↗</a>
 <p>Offline demo · All controls simulated. Layout and finishes are approximate.</p><a href="Home.html">Open lightweight plan</a></aside></main>
 <script src="three.min.js"></script><script>
 const $=id=>document.getElementById(id),T=THREE,V=T.Vector3,scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.1,500),r=new T.WebGLRenderer({alpha:true,antialias:true}),view=$('view')
@@ -152,7 +152,8 @@ $('shades').onclick=()=>{
  if(!walking)visit(0)
  aim=0.43;pitch=-.08
 }
-if(location.protocol!=='file:')$('back').hidden=false
+if(location.protocol==='file:')$('gallery').hidden=true
+if(location.protocol!=='file:'&&window===top)$('back').hidden=false
 const lamps=[5,6,2].map((j,i)=>{
   const light=new T.PointLight(0xffbd70,0,22,1.65)
   light.position.set([25,40,42][i],6,[18,18,5][i])
@@ -265,6 +266,3 @@ B.hidden=!visible;if(visible){used.push([u,v]);B.style.left=u+'px';B.style.top=v
 r.render(scene,walkFrame(k));requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
 </script></html>
-
-
-
