@@ -33,5 +33,9 @@ finally { Pop-Location }
 Push-Location web
 try {
     Invoke-Check npm.cmd @('audit','--audit-level=high')
-    foreach ($task in 'check','build','test','e2e') { Invoke-Check npm.cmd @('run',$task) }
+    foreach ($task in 'check','build','test') { Invoke-Check npm.cmd @('run',$task) }
+    # Keep the browser suite off the manual preview ports so both can run at once.
+    $env:HOMEOS_API_PORT = '5287'
+    $env:HOMEOS_WEB_PORT = '5288'
+    Invoke-Check npm.cmd @('run','e2e')
 } finally { Pop-Location }
