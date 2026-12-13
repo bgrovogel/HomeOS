@@ -1025,6 +1025,10 @@ test("completing a chore refreshes the selected schedule", async ({ page }) => {
 		completed = true;
 		return route.fulfill({ status: 204 });
 	});
+	await page.route("**/api/v1/household/chores/dishes/complete?*", (route) => {
+		completed = false;
+		return route.fulfill({ status: 204 });
+	});
 	await page.goto("/#chores");
 	const chore = page.getByRole("listitem").filter({ hasText: "Dishes" });
 
@@ -1046,6 +1050,14 @@ test("completing a chore refreshes the selected schedule", async ({ page }) => {
 		chore.getByRole("button", { name: "Complete Dishes" }),
 		"A completed occurrence should stop offering duplicate completion",
 	).toHaveCount(0);
+	await chore
+		.getByRole("button", { name: "Undo Dishes" })
+		.click({ timeout: 3000 });
+	await chore.getByRole("button", { name: "Confirm undo" }).click();
+	await expect(
+		chore.getByRole("button", { name: "Complete Dishes" }),
+		"Undo should reopen the occurrence for completion",
+	).toBeVisible();
 });
 
 test("the dashboard can add, edit and remove a chore schedule", async ({

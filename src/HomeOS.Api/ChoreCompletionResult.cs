@@ -5,4 +5,5 @@ internal enum ChoreCompletionResult
     Completed,
     Missing,
     Unavailable,
+    Spent,
 }

@@ -21,6 +21,14 @@
  <ul>
  @for(item of items(); track item.id){
  <li><strong>{{item.name}}</strong> · {{item.person}} · {{item.points}} points · {{item.completed ? 'Done' : 'Open'}}
+ @if(item.completed){
+ <button type="button" [attr.aria-label]="'Undo ' + item.name" [disabled]="saving() !== null" (click)="undoTarget.set(item.id)">Undo</button>
+ @if(undoTarget() === item.id){
+ <p>Remove the points earned for this occurrence?</p>
+ <button type="button" [disabled]="saving() !== null" (click)="undo(item.id)">Confirm undo</button>
+ <button type="button" [disabled]="saving() !== null" (click)="undoTarget.set(null)">Keep completion</button>
+ }
+ }
  @if(!item.completed && canComplete()){
  <button type="button" [attr.aria-label]="'Complete ' + item.name" [disabled]="saving() !== null" (click)="complete(item.id)">Complete</button>
  }
