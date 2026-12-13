@@ -20,9 +20,13 @@ test("preview, accessibility and recovery on a narrow display", async ({
 		),
 	).toBe(true);
 	expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-	await page.route("**/api/**", (route) => route.fulfill({ status: 503 }), {
-		times: 1,
-	});
+	await page.route(
+		"**/api/v1/calendar/window?*",
+		(route) => route.fulfill({ status: 503 }),
+		{
+			times: 1,
+		},
+	);
 	await button.click();
 	await expect(page.getByRole("status")).toContainText("try again");
 	await button.click();
@@ -45,7 +49,7 @@ for (const [width, height] of [
 			const button = page.getByRole("button", { name: "Preview dates" });
 			await date.fill("2028-02-29");
 			await page.route(
-				"**/api/**",
+				"**/api/v1/calendar/window?*",
 				(route) => route.fulfill({ json: { start: "invalid" } }),
 				{ times: 1 },
 			);
@@ -104,4 +108,63 @@ test("agenda matches legacy filtering, ordering and recurrence on synthetic even
 		expect(response.ok()).toBe(true);
 		expect(parseAgenda(await response.json())).toEqual(expected);
 	}
+});
+
+test.describe("calendar navigation", () => {
+	test.use({
+		hasTouch: true,
+		viewport: { width: 800, height: 1280 },
+		timezoneId: "America/Chicago",
+	});
+	test("filters, remembers display preferences and navigates month ends", async ({
+		page,
+	}) => {
+		// Arrange
+		await page.goto("/");
+		const calendar = page.getByRole("region", { name: "Family calendar" });
+		const selected = calendar.getByLabel("Selected date");
+		// Act
+		await calendar.getByRole("button", { name: "Month", exact: true }).tap();
+		await selected.fill("2028-01-31");
+		await calendar.getByRole("button", { name: "Next period" }).press("Enter");
+		// Assert
+		await expect(selected).toHaveValue("2028-02-29");
+		await expect(calendar.locator("[data-date]")).toHaveCount(42);
+		await expect(calendar.getByText("Lesson", { exact: true })).toBeVisible();
+		await calendar.getByLabel("Profile").selectOption("Alex");
+		await expect(calendar.getByText("Lesson", { exact: true })).toHaveCount(0);
+		await expect(calendar.getByText("Holiday", { exact: true })).toBeVisible();
+		await calendar.getByLabel("Start on Monday").check();
+		await expect(calendar.locator("[data-date]").first()).toHaveAttribute(
+			"data-date",
+			"2028-01-31",
+		);
+		await page.reload();
+		await expect(calendar.getByLabel("Profile")).toHaveValue("Alex");
+		await expect(calendar.getByLabel("Start on Monday")).toBeChecked();
+		await expect(calendar.locator("[data-date]")).toHaveCount(42);
+		await calendar.getByRole("button", { name: "Day", exact: true }).tap();
+		await expect(calendar.locator("[data-date]")).toHaveCount(1);
+		await expect(calendar.getByText("Holiday", { exact: true })).toBeVisible();
+	});
+});
+
+test("agenda shows the weekday and recovers after a failed request", async ({
+	page,
+}) => {
+	// Arrange
+	await page.route(
+		"**/api/v1/calendar/agenda?*",
+		(route) => route.fulfill({ status: 503 }),
+		{ times: 1 },
+	);
+	// Act
+	await page.goto("/");
+	const calendar = page.getByRole("region", { name: "Family calendar" });
+	await calendar.getByRole("button", { name: "Retry calendar" }).click();
+	// Assert
+	await expect(calendar.getByText("Holiday", { exact: true })).toBeVisible();
+	await expect(
+		calendar.locator("[data-date]").first().locator("time"),
+	).toHaveText("Sun, Feb 27, 2028", { timeout: 1500 });
 });

@@ -1,0 +1,111 @@
+import { Component, computed, effect, signal } from "@angular/core";
+import { move, type Period, visibleDays } from "./calendar";
+import { parseAgenda } from "./contract";
+
+const periods = ["day", "week", "month"] as const;
+const profiles = ["Everyone", "Alex", "Sam"];
+const key = "homeos.preview.calendar.v1";
+function preferences() {
+	const defaults = { mode: "week" as Period, monday: false, owner: "Everyone" };
+	try {
+		const saved = JSON.parse(localStorage.getItem(key) ?? "null");
+		if (
+			periods.includes(saved?.mode) &&
+			profiles.includes(saved.owner) &&
+			typeof saved.monday === "boolean"
+		) {
+			return {
+				mode: saved.mode as Period,
+				owner: String(saved.owner),
+				monday: Boolean(saved.monday),
+			};
+		}
+	} catch {
+		/* A kiosk can disable storage. */
+	}
+	return defaults;
+}
+
+@Component({
+	selector: "homeos-calendar",
+	templateUrl: "./agenda.html",
+	styleUrl: "./agenda.css",
+})
+export class Agenda {
+	readonly periods = periods;
+	readonly profiles = profiles;
+	readonly settings = signal(preferences());
+	readonly day = signal("2028-02-29");
+	readonly entries = signal<ReturnType<typeof parseAgenda>>([]);
+	readonly message = signal("");
+	private readonly formatter = new Intl.DateTimeFormat("en-US", {
+		weekday: "short",
+		year: "numeric",
+		month: "short",
+		day: "numeric",
+		timeZone: "UTC",
+	});
+	formatDay(day: string) {
+		return this.formatter.format(new Date(day));
+	}
+	readonly dates = computed(() =>
+		visibleDays(
+			{ day: this.day(), mode: this.settings().mode },
+			this.settings().monday,
+		),
+	);
+	readonly reload = signal(0);
+
+	constructor() {
+		effect(() => {
+			const settings = this.settings();
+			try {
+				localStorage.setItem(key, JSON.stringify(settings));
+			} catch {
+				/* Session-only preferences. */
+			}
+		});
+		effect((cleanup) => {
+			this.reload();
+			const dates = this.dates();
+			const controller = new AbortController();
+			cleanup(() => controller.abort());
+			const query = new URLSearchParams({
+				day: dates[0] ?? this.day(),
+				days: String(dates.length),
+				owner: this.settings().owner,
+			});
+			void this.load(query, controller.signal);
+		});
+	}
+	update(change: Partial<ReturnType<typeof preferences>>) {
+		this.settings.update((current) => ({ ...current, ...change }));
+	}
+	select(value: string) {
+		if (
+			/^\d{4}-\d{2}-\d{2}$/.test(value) &&
+			value >= "0002-01-01" &&
+			value <= "9998-12-31"
+		)
+			this.day.set(value);
+	}
+	shift(step: -1 | 1) {
+		this.select(move({ day: this.day(), mode: this.settings().mode }, step));
+	}
+	private async load(query: URLSearchParams, signal: AbortSignal) {
+		this.entries.set([]);
+		this.message.set("Loading…");
+		try {
+			const response = await fetch(`/api/v1/calendar/agenda?${query}`, {
+				signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
+			});
+			if (!response.ok) throw new Error();
+			const result = parseAgenda(await response.json());
+			if (signal.aborted) return;
+			this.entries.set(result);
+			this.message.set(result.length ? "" : "No events in this period.");
+		} catch {
+			if (!signal.aborted) this.message.set("Could not load the calendar.");
+		}
+	}
+}
