@@ -18,6 +18,8 @@ async function openHouse(page: Page) {
 }
 
 test.describe("3D house with WebGL", () => {
+	test.use({ reducedMotion: "reduce" });
+
 	test("renders the lazily loaded scene with simulated controls", async ({
 		page,
 	}) => {
@@ -195,6 +197,57 @@ test.describe("3D house with WebGL", () => {
 			page.locator("[data-renderer]"),
 			"The viewer can return to the 3D scene",
 		).not.toHaveAttribute("data-renderer", "plan");
+	});
+
+	test("stops rendering while the scene is idle and wakes on a change", async ({
+		page,
+	}) => {
+		// Arrange
+		await openHouse(page);
+		const stage = page.locator(".stage");
+		await expect(
+			page.locator("[data-renderer]"),
+			"The scene should start the WebGL renderer",
+		).toHaveAttribute("data-renderer", "webgl", { timeout: 15000 });
+		const frames = async () => Number(await stage.getAttribute("data-frames"));
+		await page.waitForTimeout(3000);
+		const settled = await frames();
+		// Act
+		await page.waitForTimeout(1000);
+		const idle = await frames();
+		await page.getByRole("button", { name: "Light", exact: true }).click();
+		await page.waitForTimeout(500);
+		// Assert
+		expect(idle, "A settled scene should not keep drawing frames").toBe(
+			settled,
+		);
+		expect(
+			await frames(),
+			"A control change should draw the scene again",
+		).toBeGreaterThan(idle);
+	});
+
+	test.describe("with full motion", () => {
+		test.use({ reducedMotion: "no-preference" });
+
+		test("keeps animating the running fan", async ({ page }) => {
+			// Arrange
+			await openHouse(page);
+			const stage = page.locator(".stage");
+			await expect(
+				page.locator("[data-renderer]"),
+				"The scene should start the WebGL renderer",
+			).toHaveAttribute("data-renderer", "webgl", { timeout: 15000 });
+			await page.waitForTimeout(3000);
+			const before = Number(await stage.getAttribute("data-frames"));
+			// Act
+			await page.waitForTimeout(1000);
+			// Assert
+			expect(
+				Number(await stage.getAttribute("data-frames")),
+				"The spinning fan should keep the scene drawing",
+			).toBeGreaterThan(before);
+		});
 	});
 
 	test("keeps touch targets usable on a Pi kiosk", async ({ page }) => {

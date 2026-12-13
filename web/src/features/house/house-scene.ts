@@ -670,18 +670,28 @@ export function createHouseScene(
 	let height = 1;
 	let last = 0;
 	let request = 0;
+	// Draw only while something moves, so an idle kiosk or Pi does no GPU work.
+	let activeUntil = 0;
+	const wake = () => {
+		activeUntil = Math.max(
+			activeUntil,
+			performance.now() + (reduced ? 400 : 3000),
+		);
+	};
 	cutaway.visible = false;
 
 	const resize = () => {
 		width = Math.max(1, host.clientWidth);
 		height = Math.max(1, host.clientHeight);
 		renderer.setSize(width, height);
+		wake();
 	};
 	const observer = new ResizeObserver(resize);
 	observer.observe(host);
 	resize();
 
 	const interrupt = () => {
+		wake();
 		if (touring) {
 			touring = false;
 			events.interrupted();
@@ -705,6 +715,7 @@ export function createHouseScene(
 	};
 	const onMove = (event: PointerEvent) => {
 		if (!drag) return;
+		wake();
 		const across = event.clientX - drag.left;
 		const down = event.clientY - drag.top;
 		drag = {
@@ -785,6 +796,8 @@ export function createHouseScene(
 	const render = (time: number) => {
 		const seconds = Math.min(0.09, (time - last) / 1000);
 		last = time;
+		request = requestAnimationFrame(render);
+		if (!touring && !(state.fan && !reduced) && time > activeUntil) return;
 		if (touring) {
 			if (time >= nextTourAt) {
 				const room = tourRooms[tourStep++ % tourRooms.length] ?? 5;
@@ -842,11 +855,12 @@ export function createHouseScene(
 		}
 		renderer.render(scene, camera);
 		host.dataset.frames = String(Number(host.dataset.frames ?? 0) + 1);
-		request = requestAnimationFrame(render);
 	};
+	wake();
 	request = requestAnimationFrame(render);
 
 	const walk = (index: number) => {
+		wake();
 		touring = false;
 		const stop = stopFor(index);
 		if (!walking) {
@@ -869,9 +883,11 @@ export function createHouseScene(
 	return {
 		update: (next) => {
 			state = next;
+			wake();
 		},
 		frame: (view) => {
 			goal = { ...view };
+			wake();
 		},
 		rotate: (direction) => {
 			interrupt();
@@ -881,24 +897,29 @@ export function createHouseScene(
 		zoom,
 		walk,
 		leave: () => {
+			wake();
 			walking = false;
 			cutaway.visible = false;
 		},
 		faceShades: () => {
+			wake();
 			if (!walking) walk(0);
 			aim = 0.43;
 			pitch = -0.08;
 		},
 		tour: (active) => {
+			wake();
 			touring = active;
 			tourStep = 0;
 			nextTourAt = 0;
 		},
 		labels: (visible) => {
+			wake();
 			showLabels = visible;
 		},
 		reduceMotion: (value) => {
 			reduced = value;
+			wake();
 		},
 		dispose: () => {
 			cancelAnimationFrame(request);
