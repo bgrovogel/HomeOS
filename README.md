@@ -111,4 +111,6 @@ For each bug fix, add a test reproducing the failure. For new features include r
  
 ## Architecture and migration
 
-See [engineering standards and preview setup](ENGINEERING.md) for the .NET and React pilot. The existing dashboard remains the default.
+See [engineering standards and preview setup](ENGINEERING.md) for the .NET and Angular pilot. The existing dashboard remains the default.
+
+See [HomeOS standards and architecture decision](STANDARDS.md).

@@ -1,7 +1,24 @@
-import { z } from "zod";
-export const range = z
-	.strictObject({ start: z.iso.date(), end: z.iso.date() })
-	.refine((value) => value.start <= value.end);
+import * as v from "valibot";
+
+const day = v.pipe(
+	v.string(),
+	v.isoDate(),
+	v.check((value) => {
+		const date = new Date(value);
+		return (
+			Number.isFinite(date.getTime()) &&
+			date.getUTCFullYear() > 0 &&
+			date.toISOString().slice(0, 10) === value
+		);
+	}),
+);
+export const range = v.pipe(
+	v.strictObject({ start: day, end: day }),
+	v.check((value) => value.start <= value.end),
+);
+export function parseRange(input: unknown) {
+	return v.parse(range, input);
+}
 export function formatDay(day: string) {
 	return new Intl.DateTimeFormat("en-US", {
 		dateStyle: "medium",

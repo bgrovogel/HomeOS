@@ -26,3 +26,39 @@ test("preview, accessibility and recovery on a narrow display", async ({
 	await button.click();
 	await expect(page.getByRole("status")).toContainText("May 31");
 });
+
+for (const [width, height] of [
+	[1280, 800],
+	[800, 1280],
+	[1024, 600],
+] as const) {
+	test.describe(`Pi kiosk viewport ${width}x${height}`, () => {
+		test.use({ hasTouch: true, viewport: { width, height } });
+		test("offers touch targets and survives a malformed response", async ({
+			page,
+		}) => {
+			// Arrange
+			await page.goto("/");
+			const date = page.getByLabel("Reference date");
+			const button = page.getByRole("button", { name: "Preview dates" });
+			await date.fill("2028-02-29");
+			await page.route(
+				"**/api/**",
+				(route) => route.fulfill({ json: { start: "invalid" } }),
+				{ times: 1 },
+			);
+			// Act
+			await button.tap();
+			// Assert
+			await expect(page.getByRole("status")).toContainText("try again");
+			for (const control of [button, date]) {
+				await expect(control).toBeInViewport({ ratio: 1 });
+				const box = await control.boundingBox();
+				expect(box?.height).toBeGreaterThanOrEqual(44);
+				expect(box?.width).toBeGreaterThanOrEqual(44);
+			}
+			await button.tap();
+			await expect(page.getByRole("status")).toContainText("May 31");
+		});
+	});
+}

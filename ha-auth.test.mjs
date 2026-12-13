@@ -1,5 +1,6 @@
 import {homeAuth} from './ha-auth.mjs'
 import assert from 'node:assert/strict'
+// Arrange
 const auth=homeAuth('http://localhost:9012')
 const host='127.0.0.1:4177'
 const q=new URL(auth.begin(host)).searchParams
@@ -10,9 +11,14 @@ globalThis.fetch=async(url,params)=>{
  if(n++)assert.equal(params.body.get('refresh_token'),'example')
  return Response.json({access_token:'fake'+n,expires_in:3600,refresh_token:'example'})
 }
+// Act
 const cfg=await auth.finish(q,host)
-assert.equal(await auth.bearer(cfg),'fake1')
+const first=await auth.bearer(cfg)
+const refreshed=await auth.bearer(structuredClone(cfg))
+const replay=()=>auth.finish(q,host)
+// Assert
+assert.equal(first,'fake1')
 assert(!JSON.stringify(cfg).includes('example'))
-assert.equal(await auth.bearer(structuredClone(cfg)),'fake2')
-await assert.rejects(auth.finish(q,host))
+assert.equal(refreshed,'fake2')
+await assert.rejects(replay)
 console.log('Protected refresh, reload and replay tests passed')

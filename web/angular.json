@@ -1,0 +1,25 @@
+{
+	"version": 1,
+	"cli": { "analytics": false },
+	"projects": {
+		"homeos": {
+			"projectType": "application",
+			"root": "",
+			"sourceRoot": "",
+			"architect": {
+				"build": {
+					"builder": "@angular/build:application",
+					"options": {
+						"browser": "main.ts",
+						"tsConfig": "tsconfig.app.json",
+						"outputPath": "dist",
+						"index": "index.html",
+						"styles": ["style.css"],
+						"optimization": true,
+						"budgets": [{ "type": "initial", "maximumError": "450kB" }]
+					}
+				}
+			}
+		}
+	}
+}

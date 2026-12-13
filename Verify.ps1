@@ -4,6 +4,10 @@ if (Test-Path .dotnet/dotnet.exe) {
     $env:DOTNET_ROOT = "$PWD\.dotnet"
     $env:Path = "$env:DOTNET_ROOT;$env:Path"
 }
+$env:NG_CLI_ANALYTICS = 'false'
+if (Test-Path .sdk-cache/node_modules/node-win-x64/bin/node.exe) {
+    $env:Path = "$PWD\.sdk-cache\node_modules\node-win-x64\bin;$env:Path"
+}
 function Invoke-Check([string]$file, [string[]]$options) {
     & $file @options
     if ($LASTEXITCODE -ne 0) { throw "$file $options failed" }
