@@ -95,3 +95,14 @@ Tap a date under Seven dinners. Choose a saved recipe or use Suggest dinner, whi
 Select Add ingredients to groceries when saving or review the whole week later. Identical lines are listed once, so check quantities for repeated meals. Changing a dinner does not remove existing groceries.
 
 Run node meals.test.mjs with the same setup as the calendar test.
+
+## Regression checks
+
+Use Node 22.22 or later in the Node 22 series and installed Chrome. Run npm ci --ignore-scripts on a fresh checkout, then npm test. GitHub Actions runs this on pushes and pull requests. Do not use live household accounts as test fixtures.
+
+- npm run lint checks JavaScript modules and standalone browser scripts with ESLint. Inline HTML scripts are outside the lint scope.
+- npm run test:unit covers calendar feed parsing and mocked Home Assistant authentication.
+- npm run test:mutation makes isolated copies of the calendar parser and expects every targeted change to fail an assertion. Extend the mutation list as behavior changes.
+- npm run test:e2e runs the calendar and meal workflows sequentially using a temporary household on port 4199.
+
+For each bug fix, add a test reproducing the failure. For new features include relevant unit and browser coverage. Run the full suite before committing. These checks do not exercise real provider credentials or physical devices.
