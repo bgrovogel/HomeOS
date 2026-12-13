@@ -10,15 +10,15 @@ internal static class StagedProfileReferences
         foreach (string name in new[] { "events", "chores", "ledger" })
         {
             if (Read(sections, name, transaction) is JsonArray records && RenameProperties(records, "person", previous, next))
-                sections.SaveProfileSection(name, records.ToJsonString(), transaction);
+                sections.SaveOwnedSection(name, records.ToJsonString(), transaction);
         }
 
         if (Read(sections, "feedOwners", transaction) is JsonObject owners && RenameOwners(owners, previous, next))
-            sections.SaveProfileSection("feedOwners", owners.ToJsonString(), transaction);
+            sections.SaveOwnedSection("feedOwners", owners.ToJsonString(), transaction);
 
         JsonNode? colors = Read(sections, "profileColors", transaction);
         if (colors is not null && UpdateColors(colors, previous, next, removing))
-            sections.SaveProfileSection("profileColors", colors.ToJsonString(), transaction);
+            sections.SaveOwnedSection("profileColors", colors.ToJsonString(), transaction);
     }
 
     private static JsonNode? Read(HouseholdSections sections, string name, SqliteTransaction transaction) =>

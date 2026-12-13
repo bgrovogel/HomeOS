@@ -25,6 +25,6 @@ internal sealed class ChoreAgenda(HostingProfile profile)
     private static bool Visible(HouseholdChore chore, string owner) =>
         owner == "Everyone" || chore.Person == "Family" || chore.Person == owner;
 
-    private static TItem[] Read<TItem>(Section? section) =>
+    internal static TItem[] Read<TItem>(Section? section) =>
         section is null ? [] : JsonSerializer.Deserialize<TItem[]>(section.Payload, JsonSerializerOptions.Web) ?? [];
 }

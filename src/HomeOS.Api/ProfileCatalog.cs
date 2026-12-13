@@ -40,8 +40,8 @@ internal sealed class ProfileCatalog(HostingProfile profile)
         JsonArray records = ReadRecords(sections, transaction);
         var member = new ProfileSummary(Guid.NewGuid().ToString("N"), name, true);
         records.Add(new JsonObject { ["key"] = member.Id, ["name"] = name });
-        sections.SaveProfileSection("people", JsonSerializer.Serialize(names.Append(name)), transaction);
-        sections.SaveProfileSection("profiles", records.ToJsonString(), transaction);
+        sections.SaveOwnedSection("people", JsonSerializer.Serialize(names.Append(name)), transaction);
+        sections.SaveOwnedSection("profiles", records.ToJsonString(), transaction);
         transaction.Commit();
         return member;
     }
@@ -91,8 +91,8 @@ internal sealed class ProfileCatalog(HostingProfile profile)
             record["name"] = replacement;
         }
 
-        sections.SaveProfileSection("people", JsonSerializer.Serialize(changed), transaction);
-        sections.SaveProfileSection("profiles", records.ToJsonString(), transaction);
+        sections.SaveOwnedSection("people", JsonSerializer.Serialize(changed), transaction);
+        sections.SaveOwnedSection("profiles", records.ToJsonString(), transaction);
     }
 
     internal byte[]? Photo(string id)
@@ -121,7 +121,7 @@ internal sealed class ProfileCatalog(HostingProfile profile)
         }
 
         record["photo"] = photo;
-        sections.SaveProfileSection("profiles", records.ToJsonString(), transaction);
+        sections.SaveOwnedSection("profiles", records.ToJsonString(), transaction);
         transaction.Commit();
         return true;
     }

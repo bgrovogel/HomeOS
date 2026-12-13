@@ -60,6 +60,54 @@ public sealed class ChoreApiTests
     }
 
     [Test]
+    public async Task CompletingTheSameChoreTwiceAwardsPointsOnce()
+    {
+        // Arrange
+        DirectoryInfo folder = Directory.CreateTempSubdirectory("homeos-chore-complete-");
+        string source = Path.Combine(folder.FullName, "legacy.json");
+        string database = Path.Combine(folder.FullName, "staged.db");
+        var household = Guid.NewGuid();
+        await File.WriteAllTextAsync(source, """
+            {"rev":1,"items":[],"recipes":[],"meals":{},"events":[],"people":["Sky"],
+             "chores":[{"id":"dishes","name":"Dishes","person":"Sky","points":5,"start":"2020-01-01","repeat":"daily"}]}
+            """);
+        HouseholdSections.Stage(source, database, household);
+
+        try
+        {
+            await using IsolatedHost host = new("Local", database, household.ToString());
+            using HttpClient client = host.CreateClient();
+            Uri completion = new("/api/v1/household/chores/dishes/complete", UriKind.Relative);
+
+            // Act
+            HttpResponseMessage[] responses = await Task.WhenAll(
+                client.PostAsJsonAsync(completion, new { day = "2020-01-01" }),
+                client.PostAsJsonAsync(completion, new { day = "2020-01-01" }));
+            using HttpResponseMessage first = responses[0];
+            using HttpResponseMessage second = responses[1];
+            using HttpResponseMessage future = await client.PostAsJsonAsync(completion, new { day = "9999-01-01" });
+            using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={database};Pooling=False");
+            connection.Open();
+            var sections = new HouseholdSections(connection, household);
+            using var ledger = JsonDocument.Parse(sections.Read("ledger")?.Payload ?? "[]");
+            JsonElement[] entries = ledger.RootElement.EnumerateArray().ToArray();
+
+            // Assert
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(responses.Select(response => response.StatusCode), Is.All.EqualTo(HttpStatusCode.NoContent), "Completion should be idempotent for the same chore and day.");
+                Assert.That(future.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), "A future occurrence cannot be completed early.");
+                Assert.That(entries.Select(entry => entry.GetProperty("points").GetInt32()), Is.EqualTo(new List<int> { 5 }), "Only one points entry should be written.");
+                Assert.That(entries.Select(entry => entry.GetProperty("person").GetString()), Is.EqualTo(new List<string> { "Sky" }), "The assignment determines who receives the points.");
+            }
+        }
+        finally
+        {
+            folder.Delete(true);
+        }
+    }
+
+    [Test]
     public async Task InvalidChoreDayReturnsProblemDetails()
     {
         // Arrange
