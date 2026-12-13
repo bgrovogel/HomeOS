@@ -10,8 +10,10 @@ for (const route of routes) {
 		await page.setViewportSize({ width: 375, height: 740 });
 		// Act
 		await page.goto(`/#${route.id}`);
-		if (route.id === "settings")
+		if (route.id === "settings") {
 			await page.getByText("Display settings", { exact: true }).click();
+			await page.getByText("Navigation order", { exact: true }).click();
+		}
 		// Assert
 		await expect(
 			page.getByRole("heading", { level: 1 }),

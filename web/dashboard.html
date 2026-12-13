@@ -1,0 +1,92 @@
+<main [attr.data-theme]="theme()" [style.zoom]="scale() + '%'" [attr.data-spacing]="spacing()">
+
+ <header>
+ <strong>HOMEOS</strong>
+ <nav aria-label="Dashboard">
+ @for(item of navigation(); track item.id){
+ <a href="#{{item.id}}" [attr.aria-current]="route() === item.id ? 'page' : null">{{item.label}}</a>
+ }
+ </nav>
+ @if(host?.calendar && (route() === 'overview' || route() === 'settings')){
+ <fieldset class="panel-order">
+ <legend>Panel order</legend>
+ @for(name of choices; track name){
+ <button type="button" [attr.aria-pressed]="panels()[0] === name" (click)="placeFirst(name)">{{name}} first</button>
+ }
+ </fieldset>
+ }
+ </header>
+ @if(route() === 'settings'){<h1>Settings</h1>}
+ <details class="display-settings" [hidden]="route() !== 'overview' && route() !== 'settings'">
+ <summary>Display settings</summary>
+ <div>
+ <label for="display-theme">Theme</label>
+ <select id="display-theme" #themeOption [value]="theme()" (change)="setTheme(themeOption.value)">
+ <option value="dark">Dark</option>
+ <option value="light">Light</option>
+ </select>
+ </div>
+ <div>
+ <label for="display-scale">Display scale</label>
+ <select id="display-scale" #scaleOption (change)="setScale(scaleOption.value)">
+ @for(value of scales; track value){<option [value]="value" [selected]="scale() === value">{{value}}%</option>}
+ </select>
+ </div>
+ <div>
+ <label for="panel-spacing">Panel spacing</label>
+ <select id="panel-spacing" #spacingOption (change)="setSpacing(spacingOption.value)">
+ @for(value of spacings; track value){<option [value]="value" [selected]="spacing() === value">{{value}}</option>}
+ </select>
+ </div>
+ @for(panel of panels(); track panel){
+ <div>
+ <label for="display-width-{{$index}}">{{panel}} width</label>
+ <select id="display-width-{{$index}}" #widthOption [value]="widths()[panel]" (change)="setWidth(panel, widthOption.value)">
+ <option value="full">Full</option>
+ <option value="compact">Compact</option>
+ </select>
+ </div>
+ <label class="panel-visibility">
+ <input #visibilityOption type="checkbox" [checked]="visible()[panel]" (change)="setVisible(panel, visibilityOption.checked)" />
+ Show {{panel}} on Overview
+ </label>
+ }
+ <button type="button" (click)="resetLayout()">Reset layout</button>
+ </details>
+ <details class="display-settings" [hidden]="route() !== 'settings'">
+ <summary>Navigation order</summary>
+ @for(item of availableRoutes; track item.id){
+ <div>
+ <label for="nav-position-{{item.id}}">{{item.label}} position</label>
+ <select id="nav-position-{{item.id}}" #position (change)="setNavigationPosition(item.id, position.value)">
+ @for(option of availableRoutes; track option.id; let rank = $index){
+ <option [value]="rank + 1" [selected]="navigationPosition(item.id) === rank + 1">{{rank + 1}}</option>
+ }
+ </select>
+ </div>
+ }
+ <button type="button" (click)="resetNavigation()">Reset navigation</button>
+ </details>
+ @if(route() === 'overview' && overviewIsEmpty()){
+ <p>No panels on Overview. Show a panel in Display settings.</p>
+ }
+ @if(temporary()){<p>Display settings apply until reload. Browser storage is unavailable.</p>}
+ @for(panel of panels(); track panel){
+ <article [hidden]="!showsPanel(panel)" [attr.aria-label]="panel" [class.compact]="widths()[panel] === 'compact'">
+ @if(panel === 'Calendar'){<homeos-calendar [primaryHeading]="route() === 'calendar'"/>}
+ @else{
+ <h1>Import preview</h1>
+ <p>See the 7 days before and 92 days after a date. This preview does not connect to your calendar.</p>
+ <form (submit)="$event.preventDefault(); preview(day.value)">
+ <label>Reference date<input #day required type="date" [disabled]="busy()" /></label>
+ <button type="submit" [disabled]="busy()">Preview dates</button>
+ </form>
+ <output aria-live="polite">{{ message() }}</output>
+ @if(host){
+ <p>{{host.profile}} mode</p>
+ @if(!host.calendar){<p>Calendar storage is unavailable in this stateless deployment.</p>}
+ }@else{<p role="alert">Could not verify hosting settings. Reload to retry.</p>}
+ }
+ </article>
+ }
+ </main>

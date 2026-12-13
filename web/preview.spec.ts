@@ -747,3 +747,46 @@ test("screen scale and panel spacing persist without horizontal overflow", async
 		"Reset should restore the default panel spacing",
 	).toHaveValue("comfortable");
 });
+
+test("navigation can be reordered and reset on an individual screen", async ({
+	page,
+	browser,
+}) => {
+	// Arrange
+	await page.goto("/#settings");
+	const navigation = page.getByRole("navigation", { name: "Dashboard" });
+	await page.getByText("Navigation order", { exact: true }).click();
+	const calendarPosition = page.getByLabel("Calendar position");
+	// Act
+	await calendarPosition.selectOption("1", { timeout: 3000 });
+	await page.reload();
+	// Assert
+	await expect(
+		navigation.getByRole("link").first(),
+		"Calendar should stay first after reloading this screen",
+	).toHaveText("Calendar");
+	await expect(
+		navigation.getByRole("link", { name: "Settings" }),
+		"Reordering links should preserve the selected page",
+	).toHaveAttribute("aria-current", "page");
+	const otherScreen = await browser.newContext();
+	try {
+		const otherPage = await otherScreen.newPage();
+		await otherPage.goto(page.url());
+		await expect(
+			otherPage
+				.getByRole("navigation", { name: "Dashboard" })
+				.getByRole("link")
+				.first(),
+			"Another screen should keep the default navigation",
+		).toHaveText("Overview");
+	} finally {
+		await otherScreen.close();
+	}
+	await page.getByText("Navigation order", { exact: true }).click();
+	await page.getByRole("button", { name: "Reset navigation" }).click();
+	await expect(
+		navigation.getByRole("link").first(),
+		"Reset should restore the default navigation",
+	).toHaveText("Overview");
+});

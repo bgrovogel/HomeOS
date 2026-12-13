@@ -7,6 +7,7 @@ import { formatDay, parseRange } from "./src/features/calendar/contract";
 
 type Panel = "Import preview" | "Calendar";
 type PanelWidth = "full" | "compact";
+type DashboardRoute = (typeof routes)[number];
 const scaleOptions = ["90", "100", "110", "125"];
 const spacingOptions = ["compact", "comfortable", "spacious"];
 
@@ -19,96 +20,61 @@ const panelRoutes: Record<Panel, string> = {
 	imports: [Agenda],
 	selector: "homeos-preview",
 	host: { "(window:hashchange)": "updateRoute()" },
-	template: `
- <main [attr.data-theme]="theme()" [style.zoom]="scale() + '%'" [attr.data-spacing]="spacing()">
-
- <header>
- <strong>HOMEOS</strong>
- <nav aria-label="Dashboard">
- @for(item of navigation; track item.id){
- <a [attr.href]="'#' + item.id" [attr.aria-current]="route() === item.id ? 'page' : null">{{item.label}}</a>
- }
- </nav>
- @if(host?.calendar && (route() === 'overview' || route() === 'settings')){
- <div role="group" aria-label="Panel order">
- @for(name of choices; track name){
- <button type="button" [attr.aria-pressed]="panels()[0] === name" (click)="placeFirst(name)">{{name}} first</button>
- }
- </div>
- }
- </header>
- @if(route() === 'settings'){<h1>Settings</h1>}
- <details class="display-settings" [hidden]="route() !== 'overview' && route() !== 'settings'">
- <summary>Display settings</summary>
- <div>
- <label for="display-theme">Theme</label>
- <select id="display-theme" #themeOption [value]="theme()" (change)="setTheme(themeOption.value)">
- <option value="dark">Dark</option>
- <option value="light">Light</option>
- </select>
- </div>
- <div>
- <label for="display-scale">Display scale</label>
- <select id="display-scale" #scaleOption (change)="setScale(scaleOption.value)">
- @for(value of scales; track value){<option [value]="value" [selected]="scale() === value">{{value}}%</option>}
- </select>
- </div>
- <div>
- <label for="panel-spacing">Panel spacing</label>
- <select id="panel-spacing" #spacingOption (change)="setSpacing(spacingOption.value)">
- @for(value of spacings; track value){<option [value]="value" [selected]="spacing() === value">{{value}}</option>}
- </select>
- </div>
- @for(panel of panels(); track panel){
- <div>
- <label [attr.for]="'display-width-' + $index">{{panel}} width</label>
- <select [id]="'display-width-' + $index" #widthOption [value]="widths()[panel]" (change)="setWidth(panel, widthOption.value)">
- <option value="full">Full</option>
- <option value="compact">Compact</option>
- </select>
- </div>
- <label class="panel-visibility">
- <input #visibilityOption type="checkbox" [checked]="visible()[panel]" (change)="setVisible(panel, visibilityOption.checked)" />
- Show {{panel}} on Overview
- </label>
- }
- <button type="button" (click)="resetLayout()">Reset layout</button>
- </details>
- @if(route() === 'overview' && overviewIsEmpty()){
- <p>No panels on Overview. Show a panel in Display settings.</p>
- }
- @if(temporary()){<p>Display settings apply until reload. Browser storage is unavailable.</p>}
- @for(panel of panels(); track panel){
- <article [hidden]="!showsPanel(panel)" [attr.aria-label]="panel" [class.compact]="widths()[panel] === 'compact'">
- @if(panel === 'Calendar'){<homeos-calendar [primaryHeading]="route() === 'calendar'"/>}
- @else{
- <h1>Import preview</h1>
- <p>See the 7 days before and 92 days after a date. This preview does not connect to your calendar.</p>
- <form (submit)="$event.preventDefault(); preview(day.value)">
- <label>Reference date<input #day required type="date" [disabled]="busy()" /></label>
- <button type="submit" [disabled]="busy()">Preview dates</button>
- </form>
- <output aria-live="polite">{{ message() }}</output>
- @if(host){
- <p>{{host.profile}} mode</p>
- @if(!host.calendar){<p>Calendar storage is unavailable in this stateless deployment.</p>}
- }@else{<p role="alert">Could not verify hosting settings. Reload to retry.</p>}
- }
- </article>
- }
- </main>`,
+	templateUrl: "./dashboard.html",
 })
 class CalendarPreview {
 	protected readonly host = inject(hosting);
-	protected readonly navigation = routes.filter(
+	protected readonly temporary = signal(false);
+	protected readonly availableRoutes = routes.filter(
 		(item) => item.id !== "calendar" || this.host?.calendar,
 	);
+	protected readonly navigation = signal(this.initialNavigation());
+
+	private initialNavigation() {
+		const defaultOrder = this.availableRoutes.map((item) => item.id);
+		const saved = this.readSetting("navigation")?.split(",") ?? [];
+		return Array.from(new Set([...saved, ...defaultOrder])).flatMap((id) =>
+			this.availableRoutes.filter((item) => item.id === id),
+		);
+	}
+
+	private saveNavigation(items: DashboardRoute[]) {
+		this.navigation.set(items);
+		this.saveSetting("navigation", items.map((item) => item.id).join(","));
+	}
+
+	protected navigationPosition(id: DashboardRoute["id"]) {
+		return this.navigation().findIndex((item) => item.id === id) + 1;
+	}
+
+	protected setNavigationPosition(id: DashboardRoute["id"], value: string) {
+		const index = this.navigationPosition(id) - 1;
+		const position = Number(value) - 1;
+		const items = [...this.navigation()];
+		const item = items[index];
+		if (
+			!item ||
+			!Number.isInteger(position) ||
+			position < 0 ||
+			position >= items.length ||
+			index === position
+		)
+			return;
+		items.splice(index, 1);
+		items.splice(position, 0, item);
+		this.saveNavigation(items);
+	}
+
+	protected resetNavigation() {
+		this.saveNavigation([...this.availableRoutes]);
+	}
+
 	protected readonly route = signal(this.currentRoute());
 
 	private currentRoute() {
 		return (
-			this.navigation.find((item) => item.id === location.hash.slice(1))?.id ??
-			"overview"
+			this.navigation().find((item) => item.id === location.hash.slice(1))
+				?.id ?? "overview"
 		);
 	}
 
@@ -116,7 +82,6 @@ class CalendarPreview {
 		this.route.set(this.currentRoute());
 	}
 	protected readonly choices = ["Import preview", "Calendar"] as const;
-	protected readonly temporary = signal(false);
 	protected readonly panels = signal(this.initialOrder());
 	protected readonly theme = signal(
 		this.readSetting("theme") === "light" ? "light" : "dark",
