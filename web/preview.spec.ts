@@ -1047,3 +1047,42 @@ test("completing a chore refreshes the selected schedule", async ({ page }) => {
 		"A completed occurrence should stop offering duplicate completion",
 	).toHaveCount(0);
 });
+
+test("the dashboard can add, edit and remove a chore schedule", async ({
+	page,
+}) => {
+	// Arrange
+	await page.goto("/#chores");
+	await page
+		.getByRole("button", { name: "Manage chores" })
+		.click({ timeout: 3000 });
+	const library = page.getByRole("region", { name: "Chore library" });
+
+	// Act
+	await library.getByRole("button", { name: "Add chore" }).click();
+	await library.getByLabel("Chore name").fill("Sweep patio");
+	await library.getByLabel("Repeat").selectOption("daily");
+	await library.getByRole("button", { name: "Save chore" }).click();
+
+	// Assert
+	const initial = library
+		.getByRole("listitem")
+		.filter({ hasText: "Sweep patio" });
+	await expect(
+		initial,
+		"The saved chore should appear in the library",
+	).toBeVisible();
+	await initial.getByRole("button", { name: "Edit Sweep patio" }).click();
+	await library.getByLabel("Chore name").fill("Sweep porch");
+	await library.getByRole("button", { name: "Save chore" }).click();
+	const edited = library
+		.getByRole("listitem")
+		.filter({ hasText: "Sweep porch" });
+	await expect(edited, "The renamed chore should be visible").toBeVisible();
+	await edited.getByRole("button", { name: "Remove Sweep porch" }).click();
+	await library.getByRole("button", { name: "Confirm removal" }).click();
+	await expect(
+		edited,
+		"Removing the schedule should hide that chore",
+	).toHaveCount(0);
+});

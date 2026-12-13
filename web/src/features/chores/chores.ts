@@ -8,6 +8,7 @@ import {
 } from "@angular/core";
 import * as v from "valibot";
 import { hosting, profileOwners } from "../../core/hosting";
+import { ChoreEditor } from "./chore-editor";
 
 const occurrences = v.array(
 	v.strictObject({
@@ -21,6 +22,7 @@ const occurrences = v.array(
 
 @Component({
 	selector: "homeos-chores",
+	imports: [ChoreEditor],
 	templateUrl: "./chores.html",
 	styleUrl: "./chores.css",
 })
@@ -41,6 +43,7 @@ export class Chores {
 	protected readonly items = signal<v.InferOutput<typeof occurrences>>([]);
 	protected readonly loading = signal(true);
 	protected readonly error = signal(false);
+	protected readonly managing = signal(false);
 	protected readonly saving = signal<string | null>(null);
 	protected readonly completionError = signal("");
 	private readonly lifecycle = new AbortController();
