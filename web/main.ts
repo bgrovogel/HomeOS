@@ -7,6 +7,8 @@ import { formatDay, parseRange } from "./src/features/calendar/contract";
 
 type Panel = "Import preview" | "Calendar";
 type PanelWidth = "full" | "compact";
+const scaleOptions = ["90", "100", "110", "125"];
+const spacingOptions = ["compact", "comfortable", "spacious"];
 
 const panelRoutes: Record<Panel, string> = {
 	"Import preview": "import",
@@ -18,7 +20,7 @@ const panelRoutes: Record<Panel, string> = {
 	selector: "homeos-preview",
 	host: { "(window:hashchange)": "updateRoute()" },
 	template: `
- <main [attr.data-theme]="theme()">
+ <main [attr.data-theme]="theme()" [style.zoom]="scale() + '%'" [attr.data-spacing]="spacing()">
 
  <header>
  <strong>HOMEOS</strong>
@@ -43,6 +45,18 @@ const panelRoutes: Record<Panel, string> = {
  <select id="display-theme" #themeOption [value]="theme()" (change)="setTheme(themeOption.value)">
  <option value="dark">Dark</option>
  <option value="light">Light</option>
+ </select>
+ </div>
+ <div>
+ <label for="display-scale">Display scale</label>
+ <select id="display-scale" #scaleOption (change)="setScale(scaleOption.value)">
+ @for(value of scales; track value){<option [value]="value" [selected]="scale() === value">{{value}}%</option>}
+ </select>
+ </div>
+ <div>
+ <label for="panel-spacing">Panel spacing</label>
+ <select id="panel-spacing" #spacingOption (change)="setSpacing(spacingOption.value)">
+ @for(value of spacings; track value){<option [value]="value" [selected]="spacing() === value">{{value}}</option>}
  </select>
  </div>
  @for(panel of panels(); track panel){
@@ -112,6 +126,32 @@ class CalendarPreview {
 		Calendar: this.readWidth("Calendar"),
 	});
 
+	protected readonly scales = scaleOptions;
+	protected readonly spacings = spacingOptions;
+	protected readonly scale = signal(
+		this.readOption("scale", scaleOptions, "100"),
+	);
+	protected readonly spacing = signal(
+		this.readOption("spacing", spacingOptions, "comfortable"),
+	);
+
+	private readOption(key: string, options: string[], fallback: string) {
+		const value = this.readSetting(key);
+		return value !== null && options.includes(value) ? value : fallback;
+	}
+
+	protected setScale(value: string) {
+		if (!scaleOptions.includes(value)) return;
+		this.scale.set(value);
+		this.saveSetting("scale", value);
+	}
+
+	protected setSpacing(value: string) {
+		if (!spacingOptions.includes(value)) return;
+		this.spacing.set(value);
+		this.saveSetting("spacing", value);
+	}
+
 	protected readonly visible = signal<Record<Panel, boolean>>({
 		"Import preview": this.readSetting("visible.Import preview") !== "false",
 		Calendar: this.readSetting("visible.Calendar") !== "false",
@@ -136,6 +176,8 @@ class CalendarPreview {
 			this.host?.calendar ? [...this.choices] : ["Import preview"],
 		);
 		this.saveSetting("firstPanel", "Import preview");
+		this.setScale("100");
+		this.setSpacing("comfortable");
 		for (const panel of this.choices) {
 			this.setWidth(panel, "full");
 			this.setVisible(panel, true);

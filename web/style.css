@@ -81,7 +81,13 @@ main > header button[aria-pressed="false"] {
 	color: var(--text);
 }
 main > article {
-	margin-bottom: 2rem;
+	margin-bottom: var(--panel-spacing, 2rem);
+}
+main[data-spacing="compact"] {
+	--panel-spacing: 1rem;
+}
+main[data-spacing="spacious"] {
+	--panel-spacing: 3rem;
 }
 
 body:has(main[data-theme="light"]) {

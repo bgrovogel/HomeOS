@@ -698,3 +698,52 @@ test("overview panels can be hidden, restored and reset per screen", async ({
 		"Reset should restore the calendar on the overview",
 	).toBeVisible();
 });
+
+test("screen scale and panel spacing persist without horizontal overflow", async ({
+	page,
+}) => {
+	// Arrange
+	await page.setViewportSize({ width: 1024, height: 600 });
+	await page.goto("/");
+	await page.getByText("Display settings", { exact: true }).click();
+	const scale = page.getByLabel("Display scale");
+	const spacing = page.getByLabel("Panel spacing");
+	// Act
+	await scale.selectOption("125", { timeout: 3000 });
+	await spacing.selectOption("spacious");
+	await page.reload();
+	// Assert
+	await page.getByText("Display settings", { exact: true }).click();
+	await expect(scale, "The display scale should survive reload").toHaveValue(
+		"125",
+	);
+	await expect(spacing, "The panel spacing should survive reload").toHaveValue(
+		"spacious",
+	);
+	const presentation = await page.locator("main").evaluate((main) => {
+		const panel = main.querySelector("article");
+		return {
+			scale: getComputedStyle(main).zoom,
+			gap: panel && getComputedStyle(panel).marginBottom,
+		};
+	});
+	expect(
+		presentation,
+		"The saved settings should change the rendered scale and panel gap",
+	).toEqual({ scale: "1.25", gap: "48px" });
+	await page.setViewportSize({ width: 375, height: 740 });
+	expect(
+		await page.evaluate(
+			() => document.documentElement.scrollWidth <= innerWidth,
+		),
+		"The largest supported display scale should fit a narrow window",
+	).toBe(true);
+	await page.getByRole("button", { name: "Reset layout" }).click();
+	await expect(scale, "Reset should restore the default scale").toHaveValue(
+		"100",
+	);
+	await expect(
+		spacing,
+		"Reset should restore the default panel spacing",
+	).toHaveValue("comfortable");
+});
