@@ -1,3 +1,4 @@
+import {video} from './live.mjs'
 import {pipeline} from 'node:stream/promises'
 import {Readable} from 'node:stream'
 import {summarize} from './entities.mjs'
@@ -59,7 +60,7 @@ async function refresh(kind){
   }
  }catch{if(cfg[kind]===c){if(kind==='ha')ha='Sync failed · data may be stale';else calendar[kind]='Sync failed · data may be stale'}}
 }
-const files={'/shell.js':'shell.js','/shell.css':'shell.css','/':'Household.html','/Providence.html':'Providence.html','/Home.html':'Home.html','/three.min.js':'three.min.js'}
+const files={'/hls.js':'node_modules/hls.js/dist/hls.min.js','/shell.js':'shell.js','/shell.css':'shell.css','/':'Household.html','/Providence.html':'Providence.html','/Home.html':'Home.html','/three.min.js':'three.min.js'}
 if(process.argv[1]===fileURLToPath(import.meta.url)){
 refresh('ha');setInterval(()=>refresh('ha'),30000)
 function feeds(){return Object.keys(cfg).filter(k=>k.startsWith('feed-'))}
@@ -82,6 +83,7 @@ http.createServer(async(req,res)=>{
   res.writeHead(303,{Location:'/?ha='+result+'#smart','Cache-Control':'no-store','Referrer-Policy':'no-referrer'})
   return res.end()
  }
+if(req.url.startsWith('/watch/')||req.url.startsWith('/media/'))return await video(req,res,cfg.ha,auth,devices)
 // Accept only same-origin requests for known camera entities.
 const camera=req.url.match(/^\/camera\/(snapshot|stream)\/(camera\.[a-z0-9_]+)$/)
 if(camera&&req.method==='GET'){
