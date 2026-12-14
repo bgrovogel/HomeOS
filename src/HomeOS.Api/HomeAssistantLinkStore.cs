@@ -14,6 +14,16 @@ internal sealed class HomeAssistantLinkStore(HostingProfile profile, IDataProtec
 
     internal string Unprotect(string secret) => protector.Unprotect(secret);
 
+    internal string ProtectAccount(string origin, string clientId, string refreshToken) =>
+        AccountProtector(origin, clientId).Protect(refreshToken);
+
+    internal string UnprotectAccount(HomeAssistantLink link) => link.AddressFromSettings
+        ? AccountProtector(link.Url, link.ClientId!).Unprotect(link.Secret)
+        : Unprotect(link.Secret);
+
+    private IDataProtector AccountProtector(string origin, string clientId) =>
+        protector.CreateProtector("account-origin", origin, clientId);
+
     internal HomeAssistantLink? Read()
     {
         using var connection = new SqliteConnection(profile.Connection);

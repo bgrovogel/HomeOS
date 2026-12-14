@@ -30,6 +30,8 @@ Add names under Family members. Names organize the shared calendar and do not re
 
 Add a recipe with one ingredient per line. Select a date, expand the recipe and choose Plan dinner. Add ingredients skips identical lines and reopens purchased items. Data is stored under private/house.json with one previous revision. Back up that folder separately. private/connections.json contains plaintext calendar URLs and any manually supplied tokens. Windows protects linked Home Assistant refresh tokens with current-user DPAPI. Protect access to this Windows account and do not share that file.
 
+For the Angular pilot, see [Connect Home Assistant in Settings](docs/guides/CONNECT-HOME-ASSISTANT.md).
+
 ## Home Assistant OS on Windows
 
 Follow https://www.home-assistant.io/installation/windows/ for the current VirtualBox instructions. Download VirtualBox and the official Home Assistant OS VDI from that guide. Extract the VDI. Create a Linux 64-bit VM with 2 CPUs and 4 GB memory, enable EFI and attach the extracted disk as an existing disk. Select Bridged Adapter and the active Ethernet interface. Boot and visit http://homeassistant.local:8123 or use the VM address on port 8123. Create an owner account and add devices under Settings > Devices & services. The PC and VM need to stay awake.

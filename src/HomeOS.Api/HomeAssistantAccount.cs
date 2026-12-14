@@ -42,10 +42,10 @@ internal sealed class HomeAssistantAccount : IDisposable
             ?? throw new InvalidOperationException("HomeOS:HomeAssistant:Url must be an absolute http or https address without credentials.");
     }
 
-    internal string? Begin(string? origin)
+    internal string? Begin(string? origin, string server, bool fromSettings)
     {
         string? clientId = ClientId(origin);
-        if (Server is null || clientId is null) return null;
+        if (clientId is null) return null;
         string state = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(32));
         DateTimeOffset now = clock.GetUtcNow();
         lock (sync)
@@ -53,7 +53,7 @@ internal sealed class HomeAssistantAccount : IDisposable
             foreach (string expired in pending.Where(entry => entry.Value.Until <= now).Select(entry => entry.Key).ToArray())
                 pending.Remove(expired);
             while (pending.Count >= MaximumPending) pending.Remove(pending.MinBy(entry => entry.Value.Until).Key);
-            pending[state] = new PendingSignIn(clientId, now + PendingLifetime, generation);
+            pending[state] = new PendingSignIn(clientId, now + PendingLifetime, generation, server, fromSettings);
         }
         QueryString query = QueryString.Create(new Dictionary<string, string?>
         {
@@ -62,21 +62,24 @@ internal sealed class HomeAssistantAccount : IDisposable
             ["state"] = state,
             ["response_type"] = "code"
         });
-        return Server + "/auth/authorize" + query.ToUriComponent();
+        return server + "/auth/authorize" + query.ToUriComponent();
     }
 
     internal async Task<(HomeAssistantLink Link, long Generation)?> FinishAsync(string? code, string? state, CancellationToken token)
     {
         PendingSignIn? session = Take(state);
-        if (Server is null || session is null || session.Until <= clock.GetUtcNow() || string.IsNullOrEmpty(code)) return null;
-        TokenGrant grant = await ExchangeAsync(new Dictionary<string, string>
+        if (session is null || session.Until <= clock.GetUtcNow() || string.IsNullOrEmpty(code)) return null;
+        TokenGrant grant = await ExchangeAsync(session.Server, new Dictionary<string, string>
         {
             ["grant_type"] = "authorization_code",
             ["code"] = code,
             ["client_id"] = session.ClientId
         }, token);
         if (string.IsNullOrEmpty(grant.RefreshToken)) return null;
-        var link = new HomeAssistantLink(Server, store.Protect(grant.RefreshToken), session.ClientId);
+        string protectedToken = session.AddressFromSettings
+            ? store.ProtectAccount(session.Server, session.ClientId, grant.RefreshToken)
+            : store.Protect(grant.RefreshToken);
+        var link = new HomeAssistantLink(session.Server, protectedToken, session.ClientId, session.AddressFromSettings);
         lock (sync)
         {
             if (session.Generation != generation) return null;
@@ -88,15 +91,15 @@ internal sealed class HomeAssistantAccount : IDisposable
     internal async Task<string> BearerAsync(HomeAssistantLink link, CancellationToken token)
     {
         if (link.ClientId is null) return store.Unprotect(link.Secret);
-        if (!string.Equals(link.Url, Server, StringComparison.Ordinal))
+        if (!TargetsLinkedServer(link))
             throw new InvalidOperationException("The configured Home Assistant server changed. Link the account again.");
         CachedAccess? cached = access;
-        if (cached is not null && cached.Secret == link.Secret && cached.Until > clock.GetUtcNow()) return cached.Token;
-        TokenGrant grant = await ExchangeAsync(new Dictionary<string, string>
+        if (cached is not null && cached.Link == link && cached.Until > clock.GetUtcNow()) return cached.Token;
+        TokenGrant grant = await ExchangeAsync(link.Url, new Dictionary<string, string>
         {
             ["grant_type"] = "refresh_token",
             ["client_id"] = link.ClientId,
-            ["refresh_token"] = store.Unprotect(link.Secret)
+            ["refresh_token"] = store.UnprotectAccount(link)
         }, token);
         return Remember(link, grant);
     }
@@ -120,15 +123,15 @@ internal sealed class HomeAssistantAccount : IDisposable
     /// <summary>Asks the configured server to revoke an account link's refresh token; failures never block removal.</summary>
     internal async Task RevokeAsync(HomeAssistantLink link, CancellationToken token)
     {
-        if (link.ClientId is null || Server is null || !string.Equals(link.Url, Server, StringComparison.Ordinal)) return;
+        if (link.ClientId is null || !TargetsLinkedServer(link)) return;
         try
         {
             using var content = new FormUrlEncodedContent(new Dictionary<string, string>
             {
-                ["token"] = store.Unprotect(link.Secret),
+                ["token"] = store.UnprotectAccount(link),
                 ["action"] = "revoke"
             });
-            using HttpResponseMessage response = await client.PostAsync(new Uri(Server + "/auth/token"), content, token);
+            using HttpResponseMessage response = await client.PostAsync(new Uri(link.Url + "/auth/token"), content, token);
         }
         catch (Exception error) when (!token.IsCancellationRequested && error is HttpRequestException or TaskCanceledException or CryptographicException)
         {
@@ -155,14 +158,17 @@ internal sealed class HomeAssistantAccount : IDisposable
     private string Remember(HomeAssistantLink link, TokenGrant grant)
     {
         string bearer = grant.AccessToken!;
-        access = new CachedAccess(link.Secret, bearer, clock.GetUtcNow() + TimeSpan.FromSeconds(grant.ExpiresIn) - RefreshMargin);
+        access = new CachedAccess(link, bearer, clock.GetUtcNow() + TimeSpan.FromSeconds(grant.ExpiresIn) - RefreshMargin);
         return bearer;
     }
 
-    private async Task<TokenGrant> ExchangeAsync(Dictionary<string, string> fields, CancellationToken token)
+    private bool TargetsLinkedServer(HomeAssistantLink link) =>
+        link.AddressFromSettings || string.Equals(link.Url, Server, StringComparison.Ordinal);
+
+    private async Task<TokenGrant> ExchangeAsync(string server, Dictionary<string, string> fields, CancellationToken token)
     {
         using var content = new FormUrlEncodedContent(fields);
-        using HttpResponseMessage response = await client.PostAsync(new Uri(Server + "/auth/token"), content, token);
+        using HttpResponseMessage response = await client.PostAsync(new Uri(server + "/auth/token"), content, token);
         if (!response.IsSuccessStatusCode) throw new HttpRequestException("Home Assistant refused the token request.", null, response.StatusCode);
         TokenGrant? grant = await response.Content.ReadFromJsonAsync<TokenGrant>(token);
         if (string.IsNullOrEmpty(grant?.AccessToken)) throw new InvalidDataException("Home Assistant returned no access token.");

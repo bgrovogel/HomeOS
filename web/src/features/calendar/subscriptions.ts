@@ -17,7 +17,7 @@ const samples: Record<string, string> = {
 @Component({
 	selector: "homeos-subscriptions",
 	template: `
- <details>
+ <details [open]="expanded()">
  <summary>Calendar subscriptions</summary>
  <p>{{demo()?"Development uses sample events. No account is contacted.":"Use a private ICS link. Events are read only. Everyone using this installation can see them."}}</p>
  @for(feed of feeds();track feed.id){
@@ -44,6 +44,8 @@ export class Subscriptions {
 	readonly demo = input.required<boolean>();
 	/** Displays subscription ownership and the latest feed health. */
 	readonly feeds = input.required<Feeds>();
+	/** Opens connection controls immediately when arriving from Settings. */
+	readonly expanded = input(false);
 	/** Signals that the parent should reload linked calendars and agenda data. */
 	readonly changed = output<void>();
 	protected readonly busy = signal(false);

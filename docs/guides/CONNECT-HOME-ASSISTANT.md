@@ -1,0 +1,20 @@
+# Connect Home Assistant to the Angular pilot
+
+Open the Local pilot and select **Settings → Connect Home Assistant**. In Development, try the sample data. The Local pilot keeps its connections in its own database.
+
+1. Identify the address you use to open Home Assistant. Use its scheme, host, and port. Remove any page path such as `/config/dashboard`.
+2. For a Home Assistant server configured in the pilot, choose **Link account**. If Settings offers **Sign in with a Home Assistant address**, you can enter the HTTPS address there. Approve the sign-in on Home Assistant. If neither option applies, use the manual token steps below.
+3. After the card reports an update, open **Devices** to see the current summaries.
+
+## Manual token
+
+For installations that need a manual token, use a dedicated Home Assistant account with the least access it needs. In Home Assistant, open **Profile → Security → Long-lived access tokens**, create a token for HomeOS, and paste it under **Manual token or disconnect** in Settings. Prefer HTTPS. Plain HTTP transmits the token without transport encryption. Keep the token out of chat, screenshots, and Git.
+
+## Troubleshooting
+
+- If sign-in fails immediately, check that the server address opens from the HomeOS computer. Account sign-in to a separate machine requires HTTPS.
+- If the link is saved but devices remain stale, check the address, certificate, account access, and Home Assistant availability.
+- If the legacy dashboard is already linked, link the Local pilot separately. Its Settings card shows the new connection's health.
+- If the device list includes camera entities, viewing their live streams in Angular still depends on the authorized camera gateway.
+
+[Home Assistant authentication and token documentation](https://contributors.home-assistant.io/core/internals/auth-api/#long-lived-access-tokens)

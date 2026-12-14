@@ -497,6 +497,7 @@ test("screen order survives reload and keeps the date draft", async ({
 	await page.goto("/");
 	const input = page.getByLabel("Reference date");
 	await input.fill("2028-02-29");
+	await page.getByText("Panel order", { exact: true }).click();
 	const move = page.getByRole("button", { name: "Calendar first" });
 	// Act
 	await move.press("Enter", { timeout: 3000 });
@@ -514,6 +515,7 @@ test("screen order survives reload and keeps the date draft", async ({
 		page.locator("main > article").first(),
 		"Calendar should remain the first panel after reload",
 	).toHaveAccessibleName("Calendar");
+	await page.getByText("Panel order", { exact: true }).click();
 	await page.getByRole("button", { name: "Import preview first" }).click();
 	await expect(
 		page.locator("main > article").first(),
@@ -656,6 +658,7 @@ test("overview panels can be hidden, restored and reset per screen", async ({
 	await showCalendar.uncheck({ timeout: 3000 });
 	await page.getByLabel("Calendar width").selectOption("compact");
 	await page.getByLabel("Theme", { exact: true }).selectOption("light");
+	await page.getByText("Panel order", { exact: true }).click();
 	await page.getByRole("button", { name: "Calendar first" }).click();
 	await navigation.getByRole("link", { name: "Overview" }).click();
 	// Assert
@@ -1187,6 +1190,7 @@ test("household overview cards show chores and points and can be reordered", asy
 	const points = page.getByRole("article", { name: "Reward points" });
 
 	// Act
+	await page.getByText("Panel order", { exact: true }).click();
 	await page
 		.getByRole("button", { name: "Reward points first" })
 		.click({ timeout: 3000 });
