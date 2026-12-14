@@ -37,6 +37,8 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
     public void Configure(IServiceCollection services)
     {
         services.AddSingleton(this);
+        // Checks the addresses the server bound once startup has finished, whatever configuration or code chose them.
+        if (LoopbackOnly) services.AddHostedService<BoundAddressGuard>();
         if (!Calendar) return;
         if (Samples)
         {

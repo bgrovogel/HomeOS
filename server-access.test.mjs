@@ -134,6 +134,18 @@ test('a cookie with the wrong value or a look-alike name is rejected',async()=>{
  assert.equal(mixed.status,200,'a valid cookie among others is accepted')
 })
 
+test('Origin null and Host case variants are rejected even with a valid session',async()=>{
+ const {cookie}=await login()
+ const hosts=['LOCALHOST:'+port,'Localhost:'+port,'127.0.0.1:'+port+'.','127.0.0.1','localhost']
+ const nullOrigin=await send('/data',{headers:asBrowser(cookie,{origin:'null'})})
+ const nullPost=await send('/data',{method:'POST',headers:asBrowser(cookie,{...json,origin:'null'}),body:'{}'})
+ assert.deepEqual([nullOrigin.status,nullPost.status],[403,403],'Origin null is not the page origin')
+ for(const host of hosts){
+  const res=await send('/data',{headers:{...asBrowser(cookie),host}})
+  assert.equal(res.status,403,'Host '+host+' is not on the allow-list')
+ }
+})
+
 // Keep last: before the fix this request unlinks the synthetic Home Assistant.
 test('a client forging Origin cannot rewrite or unlink connections',async()=>{
  const stored=readFileSync(join(dir,'connections.json'),'utf8')
