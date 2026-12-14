@@ -1,16 +1,20 @@
 import { defineConfig } from "vitest/config";
 import { apiPort, webPort } from "./dev-ports";
 
-const apiTarget = `http://127.0.0.1:${apiPort()}`;
+// Keep the dashboard Host header so the API can check the request origin.
+const apiProxy = {
+	target: `http://127.0.0.1:${apiPort()}`,
+	changeOrigin: false,
+};
 
 export default defineConfig({
 	preview: {
 		port: webPort(),
 		strictPort: true,
 		headers: { "Content-Security-Policy": "frame-ancestors 'self'" },
-		proxy: { "/api": apiTarget },
+		proxy: { "/api": apiProxy },
 	},
-	server: { host: "127.0.0.1", proxy: { "/api": apiTarget } },
+	server: { host: "127.0.0.1", proxy: { "/api": apiProxy } },
 	test: {
 		include: ["*.test.ts"],
 		coverage: {

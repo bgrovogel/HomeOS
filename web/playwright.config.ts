@@ -14,9 +14,9 @@ export default defineConfig({
 				HomeOS__Profile: "Development",
 				HomeOS__Database: "",
 				HomeOS__Household: "",
-				// The preview proxy forwards the browser's own origin, which the S-M1 guard accepts only when listed.
-				HomeOS__AllowedOrigins__0: webUrl,
-				HomeOS__AllowedOrigins__1: `http://localhost:${webPort()}`,
+				// Override the default preview-port entries so the browser must be same-origin.
+				HomeOS__AllowedOrigins__0: apiUrl,
+				HomeOS__AllowedOrigins__1: `http://localhost:${apiPort()}`,
 			},
 			command: `dotnet run --no-build --project ../src/HomeOS.Api --urls ${apiUrl}`,
 			url: `${apiUrl}/api/v1/calendar/window?day=2028-02-29`,

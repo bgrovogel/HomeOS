@@ -8,10 +8,7 @@ afterEach(() => {
 async function loadConfigurations() {
 	vi.resetModules();
 	const playwright = (await import("./playwright.config")).default;
-	const vite = (await import("./vite.config")).default as {
-		preview?: { port?: number };
-		server?: { proxy?: Record<string, string> };
-	};
+	const vite = (await import("./vite.config")).default;
 	const servers = Array.isArray(playwright.webServer)
 		? playwright.webServer
 		: [];
@@ -21,7 +18,7 @@ async function loadConfigurations() {
 		apiHealthUrl: servers[0]?.url,
 		previewHealthUrl: servers[1]?.url,
 		previewPort: vite.preview?.port,
-		proxyTarget: vite.server?.proxy?.["/api"],
+		proxy: vite.preview?.proxy?.["/api"],
 	};
 }
 
@@ -46,7 +43,7 @@ describe("preview ports", () => {
 				"http://127.0.0.1:5187/api/v1/calendar/window?day=2028-02-29",
 			previewHealthUrl: "http://127.0.0.1:5188",
 			previewPort: 5188,
-			proxyTarget: "http://127.0.0.1:5187",
+			proxy: { target: "http://127.0.0.1:5187", changeOrigin: false },
 		});
 	});
 
@@ -68,7 +65,7 @@ describe("preview ports", () => {
 				"http://127.0.0.1:5287/api/v1/calendar/window?day=2028-02-29",
 			previewHealthUrl: "http://127.0.0.1:5288",
 			previewPort: 5288,
-			proxyTarget: "http://127.0.0.1:5287",
+			proxy: { target: "http://127.0.0.1:5287", changeOrigin: false },
 		});
 	});
 
