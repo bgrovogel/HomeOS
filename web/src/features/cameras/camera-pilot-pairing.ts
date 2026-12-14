@@ -1,4 +1,9 @@
 import { Component, signal } from "@angular/core";
+import {
+	cameraProofKey,
+	createCameraProof,
+	readCameraProof,
+} from "./camera-pilot-proof";
 
 const endpoint = "/api/v1/camera-pilot/session";
 const messages = {
@@ -71,9 +76,13 @@ export class CameraPilotPairing {
 		this.error.set("");
 		try {
 			const response = await this.request(method, code);
-			if (response.ok || (method === "DELETE" && response.status === 401))
+			if (response.ok || (method === "DELETE" && response.status === 401)) {
+				if (method === "DELETE") sessionStorage.removeItem(cameraProofKey);
 				this.state.set(state);
-			else this.error.set(failure);
+			} else {
+				if (method === "POST") sessionStorage.removeItem(cameraProofKey);
+				this.error.set(failure);
+			}
 		} catch {
 			this.error.set("Could not reach HomeOS. Try again.");
 		} finally {
@@ -82,15 +91,18 @@ export class CameraPilotPairing {
 	}
 
 	private request(method: "GET" | "POST" | "DELETE", code?: string) {
+		const proof = code === undefined ? readCameraProof() : createCameraProof();
+		if (code !== undefined && proof !== null)
+			sessionStorage.setItem(cameraProofKey, proof);
 		return fetch(endpoint, {
 			method,
 			cache: "no-store",
 			signal: AbortSignal.timeout(5000),
 			...(code === undefined
-				? {}
+				? { headers: { "X-HomeOS-Camera-Proof": proof ?? "" } }
 				: {
 						headers: { "Content-Type": "application/json" },
-						body: JSON.stringify({ code }),
+						body: JSON.stringify({ code, proof }),
 					}),
 		});
 	}

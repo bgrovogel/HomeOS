@@ -70,8 +70,17 @@ public sealed class CameraPilotAccessTests
             otherSite.Headers.Add("Sec-Fetch-Site", "same-site");
             using HttpResponseMessage blocked = await browser.SendAsync(otherSite);
             using HttpResponseMessage mistyped = await browser.PostAsJsonAsync(Session, new { code = new string('0', 48) });
-            using HttpResponseMessage pair = await browser.PostAsJsonAsync(Session, new { code = Code });
-            using HttpResponseMessage replay = await browser.PostAsJsonAsync(Session, new { code = Code });
+            using HttpResponseMessage missingProof = await browser.PostAsJsonAsync(Session, new { code = Code });
+            using HttpResponseMessage invalidProof = await browser.PostAsJsonAsync(Session, new { code = Code, proof = "invalid" });
+            string proof = new('a', 48);
+            using HttpResponseMessage pair = await browser.PostAsJsonAsync(Session, new { code = Code, proof });
+            var camera = new Uri("/api/v1/camera-pilot/camera", UriKind.Relative);
+            using HttpResponseMessage withoutProof = await browser.GetAsync(camera);
+            using var withProof = new HttpRequestMessage(HttpMethod.Get, camera);
+            withProof.Headers.Add("X-HomeOS-Camera-Proof", proof);
+            using HttpResponseMessage withProofResult = await browser.SendAsync(withProof);
+            using HttpResponseMessage replay = await browser.PostAsJsonAsync(Session, new { code = Code, proof });
+            browser.DefaultRequestHeaders.Add("X-HomeOS-Camera-Proof", proof);
             using HttpResponseMessage active = await browser.GetAsync(Session);
             string? cookie = pair.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? cookies)
                 ? cookies.Single().Split(';')[0]
@@ -93,9 +102,15 @@ public sealed class CameraPilotAccessTests
                     "A generally allowed origin must still be denied by the camera-specific boundary.");
                 Assert.That(crossPort.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized),
                     "The camera session must not authorize requests against a different origin, even with the cookie.");
+                Assert.That(missingProof.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), "Pairing requires a proof.");
+                Assert.That(invalidProof.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), "Malformed proof cannot consume the code.");
                 Assert.That(pair.StatusCode, Is.EqualTo(codeExpired ? HttpStatusCode.Unauthorized : HttpStatusCode.NoContent),
                     "Only a valid unexpired code can pair the browser.");
                 Assert.That(replay.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), "A code can be redeemed once.");
+                Assert.That(withoutProof.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized),
+                    "The cookie alone must never authorize the camera route.");
+                Assert.That(withProofResult.StatusCode, Is.EqualTo(codeExpired ? HttpStatusCode.Unauthorized : HttpStatusCode.NotFound),
+                    "The matching proof allows access to the configured camera lookup, which is empty in this fixture.");
                 Assert.That(active.StatusCode, Is.EqualTo(codeExpired ? HttpStatusCode.Unauthorized : HttpStatusCode.NoContent),
                     "Only the browser with the new cookie can read the session.");
                 Assert.That(revoked.StatusCode, Is.EqualTo(codeExpired || sessionExpired ? HttpStatusCode.Unauthorized : HttpStatusCode.NoContent),

@@ -11,12 +11,26 @@ internal static class CameraPilotEndpoints
         routes.MapPost("/session", Pair).WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(512));
         routes.MapGet("/session", Read);
         routes.MapDelete("/session", Revoke);
+        routes.MapGet("/camera", (HttpContext context, CameraPilotAccess access, CameraPilotRelay relay) =>
+            MediaAllowed(context, access) ? relay.Describe() : Results.Unauthorized());
+        routes.MapGet("/snapshot", (HttpContext context, CameraPilotAccess access, CameraPilotRelay relay) =>
+            RelayAsync(context, access, relay.SnapshotAsync));
+        routes.MapPost("/stream", (HttpContext context, CameraPilotAccess access, CameraPilotRelay relay) =>
+            RelayAsync(context, access, relay.OpenAsync, write: true));
+        routes.MapDelete("/stream", (HttpContext context, CameraPilotAccess access, CameraPilotRelay relay) =>
+        {
+            if (!MediaAllowed(context, access, write: true)) return Results.Unauthorized();
+            relay.Stop();
+            return Results.NoContent();
+        });
+        routes.MapGet("/media/{id}", (HttpContext context, string id, CameraPilotAccess access, CameraPilotRelay relay) =>
+            RelayAsync(context, access, token => relay.MediaAsync(id, token)));
     }
 
     private static IResult Pair(CameraPilotPairRequest body, HttpContext context, CameraPilotAccess access)
     {
         if (BrowserOrigin(context, write: true) is not { } origin) return Results.NotFound();
-        if (access.Pair(body.Code, origin) is not { } token) return Results.Unauthorized();
+        if (access.Pair(body.Code, origin, body.Proof) is not { } token) return Results.Unauthorized();
         CookieOptions cookie = Cookie(context);
         cookie.MaxAge = CameraPilotAccess.SessionLifetime;
         context.Response.Cookies.Append(CookieName(context), token, cookie);
@@ -26,15 +40,38 @@ internal static class CameraPilotEndpoints
     private static IResult Read(HttpContext context, CameraPilotAccess access)
     {
         if (BrowserOrigin(context) is not { } origin) return Results.NotFound();
-        return access.Allows(context.Request.Cookies[CookieName(context)], origin) ? Results.NoContent() : Results.Unauthorized();
+        return MediaAllowed(context, access) ? Results.NoContent() : Results.Unauthorized();
     }
 
-    private static IResult Revoke(HttpContext context, CameraPilotAccess access)
+    private static IResult Revoke(HttpContext context, CameraPilotAccess access, CameraPilotRelay relay)
     {
         if (BrowserOrigin(context, write: true) is not { } origin) return Results.NotFound();
-        if (!access.Revoke(context.Request.Cookies[CookieName(context)], origin)) return Results.Unauthorized();
+        if (!MediaAllowed(context, access, write: true) || !access.Revoke(context.Request.Cookies[CookieName(context)], origin)) return Results.Unauthorized();
+        relay.Stop();
         context.Response.Cookies.Delete(CookieName(context), Cookie(context));
         return Results.NoContent();
+    }
+
+    private static bool MediaAllowed(HttpContext context, CameraPilotAccess access, bool write = false) =>
+        BrowserOrigin(context, write) is { } origin &&
+        access.AllowsMedia(context.Request.Cookies[CookieName(context)], origin, context.Request.Headers["X-HomeOS-Camera-Proof"]);
+
+    private static async Task<IResult> RelayAsync(HttpContext context, CameraPilotAccess access,
+        Func<CancellationToken, Task<IResult>> action, bool write = false)
+    {
+        if (!MediaAllowed(context, access, write)) return Results.Unauthorized();
+        context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+        try
+        {
+            IResult result = await action(context.RequestAborted);
+            return MediaAllowed(context, access, write) ? result : Results.Unauthorized();
+        }
+        catch (Exception error) when (!context.RequestAborted.IsCancellationRequested &&
+            error is HttpRequestException or TaskCanceledException or InvalidDataException or System.Net.WebSockets.WebSocketException
+                or System.Text.Json.JsonException or InvalidOperationException or System.Security.Cryptography.CryptographicException)
+        {
+            return Results.StatusCode(502);
+        }
     }
 
     private static string? BrowserOrigin(HttpContext context, bool write = false)

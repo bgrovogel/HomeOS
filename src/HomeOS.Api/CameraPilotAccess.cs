@@ -9,6 +9,7 @@ internal sealed class CameraPilotAccess(IConfiguration configuration, TimeProvid
     private readonly DateTimeOffset codeDeadline = clock.GetUtcNow().AddMinutes(5);
     private byte[]? pairingHash = Hash(configuration["HomeOS:CameraPilot:PairingCode"]);
     private byte[]? sessionHash;
+    private byte[]? mediaProofHash;
     private string? sessionOrigin;
     private DateTimeOffset sessionDeadline;
 
@@ -18,25 +19,28 @@ internal sealed class CameraPilotAccess(IConfiguration configuration, TimeProvid
     internal bool Enabled => pairingHash is not null;
 
     /// <summary>Consumes the startup code and returns a new browser token when valid.</summary>
-    internal string? Pair(string? code, string origin)
+    internal string? Pair(string? code, string origin, string? proof)
     {
         lock (sync)
         {
             DateTimeOffset now = clock.GetUtcNow();
-            if (now >= codeDeadline || !Matches(pairingHash, code)) return null;
+            byte[]? proofHash = Hash(proof);
+            if (proofHash is null || now >= codeDeadline || !Matches(pairingHash, code)) return null;
             pairingHash = null;
             string session = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24));
             sessionHash = Hash(session);
+            mediaProofHash = proofHash;
             sessionOrigin = origin;
             sessionDeadline = now.Add(SessionLifetime);
             return session;
         }
     }
 
-    /// <summary>Validates the browser session and its bound origin.</summary>
-    internal bool Allows(string? token, string origin)
+
+    /// <summary>Checks both the browser cookie and the origin-private media proof.</summary>
+    internal bool AllowsMedia(string? token, string origin, string? proof)
     {
-        lock (sync) return Current(token, origin);
+        lock (sync) return Current(token, origin) && Matches(mediaProofHash, proof);
     }
 
     /// <summary>Revokes the current session when the request presents its token.</summary>
@@ -46,6 +50,7 @@ internal sealed class CameraPilotAccess(IConfiguration configuration, TimeProvid
         {
             if (!Current(token, origin)) return false;
             sessionHash = null;
+            mediaProofHash = null;
             sessionOrigin = null;
             return true;
         }

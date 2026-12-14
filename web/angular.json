@@ -22,6 +22,16 @@
 								"glob": "{courtyard.png,entrance.png,entrance.webm}",
 								"input": "src/features/cameras/demo",
 								"output": "camera-demo"
+							},
+							{
+								"glob": "hls.light.min.js",
+								"input": "node_modules/hls.js/dist",
+								"output": "camera-player"
+							},
+							{
+								"glob": "LICENSE",
+								"input": "node_modules/hls.js",
+								"output": "camera-player"
 							}
 						],
 						"optimization": true,
