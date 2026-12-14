@@ -17,6 +17,43 @@ async function openHouse(page: Page) {
 	).toBeVisible();
 }
 
+async function traceHouseRequests(page: Page) {
+	await page.setViewportSize({ width: 1024, height: 768 });
+	await openHouse(page);
+	await expect(
+		page.locator("[data-renderer]"),
+		"The scene should start the WebGL renderer",
+	).toHaveAttribute("data-renderer", "webgl", { timeout: 15000 });
+	const origin = new URL(page.url()).origin;
+	const requests: string[] = [];
+	const sockets: string[] = [];
+	page.on("request", (request) => {
+		const target = new URL(request.url());
+		if (target.origin !== origin || target.pathname.startsWith("/api/"))
+			requests.push(`${request.method()} ${request.url()}`);
+	});
+	page.on("websocket", (socket) => sockets.push(socket.url()));
+	return { requests, sockets };
+}
+
+async function pressControls(page: Page, names: readonly string[]) {
+	for (const name of names)
+		await page.getByRole("button", { name, exact: true }).click();
+}
+
+function expectNoServiceRequests(trace: {
+	requests: string[];
+	sockets: string[];
+}) {
+	expect(
+		trace.requests,
+		"Simulated controls must not call the API, Home Assistant or any device",
+	).toEqual([]);
+	expect(trace.sockets, "Simulated controls must not open a WebSocket").toEqual(
+		[],
+	);
+}
+
 test.describe("3D house with WebGL", () => {
 	test.use({ reducedMotion: "reduce" });
 
@@ -276,30 +313,15 @@ test.describe("3D house with WebGL", () => {
 		});
 	});
 
-	test("never sends a device or service request from any control", async ({
+	test("never contacts a device or service from simulated house controls", async ({
 		page,
 	}) => {
 		// Arrange
-		await page.setViewportSize({ width: 1440, height: 900 });
-		await openHouse(page);
-		await expect(
-			page.locator("[data-renderer]"),
-			"The scene should start the WebGL renderer",
-		).toHaveAttribute("data-renderer", "webgl", { timeout: 15000 });
-		const origin = new URL(page.url()).origin;
-		const requests: string[] = [];
-		const sockets: string[] = [];
-		page.on("request", (request) => {
-			const target = new URL(request.url());
-			if (target.origin !== origin || target.pathname.startsWith("/api/"))
-				requests.push(`${request.method()} ${request.url()}`);
-		});
-		page.on("websocket", (socket) => sockets.push(socket.url()));
-		const press = (name: string) =>
-			page.getByRole("button", { name, exact: true }).click();
+		const trace = await traceHouseRequests(page);
+
 		// Act
 		await page.getByLabel("Select room").selectOption({ label: "Kitchen" });
-		for (const name of [
+		await pressControls(page, [
 			"Light",
 			"Close-up",
 			"Lower shades",
@@ -310,6 +332,23 @@ test.describe("3D house with WebGL", () => {
 			"All lights off",
 			"Raise temperature",
 			"Lower temperature",
+		]);
+		await page.getByLabel("Brightness").fill("30");
+
+		// Assert
+		expectNoServiceRequests(trace);
+	});
+
+	test("never contacts a service during navigation, the tour, or the 2D fallback", async ({
+		page,
+	}) => {
+		// Two WebGL initializations can take longer on a hosted software renderer.
+		test.setTimeout(60000);
+		// Arrange
+		const trace = await traceHouseRequests(page);
+
+		// Act
+		await pressControls(page, [
 			"Overview",
 			"Top view",
 			"Rotate left",
@@ -321,25 +360,22 @@ test.describe("3D house with WebGL", () => {
 			"Walk",
 			"Next view",
 			"Previous view",
-		])
-			await press(name);
-		await page.getByLabel("Brightness").fill("30");
+		]);
 		await page.keyboard.press("Escape");
-		await press("Tour");
-		await press("Stop tour");
-		await press("2D plan");
-		await press("Light");
-		await press("3D view");
+		await pressControls(page, [
+			"Tour",
+			"Stop tour",
+			"2D plan",
+			"Light",
+			"3D view",
+		]);
+
+		// Assert
 		await expect(
 			page.locator("[data-renderer]"),
-			"The scene should return after the plan",
+			"The WebGL scene should return after the 2D plan",
 		).toHaveAttribute("data-renderer", "webgl", { timeout: 15000 });
-		// Assert
-		expect(
-			requests,
-			"Simulated controls must not call the API, Home Assistant or any device",
-		).toEqual([]);
-		expect(sockets, "Simulated controls must not open a WebSocket").toEqual([]);
+		expectNoServiceRequests(trace);
 	});
 
 	test("keeps touch targets usable on a Pi kiosk", async ({ page }) => {
