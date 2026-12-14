@@ -1,6 +1,6 @@
 # Verify HomeOS voice and timers on a Raspberry Pi 5
 
-Use an authorized HomeOS HTTPS test preview with sample data that the Pi can reach. The standard Development preview binds to the HomeOS computer's loopback address. If that is the only preview running, arrange the isolated HTTPS test endpoint before starting the browser checks. Keep the test results with [MIG-14](../../MIGRATION.md#remaining-parity-and-rollout). The rollout rehearsal in MIG-18 also checks the panel after a restart.
+Use an authorized HomeOS HTTPS test preview with sample data that the Pi can reach. The standard Development preview binds to the HomeOS computer's loopback address. If that is the only preview running, arrange the isolated HTTPS test endpoint before starting the browser checks. Keep the test results with [MIG-18](../../MIGRATION.md#mig-18-progress). The rollout rehearsal also checks the panel after a restart.
 
 ## Prepare the Pi
 
