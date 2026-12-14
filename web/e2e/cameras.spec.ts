@@ -1,0 +1,181 @@
+import { expect, test } from "./fixtures";
+
+test("the demo camera wall opens a live preview and releases it on close", async ({
+	page,
+}) => {
+	// Arrange
+	await page.goto("/");
+	const navigation = page.getByRole("navigation", { name: "Dashboard" });
+
+	// Act
+	await navigation.getByRole("link", { name: "Cameras" }).click();
+	await page.getByRole("button", { name: "Open Demo entrance" }).click();
+
+	// Assert
+	const viewer = page.getByRole("dialog", { name: "Demo entrance" });
+	await expect(
+		viewer.getByRole("button", { name: "Close" }),
+		"Opening the named dialog should focus its first control",
+	).toBeFocused();
+	await expect(
+		viewer.getByRole("status"),
+		"The camera should report playback only after the clip starts",
+	).toHaveText("Live simulation");
+	await expect
+		.poll(
+			() =>
+				viewer
+					.locator("video")
+					.evaluate((video: HTMLVideoElement) => video.paused),
+			{ message: "The selected preview should actually play" },
+		)
+		.toBe(false);
+	await page.keyboard.press("Escape");
+	await expect(viewer, "Escape should close the viewer").toBeHidden();
+	await expect(
+		page.locator("video"),
+		"Closing should release the video element",
+	).toHaveCount(0);
+	await expect(
+		page.getByRole("button", { name: "Open Demo entrance" }),
+		"Closing should return focus to the camera tile",
+	).toBeFocused();
+});
+
+test("a failed stream falls back to a snapshot and can be retried", async ({
+	page,
+}) => {
+	// Arrange
+	await page.route("**/camera-demo/entrance.webm", (route) => route.abort());
+	await page.goto("/#cameras");
+
+	// Act
+	await page.getByRole("button", { name: "Open Demo entrance" }).click();
+
+	// Assert
+	const viewer = page.getByRole("dialog", { name: "Demo entrance" });
+	await expect(
+		viewer.getByRole("button", { name: "Close" }),
+		"Opening the named dialog should focus its first control",
+	).toBeFocused();
+	await expect(
+		viewer.getByRole("status"),
+		"A failed request should explain the snapshot fallback",
+	).toHaveText("Live preview unavailable. Showing the last snapshot.");
+	await expect(
+		viewer.getByRole("img", { name: "Demo entrance snapshot" }),
+		"The last snapshot should be readable after a stream error",
+	).toBeVisible();
+	await expect(
+		viewer.locator("video"),
+		"A snapshot should not keep a video player attached",
+	).toHaveCount(0);
+	await page.unroute("**/camera-demo/entrance.webm");
+	await viewer.getByRole("button", { name: "Retry live preview" }).click();
+	await expect(
+		viewer.getByRole("status"),
+		"The camera should report playback only after the clip starts",
+	).toHaveText("Live simulation");
+});
+
+test("a stalled preview stops waiting and displays a snapshot", async ({
+	page,
+}) => {
+	// Arrange
+	await page.clock.install();
+	await page.route("**/camera-demo/entrance.webm", () => {});
+	await page.goto("/#cameras");
+	await page.getByRole("button", { name: "Open Demo entrance" }).click();
+	const viewer = page.getByRole("dialog", { name: "Demo entrance" });
+	await expect(
+		viewer.getByRole("status"),
+		"The viewer should show a connecting state while media is pending",
+	).toHaveText("Connecting to live preview…");
+
+	// Act
+	await page.clock.fastForward(6100);
+
+	// Assert
+	await expect(
+		viewer.getByRole("img", { name: "Demo entrance snapshot" }),
+		"A stream that never starts should fall back to its snapshot",
+	).toBeVisible();
+});
+
+test("navigating away releases the playing media", async ({ page }) => {
+	// Arrange
+	await page.goto("/#cameras");
+	await page.getByRole("button", { name: "Open Demo entrance" }).click();
+	const viewer = page.getByRole("dialog", { name: "Demo entrance" });
+	await expect(
+		viewer.getByRole("status"),
+		"The stream needs to be playing before navigation",
+	).toHaveText("Live simulation");
+	const video = await viewer.locator("video").elementHandle();
+
+	// Act
+	await page.evaluate(() => {
+		window.location.hash = "overview";
+	});
+
+	// Assert
+	await expect(
+		page.locator("video"),
+		"Leaving the route should remove the camera player",
+	).toHaveCount(0);
+	expect(
+		await video?.evaluate((element) => ({
+			paused: (element as HTMLVideoElement).paused,
+			source: element.getAttribute("src"),
+		})),
+		"The old video should be paused and detached from its source",
+	).toEqual({ paused: true, source: null });
+});
+
+test("a snapshot-only camera never starts a stream", async ({ page }) => {
+	// Arrange
+	const requestedVideo: string[] = [];
+	page.on("request", (request) => {
+		if (request.url().endsWith(".webm")) requestedVideo.push(request.url());
+	});
+	await page.goto("/#cameras");
+
+	// Act
+	await page.getByRole("button", { name: "Open Demo courtyard" }).click();
+
+	// Assert
+	const viewer = page.getByRole("dialog", { name: "Demo courtyard" });
+	await expect(
+		viewer.getByRole("status"),
+		"The viewer should label snapshot-only feeds",
+	).toHaveText("Snapshot only");
+	await expect(
+		viewer.locator("video"),
+		"A snapshot should not keep a video player attached",
+	).toHaveCount(0);
+	expect(requestedVideo, "Snapshot-only fixtures do not fetch media").toEqual(
+		[],
+	);
+});
+
+test("the camera prototype stays out of non-development profiles", async ({
+	page,
+}) => {
+	// Arrange
+	await page.route("**/api/v1/capabilities", (route) =>
+		route.fulfill({ json: { profile: "Local", calendar: true, owners: [] } }),
+	);
+
+	// Act
+	await page.goto("/#cameras");
+
+	// Assert
+	await expect(
+		page.getByRole("link", { name: "Cameras" }),
+		"The synthetic route should be hidden from local installations",
+	).toHaveCount(0);
+	await expect(
+		page.getByRole("heading", { name: "Cameras" }),
+		"A direct URL must not expose the synthetic viewer in Local",
+	).toHaveCount(0);
+});

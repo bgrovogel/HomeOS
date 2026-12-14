@@ -5,6 +5,7 @@ import { hosting, profileOwners, readHosting } from "./src/core/hosting";
 import { Assistant } from "./src/features/assistant/assistant";
 import { Agenda } from "./src/features/calendar/agenda";
 import { formatDay, parseRange } from "./src/features/calendar/contract";
+import { CameraWall } from "./src/features/cameras/camera-wall";
 import { Chores } from "./src/features/chores/chores";
 import { DeviceSummary } from "./src/features/devices/device-summary";
 import { Devices } from "./src/features/devices/devices";
@@ -50,6 +51,7 @@ const panelRoutes: Partial<Record<Panel, string>> = {
 		Meals,
 		House,
 		Devices,
+		CameraWall,
 		DeviceSummary,
 		HomeAssistant,
 	],
@@ -62,8 +64,9 @@ class CalendarPreview {
 	protected readonly temporary = signal(false);
 	protected readonly calendarVersion = signal(0);
 	protected readonly refreshCalendar = (version: number) => version + 1;
-	protected readonly availableRoutes = routes.filter(
-		(item) =>
+	protected readonly availableRoutes = routes.filter((item) => {
+		if (item.id === "cameras") return this.host?.profile === "Development";
+		return (
 			(item.id !== "calendar" &&
 				item.id !== "profiles" &&
 				item.id !== "chores" &&
@@ -71,8 +74,9 @@ class CalendarPreview {
 				item.id !== "groceries" &&
 				item.id !== "meals" &&
 				item.id !== "devices") ||
-			this.host?.calendar,
-	);
+			this.host?.calendar
+		);
+	});
 	protected readonly navigation = signal(this.initialNavigation());
 
 	private initialNavigation() {
