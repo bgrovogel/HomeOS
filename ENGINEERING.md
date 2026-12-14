@@ -108,6 +108,12 @@ The importer validates top-level record groups, stages recognized sections in on
 
 Staging converts local appointments and household names for the pilot. It checks event counts, names, dates, times, repetition and skipped dates before creating the target. Other sections still need module-specific conversion and reconciliation. Do not import connections.json, account secrets, camera credentials or browser-local settings into Sections. Treat the resulting database and its backups as private.
 
+## Home Assistant account setup in the pilot
+
+In the HomeOS preview, open **Settings → Home Assistant → Sign in with a Home Assistant address**. Enter the address and complete sign-in on the Home Assistant page. Use HTTPS for Home Assistant on another machine. The account form also accepts HTTP for loopback addresses on the same machine. The saved refresh token is encrypted for the selected origin and client. Existing installations with a configured server can keep using their sign-in shortcut.
+
+Use the synthetic provider for development, and keep Local and Hybrid deployments on loopback until device pairing and permission checks are complete.
+
 ## Pilot install, start and diagnostics
 
 The scripts in [tools/pilot](tools/pilot) install, start, stop and inspect an isolated pilot of the .NET and Angular application. They need PowerShell 7 (the scripts refuse older versions). They are tested on Linux, and the Windows run is the CI `checks` job. They never touch the legacy dashboard, a live Home Assistant, an existing database or any account or device. Install does use the network to restore NuGet and npm packages with locked versions and `--ignore-scripts`, and diagnostics makes read-only HTTP requests to loopback and, when asked, to the named Home Assistant.

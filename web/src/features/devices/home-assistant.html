@@ -5,6 +5,14 @@
  @if(feed.snapshot()?.accountLinking){
  <button type="button" [disabled]="busy()" (click)="link()">{{linked() ? 'Relink account' : 'Link account'}}</button>
  }
+ <details [open]="feed.snapshot()?.accountLinking === false">
+ <summary>Sign in with a Home Assistant address</summary>
+ <form (submit)="$event.preventDefault(); link(accountAddress)">
+ <label for="home-assistant-account-address">Account sign-in address</label>
+ <input id="home-assistant-account-address" #accountAddress type="url" placeholder="https://homeassistant.example.invalid" maxlength="2048" autocomplete="off" required [disabled]="busy()" />
+ <button type="submit" [disabled]="busy()">Sign in with this address</button>
+ </form>
+ </details>
  <details>
  <summary>Manual token or disconnect</summary>
  <p>Use a dedicated non-admin account. Enter the trusted server address and long-lived access token locally. Prefer HTTPS.</p>

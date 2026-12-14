@@ -64,11 +64,17 @@ export class DeviceFeed {
 	}
 
 	/** Asks HomeOS for the Home Assistant sign-in address, or null when it cannot start. */
-	async beginAccountLink() {
+	async beginAccountLink(url?: string) {
 		try {
 			const response = await fetch(`${endpoint}/account`, {
 				method: "POST",
 				signal: AbortSignal.timeout(5000),
+				...(url === undefined
+					? {}
+					: {
+							headers: { "Content-Type": "application/json" },
+							body: JSON.stringify({ url }),
+						}),
 			});
 			if (!response.ok) return null;
 			return v.parse(signInShape, await response.json()).location;

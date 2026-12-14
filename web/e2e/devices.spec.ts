@@ -81,50 +81,64 @@ test("Home Assistant links with a manual token without exposing it", async ({
 	).toBeVisible();
 });
 
-test("account linking returns through the simulated Home Assistant sign-in", async ({
-	page,
-}) => {
-	// Arrange
-	await page.route(`${sampleServer}/**`, async (route) => {
-		const authorize = new URL(route.request().url());
-		const callback = new URL(authorize.searchParams.get("redirect_uri") ?? "");
-		callback.searchParams.set("code", "sample-code");
-		callback.searchParams.set(
-			"state",
-			authorize.searchParams.get("state") ?? "",
-		);
-		await route.fulfill({
-			status: 302,
-			headers: { Location: callback.toString() },
-		});
-	});
-	await page.goto("/#settings");
-	const card = page.getByRole("region", { name: "Home Assistant" });
-	// Act
-	await card
-		.getByRole("button", { name: "Link account", exact: true })
-		.click({ timeout: 3000 });
-	// Assert
-	await expect(
-		card.getByText("Account linked. Check the refresh status below."),
-		"The callback should report success",
-	).toBeVisible();
-	await expect(
-		card.getByText(/^Updated /),
-		"The linked account should read states",
-	).toBeVisible();
-	await expect(
+for (const server of [sampleServer, "https://settings-ha.test:8123"]) {
+	test(`Home Assistant account sign-in through ${server === sampleServer ? "the saved default" : "an address from Settings"}`, async ({
 		page,
-		"The one-time result should leave the address bar",
-	).toHaveURL(/\/#settings$/);
-	await page.goto(
-		"/api/v1/devices/account/callback?code=expired&state=unknown",
-	);
-	await expect(
-		page.getByText("Sign-in expired or failed. Try linking again."),
-		"A rejected callback should explain the failure",
-	).toBeVisible({ timeout: 3000 });
-});
+	}) => {
+		// Arrange
+		await page.route(`${server}/**`, async (route) => {
+			const authorize = new URL(route.request().url());
+			const callback = new URL(
+				authorize.searchParams.get("redirect_uri") ?? "",
+			);
+			callback.searchParams.set("code", "sample-code");
+			callback.searchParams.set(
+				"state",
+				authorize.searchParams.get("state") ?? "",
+			);
+			await route.fulfill({
+				status: 302,
+				headers: { Location: callback.toString() },
+			});
+		});
+		await page.goto("/#settings");
+		const card = page.getByRole("region", { name: "Home Assistant" });
+		// Act
+		if (server === sampleServer) {
+			await card
+				.getByRole("button", { name: "Link account", exact: true })
+				.click();
+		} else {
+			await card
+				.getByText("Sign in with a Home Assistant address", { exact: true })
+				.click();
+			await card.getByLabel("Account sign-in address").fill(server);
+			await card
+				.getByRole("button", { name: "Sign in with this address" })
+				.click();
+		}
+		// Assert
+		await expect(
+			card.getByText("Account linked. Check the refresh status below."),
+			"The callback should report success",
+		).toBeVisible();
+		await expect(
+			card.getByText(/^Updated /),
+			"The linked account should read states",
+		).toBeVisible();
+		await expect(
+			page,
+			"The one-time result should leave the address bar",
+		).toHaveURL(/\/#settings$/);
+		await page.goto(
+			"/api/v1/devices/account/callback?code=expired&state=unknown",
+		);
+		await expect(
+			page.getByText("Sign-in expired or failed. Try linking again."),
+			"A rejected callback should explain the failure",
+		).toBeVisible({ timeout: 3000 });
+	});
+}
 
 test("devices filter by search, category and availability and keep favorites on Overview", async ({
 	page,

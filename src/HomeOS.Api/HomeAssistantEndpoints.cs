@@ -15,6 +15,7 @@ internal static class HomeAssistantEndpoints
             .Produces<DeviceStatus>().ProducesProblem(400);
         devices.MapDelete("/connection", UnlinkAsync).WithSummary("Disconnect Home Assistant").Produces<DeviceStatus>();
         devices.MapPost("/account", Begin).WithSummary("Start Home Assistant account linking")
+            .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(8_192))
             .Produces<AccountSignIn>().ProducesProblem(400).Produces(404);
         devices.MapGet("/account/callback", FinishAsync).WithSummary("Finish Home Assistant account linking").Produces(303);
     }
@@ -37,10 +38,13 @@ internal static class HomeAssistantEndpoints
     private static async Task<DeviceStatus> UnlinkAsync(HomeAssistantMonitor monitor, HomeAssistantAccount account, CancellationToken token) =>
         Describe(await monitor.UnlinkAsync(token), account);
 
-    private static IResult Begin(HttpContext context, HomeAssistantAccount account)
+    private static IResult Begin(HttpContext context, HomeAssistantAccount account, AccountLinkRequest? address)
     {
-        if (account.Server is null) return Results.NotFound();
-        return account.Begin(context.Request.Headers.Origin.ToString()) is { } location
+        string? server = address is null ? account.Server : address.Address();
+        if (server is null)
+            return address is null ? Results.NotFound() : Results.Problem(statusCode: 400,
+                title: "Enter an HTTPS Home Assistant address or a same-computer HTTP address.");
+        return account.Begin(context.Request.Headers.Origin.ToString(), server, address is not null) is { } location
             ? Results.Ok(new AccountSignIn(location))
             : Results.Problem(statusCode: 400, title: "Start account linking from the HomeOS dashboard on this computer.");
     }
