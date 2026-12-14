@@ -30,6 +30,16 @@ internal static class KeyRing
             throw new InvalidOperationException($"{Setting} must be outside the database folder so backups do not carry the keys.");
         }
 
+        if (InsideRepository(directory))
+        {
+            throw new InvalidOperationException($"{Setting} must be outside any Git repository so the keys cannot be committed.");
+        }
+
+        if (UsesSymbolicLink(directory))
+        {
+            throw new InvalidOperationException($"{Setting} must not be or sit below a symbolic link or junction, so the keys stay where they appear to be.");
+        }
+
         return directory;
     }
 
@@ -41,6 +51,27 @@ internal static class KeyRing
             .PersistKeysToFileSystem(new DirectoryInfo(directory));
         if (OperatingSystem.IsWindows()) keys.ProtectKeysWithDpapi();
         else File.SetUnixFileMode(directory, OwnerOnly);
+    }
+
+    private static bool InsideRepository(string directory)
+    {
+        for (DirectoryInfo? folder = new(directory); folder is not null; folder = folder.Parent)
+        {
+            string marker = Path.Combine(folder.FullName, ".git");
+            if (Directory.Exists(marker) || File.Exists(marker)) return true;
+        }
+
+        return false;
+    }
+
+    private static bool UsesSymbolicLink(string directory)
+    {
+        for (DirectoryInfo? folder = new(directory); folder is not null; folder = folder.Parent)
+        {
+            if (folder.Exists && folder.LinkTarget is not null) return true;
+        }
+
+        return false;
     }
 
     private static bool IsInside(string folder, string directory)
