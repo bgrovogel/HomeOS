@@ -2,7 +2,7 @@
 
 [Migration tracker](MIGRATION.md) — existing feature parity comes before new features.
 
-[Project guide](README.md) · [Station budget](Shopping.md) · local equipment inventory
+[Project guide](README.md) · [Station budget](Shopping.md) · [Local references](docs/LOCAL-REFERENCES.md)
 
 **After migration — Google Calendar two-way sync.** Start with GGL-01 through GGL-04. Keep published ICS subscriptions read-only. Finish one project at a time. Run the relevant QA work alongside each change.
 
@@ -183,13 +183,13 @@
 
 ## Home Assistant and device control
 
-- [ ] HA-01 Verify the configured location coordinates, time zone, weather and sunrise settings in HA and HomeOS
+- [ ] HA-01 Verify the configured coordinates, time zone, weather and sunrise settings in HA and HomeOS
 - [ ] HA-02 Inventory linked entities, rooms, missing devices and supported actions
 - [ ] HA-03 Build a no-code device binding editor with names, icons, rooms and favorites
 - [ ] HA-04 Show live state changes and recover from disconnections without duplicate commands
 - [ ] HA-05 Add permission-checked commands with pending, confirmed, failed and unavailable states
 - [ ] HA-06 Document local versus cloud dependencies and test internet outages for each integration
-- [ ] HA-07 Verify UniFi Network and Protect inventory against UniFi.csv and flag offline equipment
+- [ ] HA-07 Verify UniFi Network and Protect inventory against the local equipment inventory and flag offline equipment
 - [ ] HA-08 Integrate Aladdin Connect garage status and confirmed authorized actions
 - [ ] HA-09 Integrate Denon AVR power, inputs, zones and volume limits
 - [ ] HA-10 Integrate Roborock room cleaning, docking and maintenance reminders

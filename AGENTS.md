@@ -7,6 +7,7 @@ Read these guides before implementing or reviewing a change. They apply to peopl
 - [Engineering guide](ENGINEERING.md) explains the isolated preview and local verification.
 - [Migration tracker](MIGRATION.md) sets the current order of work. Use the [backlog](BACKLOG.md) once the tracked migration is complete.
 - [Repository map](MAP.md) locates the owning module and its README.
+- [Local household references](docs/LOCAL-REFERENCES.md) explains where to find installation-specific material.
 
 ## Working in HomeOS
 

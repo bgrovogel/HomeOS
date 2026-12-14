@@ -6,8 +6,8 @@
 - Keep one dashboard for family schedules, groceries, meals and recipes, profiles, chores, rewards, voice commands, devices, cameras, and the 3D house.
 - Let the household move, resize, hide, and reset supported dashboard panels through the interface. Preserve settings per screen and provide touch and keyboard controls.
 - Profiles support adding and removing people, editing names and pictures, and preserving their shared records after removal. Assign calendars and user-facing items to the correct family member. Start with Google, Apple, and Outlook calendar support.
-- Prefer live camera views with graceful fallback when a stream is unavailable. Keep UniFi Protect as the recording system and Home Assistant as the device integration layer. See the local equipment inventory and [device integration backlog](../BACKLOG.md#ha).
-- The household is in the configured location. Use installation configuration for location and time zone so other installations can choose their own.
+- Prefer live camera views with graceful fallback when a stream is unavailable. Keep UniFi Protect as the recording system and Home Assistant as the device integration layer. See the [local inventory](LOCAL-REFERENCES.md) and [device integration backlog](../BACKLOG.md#ha).
+- Use installation configuration for location and time zone. Record household-specific choices in the [local references](LOCAL-REFERENCES.md).
 - Use the [3D reference](HOUSE-3D.md) when correcting and animating the floor plan.
 
 ## Engineering and rollout

@@ -134,7 +134,7 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 
 | ID | Legacy feature or entry point | Legacy source | New-app equivalent | Owner | Status | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| J1 | Reference documents: station shopping list, network equipment list, 3D house reference | `Shopping.md`, `UniFi.csv`, `docs/HOUSE-3D.md` | Stay as documents | None | Not applicable | Not app features. Not migrated and not to be copied into the app |
+| J1 | Reference documents: station shopping list, network equipment list, 3D house reference | `Shopping.md`, `docs/LOCAL-REFERENCES.md`, `docs/HOUSE-3D.md` | Stay as documents | None | Not applicable | Not app features. Not migrated and not to be copied into the app |
 | J2 | Home Assistant OS in a VirtualBox VM on the dashboard PC | README, `Start-HomeOS.cmd` | Not part of the app. HA stays independent | OPS-06 | Unknown | Reboot and health handling for the VM is undecided. The live HA is out of bounds for Forge |
 | J3 | Backup of the legacy `private/` folder, restore by copying it back | README | `restore-copy` for the pilot database. Key ring backed up separately | OPS-05, MIG-19 | Partial | No backup procedure for the new store beyond the pre-upgrade snapshot. Backup location and retention are undecided |
 | J4 | Physical Pi 5 kiosk behavior (cold boot, recovery, rotation, sleep, wake, Ethernet loss, 24-hour load) | STANDARDS.md Pi 5 acceptance | Chrome viewport tests only | MIG-18, OPS-09 to OPS-12 | Not started | No Pi available to Forge. Emulation cannot certify physical behavior |
