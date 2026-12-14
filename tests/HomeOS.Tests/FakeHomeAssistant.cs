@@ -11,6 +11,7 @@ internal sealed class FakeHomeAssistant : HttpMessageHandler
 
     public string StatesBody { get; set; } = HomeAssistantFixtures.States;
     public HttpStatusCode StatesStatus { get; set; } = HttpStatusCode.OK;
+    public HttpStatusCode RevocationStatus { get; set; } = HttpStatusCode.OK;
     public bool Unreachable { get; set; }
     public bool RejectCodes { get; set; }
     public bool OmitRefreshToken { get; set; }
@@ -26,6 +27,11 @@ internal sealed class FakeHomeAssistant : HttpMessageHandler
         Requests.Enqueue($"{request.Method} {request.RequestUri} {authorization}");
         if (Unreachable) throw new HttpRequestException("Synthetic network failure.");
         string path = request.RequestUri!.AbsolutePath;
+        if (request.Method == HttpMethod.Post && path == "/auth/revoke")
+        {
+            TokenForms.Enqueue(await request.Content!.ReadAsStringAsync(cancellationToken));
+            return new HttpResponseMessage(RevocationStatus);
+        }
         if (request.Method == HttpMethod.Post && path == "/auth/token")
         {
             string form = await request.Content!.ReadAsStringAsync(cancellationToken);
