@@ -2,7 +2,7 @@
 
 The working Node dashboard remains authoritative. Move one existing behavior at a time into the .NET and Angular application. Do not begin new feature work in [BACKLOG.md](BACKLOG.md) until the migration and cutover are verified. Follow [the engineering standard](STANDARDS.md).
 
-For each slice record the source behavior, write and run a failing test, implement the minimum behavior, refactor and run both suites. Use sanitized fixtures. Record evidence and check off completed outcomes. Verify the private remote and inspect CI. Preserve user edits and stop before any live data conversion, account link or cutover needing owner involvement.
+For each slice record the source behavior, write and run a failing test, implement the minimum behavior, refactor and run both suites. Use sanitized fixtures. Record evidence and check off completed outcomes. Verify the public changes contain synthetic fixtures and inspect CI. Preserve user edits and stop before any live data conversion, account link or cutover needing owner involvement.
 
 ## Foundation
 
