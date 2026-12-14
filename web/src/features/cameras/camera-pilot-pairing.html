@@ -1,0 +1,17 @@
+<section aria-labelledby="camera-access-heading">
+	<h2 id="camera-access-heading">Camera pilot access</h2>
+	<p role="status">{{messages[state()]}}</p>
+	@if(state() === "unpaired"){
+		<form (submit)="$event.preventDefault(); pair(code)">
+			<label for="camera-pairing-code">One-time code</label>
+			<input id="camera-pairing-code" #code type="password" autocomplete="off" maxlength="48"
+				pattern="[0-9a-fA-F]{48}" required />
+			<button type="submit" [disabled]="busy()">Pair this browser</button>
+		</form>
+	} @else if(state() === "paired"){
+		<button type="button" (click)="revoke()" [disabled]="busy()">Remove camera access</button>
+	} @else if(state() === "unavailable"){
+		<button type="button" (click)="refresh()">Check again</button>
+	}
+	@if(error()) { <p role="alert">{{error()}}</p> }
+</section>

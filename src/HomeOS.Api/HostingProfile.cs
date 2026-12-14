@@ -73,6 +73,7 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
         services.AddSingleton<CalendarFeed>();
         services.AddHostedService(provider => provider.GetRequiredService<CalendarFeed>());
         HomeAssistantModule.Add(services, Samples);
+        if (Name == "Local") services.AddSingleton<CameraPilotAccess>();
     }
 
     private void AddProtection(IServiceCollection services)
@@ -89,8 +90,13 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
             app.MapGet("/api/v1/capabilities", () => new { profile = Name, calendar = false });
             return;
         }
-        app.MapGet("/api/v1/capabilities", (CalendarDatabase calendar) =>
-            new { profile = Name, calendar = true, owners = calendar.Owners() });
+        bool cameraPilot = Name == "Local" && app.Services.GetRequiredService<CameraPilotAccess>().Enabled;
+        if (cameraPilot)
+            app.MapGet("/api/v1/capabilities", (CalendarDatabase calendar) =>
+                new { profile = Name, calendar = true, owners = calendar.Owners(), cameraPilot = true });
+        else
+            app.MapGet("/api/v1/capabilities", (CalendarDatabase calendar) =>
+                new { profile = Name, calendar = true, owners = calendar.Owners() });
         if (Samples) app.Services.GetRequiredService<SqliteConnection>().Open();
         using IServiceScope scope = app.Services.CreateScope();
         CalendarDatabase seedStore = scope.ServiceProvider.GetRequiredService<CalendarDatabase>();
@@ -108,6 +114,7 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
         MealEndpoints.Map(app);
         CommandEndpoints.Map(app);
         HomeAssistantEndpoints.Map(app);
+        if (cameraPilot) CameraPilotEndpoints.Map(app);
         RouteGroupBuilder feeds = HouseholdWriteGate.SerializeWrites(app.MapGroup("/api/v1/calendar/feeds"));
         feeds.MapGet("", (CalendarFeed feed, Subscriptions subscriptions, CalendarDatabase store) =>
             feed.Status.Cast<object>().Concat(subscriptions.Status(store)));

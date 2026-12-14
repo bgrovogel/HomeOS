@@ -6,6 +6,7 @@ import { Assistant } from "./src/features/assistant/assistant";
 import { Agenda } from "./src/features/calendar/agenda";
 import { formatDay, parseRange } from "./src/features/calendar/contract";
 import { SetupCalendars } from "./src/features/calendar/setup-calendars";
+import { CameraPilotPairing } from "./src/features/cameras/camera-pilot-pairing";
 import { CameraWall } from "./src/features/cameras/camera-wall";
 import { Chores } from "./src/features/chores/chores";
 import { DeviceSummary } from "./src/features/devices/device-summary";
@@ -53,6 +54,7 @@ const panelRoutes: Partial<Record<Panel, string>> = {
 		House,
 		Devices,
 		CameraWall,
+		CameraPilotPairing,
 		DeviceSummary,
 		HomeAssistant,
 		SetupCalendars,
