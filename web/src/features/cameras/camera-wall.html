@@ -1,0 +1,60 @@
+<header class="wall-heading">
+	<h1>Cameras</h1>
+	<p>Simulated feeds for testing the camera dashboard.</p>
+</header>
+
+<section class="camera-grid" aria-label="Camera feeds">
+	@for (camera of cameras; track camera.id) {
+		<article>
+			<img [src]="camera.snapshot" alt="" width="640" height="360" />
+			<div class="card-details">
+				<div>
+					<h2>{{ camera.name }}</h2>
+					<p>{{ camera.stream ? "Live simulation" : "Snapshot only" }}</p>
+				</div>
+				<button type="button" (click)="open(camera, viewer)" [attr.aria-label]="'Open ' + camera.name">
+					Open
+				</button>
+			</div>
+		</article>
+	}
+</section>
+
+<dialog #viewer aria-labelledby="camera-viewer-title" (close)="closed()">
+	@if (active(); as session) {
+		<header class="viewer-heading">
+			<h2 id="camera-viewer-title">{{ session.camera.name }}</h2>
+			<button type="button" (click)="viewer.close()">Close</button>
+		</header>
+		<div class="viewport">
+			@if (playback() === "connecting" || playback() === "playing") {
+				@for (attempt of [session]; track attempt) {
+					<!-- biome-ignore lint/a11y/useMediaCaption: This generated clip has no audio track. -->
+					<video
+						#player
+						[src]="attempt.camera.stream"
+						[poster]="attempt.camera.snapshot"
+						[muted]="true"
+						[attr.aria-label]="attempt.camera.name"
+						autoplay
+						controls
+						loop
+						playsinline
+						(playing)="playing(attempt)"
+						(waiting)="waiting(attempt)"
+						(stalled)="waiting(attempt)"
+						(error)="failed(attempt)"
+					></video>
+				}
+			} @else {
+				<img [src]="session.camera.snapshot" alt="{{ session.camera.name }} snapshot" width="640" height="360" />
+			}
+		</div>
+		<div class="viewer-footer">
+			<p role="status">{{ playbackLabel[playback()] }}</p>
+			@if (playback() === "fallback") {
+				<button type="button" (click)="retry()">Retry live preview</button>
+			}
+		</div>
+	}
+</dialog>

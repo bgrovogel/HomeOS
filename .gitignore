@@ -13,6 +13,8 @@ survey/
 *.jpeg
 *.heic
 *.png
+!web/src/features/cameras/demo/entrance.png
+!web/src/features/cameras/demo/courtyard.png
 !docs/mig-13-grocery-list.png
 !docs/mig-13-meals.png
 !docs/mig-14-assistant-review.png
@@ -33,6 +35,9 @@ survey/
 !docs/mig-17/house-wall-dark.png
 !docs/mig-17/house-wall-light.png
 *.webp
+*.mp4
+*.webm
+!web/src/features/cameras/demo/entrance.webm
 *.pdf
 .dotnet/
 .sdk-cache/

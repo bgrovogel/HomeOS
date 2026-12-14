@@ -53,6 +53,13 @@
  }
 }
 @if(route() === 'devices'){<homeos-devices/>}
+@if(route() === 'cameras'){
+ @defer (on immediate) {
+  <homeos-camera-wall/>
+ } @placeholder {
+  <p>Loading cameras…</p>
+ }
+}
 @if(route() === 'meals'){
  @defer (on immediate) {
   <homeos-meals/>

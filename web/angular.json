@@ -17,6 +17,13 @@
 						"outputPath": "dist",
 						"index": "index.html",
 						"styles": ["style.css"],
+						"assets": [
+							{
+								"glob": "{courtyard.png,entrance.png,entrance.webm}",
+								"input": "src/features/cameras/demo",
+								"output": "camera-demo"
+							}
+						],
 						"optimization": true,
 						"budgets": [
 							{
