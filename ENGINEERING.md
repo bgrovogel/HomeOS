@@ -80,6 +80,7 @@ Local and Hybrid persist the Data Protection key ring to a directory outside the
 - Back up the key ring separately from the database, never in the same archive or folder. A database restored without its ring leaves every saved link stale. Never delete key files. Old keys are required to read older links and the ring adds new keys on its own schedule.
 - Never commit the ring. The `key-*.xml`, `*.pfx` and `*.p12` patterns are ignored.
 - Links saved before OPS-04 used a ring bound to the old content root path and cannot be read. After upgrading they show as stale. Remove each one and paste the provider link again. The old ring is left untouched.
+- OPS-04 is not complete. Plaintext legacy secrets, Windows ACL checks, non-Windows key protection, log redaction elsewhere and old-ring cleanup are tracked as OPS-04a to OPS-04e in [the operations backlog](BACKLOG.md#ops). Key ring location and the other open decisions wait for the owner.
 - Rollback: revert the OPS-04 change. Links saved before the change work again if the content root has not moved. Links saved afterwards become stale and must be linked again.
 
 The last good event snapshot lives in memory and refreshes every ten minutes. The pilot allows up to 24 distinct links and expects one active application instance per installation. Cloud exposes no feed endpoints.
