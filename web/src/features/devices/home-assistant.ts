@@ -47,18 +47,29 @@ export class HomeAssistant {
 		);
 	}
 
-	protected async connect(url: HTMLInputElement, token: HTMLInputElement) {
+	protected async connect(
+		url: HTMLInputElement,
+		token: HTMLInputElement,
+		confirmation: HTMLInputElement,
+	) {
 		if (this.busy()) return;
 		this.busy.set(true);
 		this.error.set("");
 		this.result.set("");
-		const saved = await this.feed.connect(url.value.trim(), token.value);
+		const saved = await this.feed.connect(
+			url.value.trim(),
+			token.value,
+			confirmation.checked,
+		);
 		this.busy.set(false);
 		if (!saved) {
-			this.error.set("Could not save. Check your entries or connection.");
+			this.error.set(
+				"Could not save. Check your address and token. For HTTP on another computer, use HTTPS or confirm unencrypted HTTP.",
+			);
 			return;
 		}
 		token.value = "";
+		confirmation.checked = false;
 	}
 
 	protected async disconnect() {

@@ -54,8 +54,12 @@ export class DeviceFeed {
 	}
 
 	/** Saves a manual link; the token goes only to HomeOS and is never kept in the page. */
-	async connect(url: string, token: string) {
-		return this.send("PUT", `${endpoint}/connection`, { url, token });
+	async connect(url: string, token: string, confirmUnencryptedHttp: boolean) {
+		return this.send("PUT", `${endpoint}/connection`, {
+			url,
+			token,
+			confirmUnencryptedHttp,
+		});
 	}
 
 	/** Removes the saved Home Assistant link. */

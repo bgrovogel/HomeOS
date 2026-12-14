@@ -17,7 +17,7 @@ public sealed class HomeAssistantGuardTests
     {
         var request = new HttpRequestMessage(new HttpMethod(method), new Uri(route, UriKind.Relative));
         if (route == Connection && method == "PUT")
-            request.Content = JsonContent.Create(new { url = HomeAssistantFixtures.Server, token = HomeAssistantFixtures.LongLivedToken });
+            request.Content = JsonContent.Create(new { url = HomeAssistantFixtures.Server, token = HomeAssistantFixtures.LongLivedToken, confirmUnencryptedHttp = true });
         if (host is not null) request.Headers.Host = host;
         if (origin is not null) request.Headers.TryAddWithoutValidation("Origin", origin);
         return request;
@@ -58,7 +58,7 @@ public sealed class HomeAssistantGuardTests
         await using var app = new HomeAssistantHost(fake);
         using HttpClient client = app.CreateClient();
         using HttpResponseMessage linked = await client.PutAsJsonAsync(new Uri(Connection, UriKind.Relative),
-            new { url = HomeAssistantFixtures.Server, token = HomeAssistantFixtures.LongLivedToken });
+            new { url = HomeAssistantFixtures.Server, token = HomeAssistantFixtures.LongLivedToken, confirmUnencryptedHttp = true });
         int before = fake.Requests.Count;
         string[] parts = route.Split(' ');
         using HttpRequestMessage request = Request(parts[0], parts[1], null, origin);

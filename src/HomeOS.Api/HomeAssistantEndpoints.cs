@@ -31,6 +31,8 @@ internal static class HomeAssistantEndpoints
     {
         if (body.Address() is not { } origin)
             return Results.Problem(statusCode: 400, title: "Enter an http or https Home Assistant address and an access token.");
+        if (body.RequiresConfirmation(origin))
+            return Results.Problem(statusCode: 400, title: "Use HTTPS or confirm unencrypted HTTP for Home Assistant on another computer.");
         DeviceSnapshot snapshot = await monitor.LinkAsync(new HomeAssistantLink(origin, store.Protect(body.Token!), null), token);
         return Results.Ok(Describe(snapshot, account));
     }

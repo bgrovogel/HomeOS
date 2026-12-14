@@ -21,7 +21,7 @@ public sealed class HomeAssistantApiTests
 
     private static Task<HttpResponseMessage> LinkTokenAsync(HttpClient client, string url = HomeAssistantFixtures.Server + "/lovelace/0",
         string? token = HomeAssistantFixtures.LongLivedToken) =>
-        client.PutAsJsonAsync(Connection, new { url, token });
+        client.PutAsJsonAsync(Connection, new { url, token, confirmUnencryptedHttp = true });
 
     internal static async Task<JsonElement> ReadAsync(HttpClient client)
     {
@@ -113,6 +113,38 @@ public sealed class HomeAssistantApiTests
         }
     }
 
+    [TestCase(false, "disconnected")]
+    [TestCase(true, "updated")]
+    public async Task RemoteHttpManualLinkRequiresExplicitConfirmation(bool previouslyLinked, string expectedStatus)
+    {
+        // Arrange
+        var fake = new FakeHomeAssistant();
+        await using var app = new HomeAssistantHost(fake);
+        using HttpClient client = app.CreateClient();
+        if (previouslyLinked)
+        {
+            using HttpResponseMessage initialLink = await LinkTokenAsync(client);
+            initialLink.EnsureSuccessStatusCode();
+        }
+
+        int requestCount = fake.Requests.Count;
+
+        // Act
+        using HttpResponseMessage response = await client.PutAsJsonAsync(Connection,
+            new { url = "http://other.test:8123", token = HomeAssistantFixtures.LongLivedToken });
+        JsonElement snapshot = await ReadAsync(client);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest),
+                "A new or replacement remote HTTP link requires explicit confirmation.");
+            Assert.That(fake.Requests, Has.Count.EqualTo(requestCount), "A rejected link must not send any request.");
+            Assert.That(snapshot.GetProperty("status").GetString(), Is.EqualTo(expectedStatus),
+                "A rejected link must keep the existing connection state.");
+        }
+    }
+
     [TestCase("ftp://ha.test", HomeAssistantFixtures.LongLivedToken)]
     [TestCase("http://user:secret@ha.test", HomeAssistantFixtures.LongLivedToken)]
     [TestCase("ha.test:8123", HomeAssistantFixtures.LongLivedToken)]
@@ -129,7 +161,7 @@ public sealed class HomeAssistantApiTests
         using HttpClient client = app.CreateClient();
 
         // Act
-        using HttpResponseMessage response = await client.PutAsJsonAsync(Connection, new { url, token });
+        using HttpResponseMessage response = await client.PutAsJsonAsync(Connection, new { url, token, confirmUnencryptedHttp = true });
 
         // Assert
         using (Assert.EnterMultipleScope())

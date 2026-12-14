@@ -10,7 +10,7 @@ const previewToken = "synthetic-preview-token";
 
 async function linkSample(request: APIRequestContext, token = previewToken) {
 	const response = await request.put(connection, {
-		data: { url: sampleServer, token },
+		data: { url: sampleServer, token, confirmUnencryptedHttp: true },
 	});
 	expect(
 		response.ok(),
@@ -51,6 +51,20 @@ test("Home Assistant links with a manual token without exposing it", async ({
 	await card.getByText("Manual token or disconnect", { exact: true }).click();
 	await card.getByLabel("Home Assistant address").fill(sampleServer);
 	await card.getByLabel("Long-lived access token").fill(previewToken);
+	const confirmation = card.getByLabel(
+		"Allow unencrypted HTTP on my trusted network",
+	);
+	await expect(confirmation, "HTTP consent starts unchecked").not.toBeChecked();
+	await card.getByRole("button", { name: "Connect", exact: true }).click();
+	await expect(
+		card.getByRole("alert"),
+		"A declined HTTP connection should explain the available options",
+	).toContainText("use HTTPS or confirm unencrypted HTTP");
+	await expect(
+		card.getByText("Disconnected", { exact: true }),
+		"Declining HTTP consent should leave Home Assistant disconnected",
+	).toBeVisible();
+	await confirmation.check();
 	await card.getByRole("button", { name: "Connect", exact: true }).click();
 	// Assert
 	await expect(
@@ -65,6 +79,7 @@ test("Home Assistant links with a manual token without exposing it", async ({
 		card.getByRole("button", { name: "Relink account" }),
 		"A linked home offers to relink",
 	).toBeVisible();
+	await expect(confirmation, "Saving consumes HTTP consent").not.toBeChecked();
 	await capture(page, "mig-15-home-assistant-linking");
 	const status = await (await page.request.get("/api/v1/devices")).text();
 	expect(status, "The browser must never receive the token").not.toContain(

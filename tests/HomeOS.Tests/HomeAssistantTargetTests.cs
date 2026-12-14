@@ -31,7 +31,7 @@ public sealed class HomeAssistantTargetTests
         using HttpClient client = app.CreateClient();
 
         // Act
-        using HttpResponseMessage response = await client.PutAsJsonAsync(Connection, new { url, token = HomeAssistantFixtures.LongLivedToken });
+        using HttpResponseMessage response = await client.PutAsJsonAsync(Connection, new { url, token = HomeAssistantFixtures.LongLivedToken, confirmUnencryptedHttp = true });
 
         // Assert
         using (Assert.EnterMultipleScope())
@@ -45,11 +45,11 @@ public sealed class HomeAssistantTargetTests
     [TestCase("http://10.1.2.3:8123")]
     [TestCase("http://172.16.4.5:8123")]
     [TestCase("http://homeassistant.local:8123")]
-    [TestCase("https://home.example")]
+    [TestCase("https://home.example", false)]
     [TestCase("http://[fd12:3456::10]:8123")]
-    [TestCase("http://127.0.0.1:18123")]
-    [TestCase("http://localhost:8123")]
-    public async Task HomeNetworkTargetsStillLink(string url)
+    [TestCase("http://127.0.0.1:18123", false)]
+    [TestCase("http://localhost:8123", false)]
+    public async Task HomeNetworkTargetsStillLink(string url, bool confirmUnencryptedHttp = true)
     {
         // Arrange
         var fake = new FakeHomeAssistant { Unreachable = true };
@@ -57,7 +57,7 @@ public sealed class HomeAssistantTargetTests
         using HttpClient client = app.CreateClient();
 
         // Act
-        using HttpResponseMessage response = await client.PutAsJsonAsync(Connection, new { url, token = HomeAssistantFixtures.LongLivedToken });
+        using HttpResponseMessage response = await client.PutAsJsonAsync(Connection, new { url, token = HomeAssistantFixtures.LongLivedToken, confirmUnencryptedHttp });
 
         // Assert
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), "Home Assistant lives on the LAN, so private and local addresses stay allowed.");
