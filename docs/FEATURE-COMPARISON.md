@@ -21,8 +21,8 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 
 | Status | Rows |
 | --- | ---: |
-| Migrated | 25 |
-| Partial | 26 |
+| Migrated | 26 |
+| Partial | 25 |
 | Not started | 3 |
 | Unassigned | 2 |
 | Unknown | 2 |
@@ -117,9 +117,9 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 
 | ID | Legacy feature or entry point | Legacy source | New-app equivalent | Owner | Status | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| H1 | Ask HomeOS typed commands: timers, add groceries, add or move calendar events with a review step | `commands.js` (`interpret`, `understandDate`) | `POST /api/v1/assistant/commands` and the Angular assistant handle timers, grocery edits and reviewed calendar changes. | MIG-14 | Partial | Browser tests verify the scoped commands and confirmation for spoken grocery edits. Finish parity evidence and sign-off. |
-| H2 | Local speech to text, up to 12 seconds of audio sent to the local server | `commands.js`, `mic.js`, `listen.ps1` | On-device browser recognition with text input fallback. | MIG-14 | Partial | The synthetic browser suite tests local-only recognition and unavailable or denied microphone states. Physical Pi recognition remains unverified. |
-| H3 | Browser timers with absolute deadlines, pause, resume, chime. Stored under `homeos.timers` | `commands.js` | Absolute-deadline timers in browser storage with pause, resume and chime. | MIG-14 | Partial | The browser suite covers the main lifecycle. Migration of timers from legacy storage and real kiosk audio need verification. |
+| H1 | Ask HomeOS typed commands: timers, add groceries, add or move calendar events with a review step | `commands.js` (`interpret`, `understandDate`) | `POST /api/v1/assistant/commands` and the Angular assistant handle timers, grocery edits and reviewed calendar changes. | MIG-14 | Migrated | Browser tests verify the scoped commands and confirmation for spoken grocery edits. |
+| H2 | Local speech to text, up to 12 seconds of audio sent to the local server | `commands.js`, `mic.js`, `listen.ps1` | On-device browser recognition with text input fallback. | MIG-14 | Partial | The synthetic browser suite tests local-only recognition and unavailable or denied microphone states. Verify physical Pi recognition and typing fallback under MIG-18. |
+| H3 | Browser timers with absolute deadlines, pause, resume, chime. Stored under `homeos.timers` | `commands.js` | Absolute-deadline timers in browser storage with pause, resume and chime. | MIG-14 | Partial | The browser suite covers the main lifecycle. Verify real kiosk audio under MIG-18. Decide how to handle legacy browser-local timers at cutover under MIG-19. |
 
 ## 3D house
 
