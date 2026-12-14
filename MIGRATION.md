@@ -82,6 +82,10 @@ Apply feature-level diagnostics as each migration slice lands. The diagnostics v
 - [ ] MIG-18 Verify clean install, startup, diagnostics, offline recovery, physical Pi behavior and feature-by-feature comparisons. Rehearse data migration on an isolated copy with permission.
 - [ ] MIG-19 Obtain owner approval for live backup, conversion and cutover. Verify recovery and retain rollback path before retiring legacy entry points.
 
+## Angular setup progress
+
+- MIG-15 and MIG-18 share a Settings entry point for Home Assistant, calendars and profiles. The [Home Assistant guide](docs/guides/CONNECT-HOME-ASSISTANT.md) explains sign-in and manual token setup. Windows Playwright verified direct links, inline help, and calendar changes appearing in the dashboard without reloading. Household credentials and camera gateway verification are separate from these synthetic checks.
+
 ## MIG-18 progress
 
 MIG-18 stays unchecked. This slice covers the parts that do not depend on MIG-15 to MIG-17. MIG-14 merged through pull request #29 while this was in review, and its rows are now Partial. Source behavior: the legacy start path in Start-HomeOS.cmd and server.mjs, recorded row by row in [the feature comparison](docs/FEATURE-COMPARISON.md).

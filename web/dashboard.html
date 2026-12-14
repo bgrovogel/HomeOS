@@ -1,22 +1,29 @@
-<main [attr.data-theme]="theme()" [style.zoom]="scale() + '%'" [attr.data-spacing]="spacing()">
+<main [attr.data-route]="route()" [attr.data-theme]="theme()" [style.zoom]="scale() + '%'" [attr.data-spacing]="spacing()">
 
- <header>
- <strong>HOMEOS</strong>
- <nav aria-label="Dashboard">
- @for(item of navigation(); track item.id){
- <a href="#{{item.id}}" [attr.aria-current]="route() === item.id ? 'page' : null">{{item.label}}</a>
- }
- </nav>
- @if(host?.calendar){<homeos-assistant (calendarChanged)="calendarVersion.update(refreshCalendar)"/>}
- @if(host?.calendar && (route() === 'overview' || route() === 'settings')){
- <fieldset class="panel-order">
- <legend>Panel order</legend>
- @for(name of choices; track name){
- <button type="button" [attr.aria-pressed]="panels()[0] === name" (click)="placeFirst(name)">{{name}} first</button>
- }
- </fieldset>
- }
+ <header class="app-header">
+  <div class="app-bar">
+   <a class="app-brand" href="#overview" aria-label="HomeOS overview"><span class="brand-mark" aria-hidden="true"></span><span>HomeOS</span></a>
+   @if(host?.calendar){<homeos-assistant (calendarChanged)="calendarVersion.update(refreshCalendar)"/>}
+  </div>
+  <nav aria-label="Dashboard">
+   @for(item of navigation(); track item.id){
+   <a href="#{{item.id}}" [attr.aria-current]="route() === item.id ? 'page' : null">{{item.label}}</a>
+   }
+  </nav>
  </header>
+ @if(route() === 'overview'){
+  <section class="overview-start" aria-labelledby="overview-heading">
+   <div>
+    <h1 id="overview-heading">Your home</h1>
+    @if(host){<span class="profile-label">{{host.profile}} mode</span>}
+    @if(host?.profile === 'Development'){<p>This preview uses sample data. Set up connections in Settings.</p>}
+    @else if(host?.calendar){<p>Manage calendars, devices, and the way your dashboard looks.</p>}
+    @else{<p>Explore the calendar import and 3D previews.</p>}
+   </div>
+   @if(host?.calendar){<a class="setup-primary" href="#settings">Set up HomeOS<span aria-hidden="true">↗</span></a>}
+  </section>
+ }
+
 @if(route() === 'profiles'){
  @defer (on immediate) {
   <homeos-profiles/>
@@ -60,7 +67,53 @@
   <p>Loading 3D house…</p>
  }
 }
- @if(route() === 'settings'){<h1>Settings</h1>@if(host?.calendar){<homeos-home-assistant/>}}
+ @if(route() === 'settings'){
+  <header class="settings-intro">
+   <h1>Settings</h1>
+   @if(host?.calendar){<p>Start with the people and connections you want to use.</p>}
+   @else{<p>Customize this screen.</p>}
+  </header>
+  @if(host?.calendar){
+   <div class="setup-area">
+   <nav class="setup-options" aria-label="Setup options">
+    <a href="#profiles"><span>Family profiles</span><small>Add the people who use HomeOS.</small></a>
+    <a href="#settings/calendar" [attr.aria-current]="settingsSection() === 'calendar' ? 'location' : null"><span>Connect a calendar</span><small>Google, Apple, or Outlook subscriptions.</small></a>
+    <a href="#settings/home-assistant" [attr.aria-current]="settingsSection() === 'home-assistant' ? 'location' : null"><span>Connect Home Assistant</span><small>Manage the connection that supplies your devices.</small></a>
+   </nav>
+   @if(settingsSection() === 'calendar'){
+    <homeos-setup-calendars (changed)="calendarVersion.update(refreshCalendar)"/>
+   }@else{
+    <section class="connection-panel" aria-label="Device connections">
+     <homeos-home-assistant/>
+     @if(host?.profile === 'Development'){
+      <p>Use the Local pilot to connect your home. This preview uses simulated devices.</p>
+     }@else{
+      <details class="connection-help">
+       <summary>How to connect Home Assistant</summary>
+       <ol>
+        <li>Enter the server address that opens Home Assistant. Leave off page paths such as <code>/config/dashboard</code>.</li>
+        <li>Choose <strong>Link account</strong> if your Home Assistant server is already configured. If you see <strong>Sign in with a Home Assistant address</strong>, you can enter an HTTPS address there. Approve the connection on Home Assistant.</li>
+        <li>If you need token setup, go to your Home Assistant profile, then <strong>Security → Long-lived access tokens</strong>. Create a token for HomeOS and enter it under <strong>Manual token or disconnect</strong>. Prefer HTTPS because HTTP leaves the token unencrypted in transit.</li>
+        <li>Open <a href="#devices">Devices</a> once the link reports an update.</li>
+       </ol>
+       <p><a href="https://contributors.home-assistant.io/core/internals/auth-api/#long-lived-access-tokens" target="_blank" rel="noopener noreferrer">Home Assistant help with access tokens</a></p>
+      </details>
+     }
+    </section>
+   }
+   </div>
+  }
+ }
+ @if(host?.calendar && (route() === 'overview' || route() === 'settings')){
+  <details class="view-customize">
+   <summary>Panel order</summary>
+   <fieldset class="panel-order" aria-label="Choose the first overview panel">
+    @for(name of choices; track name){
+     <button type="button" [attr.aria-pressed]="panels()[0] === name" (click)="placeFirst(name)">{{name}} first</button>
+    }
+   </fieldset>
+  </details>
+ }
  <details class="display-settings" [hidden]="route() !== 'overview' && route() !== 'settings'">
  <summary>Display settings</summary>
  <div>
@@ -129,7 +182,7 @@
  }
  }
  @else{
- <h1>Import preview</h1>
+ @if(route() === 'overview'){<h2>Import preview</h2>}@else{<h1>Import preview</h1>}
  <p>See the 7 days before and 92 days after a date. This preview does not connect to your calendar.</p>
  <form (submit)="$event.preventDefault(); preview(day.value)">
  <label>Reference date<input #day required type="date" [disabled]="busy()" /></label>
@@ -137,7 +190,7 @@
  </form>
  <output aria-live="polite">{{ message() }}</output>
  @if(host){
- <p>{{host.profile}} mode</p>
+ @if(route() !== 'overview'){<p>{{host.profile}} mode</p>}
  @if(!host.calendar){<p>Calendar storage is unavailable in this stateless deployment.</p>}
  }@else{<p role="alert">Could not verify hosting settings. Reload to retry.</p>}
  }

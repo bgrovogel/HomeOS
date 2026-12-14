@@ -5,6 +5,7 @@ import { hosting, profileOwners, readHosting } from "./src/core/hosting";
 import { Assistant } from "./src/features/assistant/assistant";
 import { Agenda } from "./src/features/calendar/agenda";
 import { formatDay, parseRange } from "./src/features/calendar/contract";
+import { SetupCalendars } from "./src/features/calendar/setup-calendars";
 import { Chores } from "./src/features/chores/chores";
 import { DeviceSummary } from "./src/features/devices/device-summary";
 import { Devices } from "./src/features/devices/devices";
@@ -52,6 +53,7 @@ const panelRoutes: Partial<Record<Panel, string>> = {
 		Devices,
 		DeviceSummary,
 		HomeAssistant,
+		SetupCalendars,
 	],
 	selector: "homeos-preview",
 	host: { "(window:hashchange)": "updateRoute()" },
@@ -114,17 +116,20 @@ class CalendarPreview {
 		this.saveNavigation([...this.availableRoutes]);
 	}
 
-	protected readonly route = signal(this.currentRoute());
-
-	private currentRoute() {
-		return (
-			this.navigation().find((item) => item.id === location.hash.slice(1))
-				?.id ?? "overview"
-		);
-	}
+	private readonly fragment = signal(location.hash.slice(1));
+	protected readonly route = computed(() => {
+		const [page] = this.fragment().split("/");
+		return this.navigation().find((item) => item.id === page)?.id ?? "overview";
+	});
+	protected readonly settingsSection = computed(() => {
+		const [, section] = this.fragment().split("/");
+		return section === "calendar" || section === "home-assistant"
+			? section
+			: "connections";
+	});
 
 	protected updateRoute() {
-		this.route.set(this.currentRoute());
+		this.fragment.set(location.hash.slice(1));
 	}
 	protected readonly choices = dashboardPanels;
 	protected readonly panels = signal(this.initialOrder());
@@ -170,7 +175,9 @@ class CalendarPreview {
 	}
 
 	protected readonly visible = signal<Record<Panel, boolean>>({
-		"Import preview": this.readSetting("visible.Import preview") !== "false",
+		"Import preview":
+			(this.readSetting("visible.Import preview") ??
+				String(this.defaultPanelVisibility("Import preview"))) === "true",
 		Calendar: this.readSetting("visible.Calendar") !== "false",
 		"Chores today": this.readSetting("visible.Chores today") !== "false",
 		"Reward points": this.readSetting("visible.Reward points") !== "false",
@@ -221,8 +228,16 @@ class CalendarPreview {
 		this.setSpacing("comfortable");
 		for (const panel of this.choices) {
 			this.setWidth(panel, "full");
-			this.setVisible(panel, true);
+			this.setVisible(panel, this.defaultPanelVisibility(panel));
 		}
+	}
+
+	private defaultPanelVisibility(panel: Panel) {
+		return (
+			panel !== "Import preview" ||
+			!this.host?.calendar ||
+			this.host.profile === "Development"
+		);
 	}
 
 	private readSetting(key: string): string | null {
