@@ -179,3 +179,131 @@ test("the camera prototype stays out of non-development profiles", async ({
 		"A direct URL must not expose the synthetic viewer in Local",
 	).toHaveCount(0);
 });
+
+test("the paired camera wall offers a snapshot when the relay cannot start", async ({
+	page,
+}) => {
+	// Arrange
+	await page.route("**/api/v1/capabilities", (route) =>
+		route.fulfill({
+			json: { profile: "Local", calendar: true, cameraPilot: true },
+		}),
+	);
+	await page.addInitScript(() =>
+		sessionStorage.setItem(
+			"homeos.cameraPilot.proof",
+			"1234567890abcdef".repeat(3),
+		),
+	);
+	await page.route("**/api/v1/camera-pilot/camera", (route) =>
+		route.fulfill({ json: { name: "Sample front entry", live: true } }),
+	);
+	await page.route("**/api/v1/camera-pilot/stream", (route) =>
+		route.fulfill({
+			status: route.request().method() === "DELETE" ? 204 : 502,
+		}),
+	);
+	await page.route("**/api/v1/camera-pilot/snapshot", (route) =>
+		route.fulfill({
+			path: "src/features/cameras/demo/entrance.png",
+			contentType: "image/png",
+		}),
+	);
+	await page.goto("/#cameras");
+
+	// Act
+	await page.getByRole("button", { name: "Watch live" }).click();
+
+	// Assert
+	await expect(
+		page.getByRole("status").filter({ hasText: "Showing a snapshot" }),
+		"The camera wall should say when it is displaying a still",
+	).toBeVisible();
+	await expect(
+		page.getByRole("img", { name: "Sample front entry snapshot" }),
+		"The authenticated still should replace the video",
+	).toBeVisible();
+	await page.getByRole("button", { name: "Close camera" }).click();
+	await expect(
+		page.getByRole("img", { name: "Sample front entry snapshot" }),
+		"Closing should release and hide the still",
+	).toHaveCount(0);
+});
+
+test("returning to Cameras waits for the previous route to release its relay", async ({
+	page,
+}) => {
+	// Arrange
+	let releaseRequest: () => void = () => undefined;
+	let releaseClose: () => void = () => undefined;
+	const oldRequest = new Promise<void>((resolve) => {
+		releaseRequest = resolve;
+	});
+	const oldClose = new Promise<void>((resolve) => {
+		releaseClose = resolve;
+	});
+	let opens = 0;
+	let closes = 0;
+	await page.route("**/api/v1/capabilities", (route) =>
+		route.fulfill({
+			json: { profile: "Local", calendar: true, cameraPilot: true },
+		}),
+	);
+	await page.addInitScript(() =>
+		sessionStorage.setItem(
+			"homeos.cameraPilot.proof",
+			"abcdef0123456789".repeat(3),
+		),
+	);
+	await page.route("**/api/v1/camera-pilot/camera", (route) =>
+		route.fulfill({ json: { name: "Sample front entry", live: true } }),
+	);
+	await page.route("**/api/v1/camera-pilot/stream", async (route) => {
+		if (route.request().method() === "POST") {
+			opens += 1;
+			if (opens === 1) await oldRequest;
+			await route.fulfill({ status: 502 }).catch(() => undefined);
+		} else {
+			closes += 1;
+			if (closes === 1) await oldClose;
+			await route.fulfill({ status: 204 });
+		}
+	});
+	await page.route("**/api/v1/camera-pilot/snapshot", (route) =>
+		route.fulfill({ status: 502 }),
+	);
+	await page.goto("/#cameras");
+	await page.getByRole("button", { name: "Watch live" }).click();
+	await expect
+		.poll(() => opens, { message: "The initial relay should open" })
+		.toBe(1);
+
+	// Act
+	await page.evaluate(() => {
+		location.hash = "#devices";
+	});
+	await expect
+		.poll(() => closes, { message: "Leaving Cameras should request release" })
+		.toBe(1);
+	releaseRequest();
+	await page.evaluate(() => {
+		location.hash = "#cameras";
+	});
+	await page.getByRole("button", { name: "Watch live" }).click();
+
+	// Assert
+	try {
+		await page.waitForFunction(() =>
+			document
+				.querySelector(".wall-heading [role=status]")
+				?.textContent?.includes("Connecting"),
+		);
+		await new Promise<void>((resolve) => setTimeout(resolve, 200));
+		expect(opens, "The new viewer must wait for the delayed release").toBe(1);
+	} finally {
+		releaseClose();
+	}
+	await expect
+		.poll(() => opens, { message: "The new stream can start after release" })
+		.toBe(2);
+});

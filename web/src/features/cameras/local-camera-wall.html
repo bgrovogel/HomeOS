@@ -1,0 +1,22 @@
+<header class="wall-heading">
+	<h1>Cameras</h1>
+	<p role="status">{{status()}}</p>
+</header>
+@if (camera(); as selected) {
+	<section aria-label="Camera feeds">
+		<h2>{{selected.name}}</h2>
+		<button type="button" (click)="open(player)" [disabled]="watching()">Watch live</button>
+		@if (watching()) {
+			<button type="button" (click)="close()">Close camera</button>
+		}
+		<!-- biome-ignore lint/a11y/useMediaCaption: The initial pilot plays camera video muted. -->
+		<video #player [style.display]="!watching() || snapshot() ? 'none' : null" [muted]="true" autoplay controls playsinline
+			[attr.aria-label]="selected.name" (playing)="playing()"></video>
+		@if (snapshot()) {
+			@if (selected.live) { <button type="button" (click)="retry(player)">Retry live</button> }
+			<img [src]="snapshot()" alt="{{selected.name}} snapshot" width="640" height="360" />
+		}
+	</section>
+} @else {
+	<a href="#settings/home-assistant">Open Home Assistant Settings</a>
+}

@@ -73,7 +73,12 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
         services.AddSingleton<CalendarFeed>();
         services.AddHostedService(provider => provider.GetRequiredService<CalendarFeed>());
         HomeAssistantModule.Add(services, Samples);
-        if (Name == "Local") services.AddSingleton<CameraPilotAccess>();
+        if (Name == "Local")
+        {
+            services.AddSingleton<CameraPilotAccess>();
+            services.AddSingleton<HomeAssistantCameraStream>();
+            services.AddSingleton<CameraPilotRelay>();
+        }
     }
 
     private void AddProtection(IServiceCollection services)

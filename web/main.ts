@@ -8,6 +8,7 @@ import { formatDay, parseRange } from "./src/features/calendar/contract";
 import { SetupCalendars } from "./src/features/calendar/setup-calendars";
 import { CameraPilotPairing } from "./src/features/cameras/camera-pilot-pairing";
 import { CameraWall } from "./src/features/cameras/camera-wall";
+import { LocalCameraWall } from "./src/features/cameras/local-camera-wall";
 import { Chores } from "./src/features/chores/chores";
 import { DeviceSummary } from "./src/features/devices/device-summary";
 import { Devices } from "./src/features/devices/devices";
@@ -54,6 +55,7 @@ const panelRoutes: Partial<Record<Panel, string>> = {
 		House,
 		Devices,
 		CameraWall,
+		LocalCameraWall,
 		CameraPilotPairing,
 		DeviceSummary,
 		HomeAssistant,
@@ -69,7 +71,11 @@ class CalendarPreview {
 	protected readonly calendarVersion = signal(0);
 	protected readonly refreshCalendar = (version: number) => version + 1;
 	protected readonly availableRoutes = routes.filter((item) => {
-		if (item.id === "cameras") return this.host?.profile === "Development";
+		if (item.id === "cameras")
+			return (
+				this.host?.profile === "Development" ||
+				(this.host?.profile === "Local" && this.host.cameraPilot)
+			);
 		return (
 			(item.id !== "calendar" &&
 				item.id !== "profiles" &&

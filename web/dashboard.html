@@ -55,7 +55,8 @@
 @if(route() === 'devices'){<homeos-devices/>}
 @if(route() === 'cameras'){
  @defer (on immediate) {
-  <homeos-camera-wall/>
+  @if(host?.profile === 'Local') { <homeos-local-camera-wall/> }
+  @else { <homeos-camera-wall/> }
  } @placeholder {
   <p>Loading cameras…</p>
  }

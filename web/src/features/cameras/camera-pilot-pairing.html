@@ -2,6 +2,7 @@
 	<h2 id="camera-access-heading">Camera pilot access</h2>
 	<p role="status">{{messages[state()]}}</p>
 	@if(state() === "unpaired"){
+		<p>Use the tab you paired before, or ask the host operator for a fresh code.</p>
 		<form (submit)="$event.preventDefault(); pair(code)">
 			<label for="camera-pairing-code">One-time code</label>
 			<input id="camera-pairing-code" #code type="password" autocomplete="off" maxlength="48"

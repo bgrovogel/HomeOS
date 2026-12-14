@@ -11,6 +11,7 @@ internal static class HomeAssistantModule
             {
                 AllowAutoRedirect = false,
                 UseCookies = false,
+                AutomaticDecompression = System.Net.DecompressionMethods.All,
                 PooledConnectionLifetime = TimeSpan.FromMinutes(5),
                 ConnectCallback = HomeAssistantTarget.ConnectAsync
             };
