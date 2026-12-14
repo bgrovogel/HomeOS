@@ -52,6 +52,7 @@ Keep operational diagnostics local by default. Record analytics about household 
 - Get an independent review from Sentinel on every pull request.
 - Record the owner's approval as a GitHub pull request approval on the bot account's pull requests.
 - Merge into main only after Sentinel's review, the owner's approval and passing results from every CI job. Record any exception with owner and expiry.
+- Temporary migration approval exception, granted by the repository owner (@bgrovogel) on December 14, 2026. The agent may merge reviewed migration pull requests without a separate owner approval for each PR. This expires when the owner withdraws it or before MIG-19 live cutover, whichever comes first. Review, verification and approval for live changes still apply.
 - GitHub does not enforce these rules on this repository, and branch protection is not enabled. Each contributor and coding agent follows them, and the reviewer checks them before merging. If a commit reaches main outside a pull request, report it to the owner and do not rewrite main's history.
 
 ## Test and release policy

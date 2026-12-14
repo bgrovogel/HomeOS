@@ -5,7 +5,7 @@ using System.Security.Cryptography;
 namespace HomeOS.Api;
 
 /// <summary>Home Assistant OAuth account linking and bearer selection, ported from the legacy ha-auth module.</summary>
-internal sealed class HomeAssistantAccount : IDisposable
+internal sealed partial class HomeAssistantAccount : IDisposable
 {
     internal const string CallbackPath = "api/v1/devices/account/callback";
     private const int MaximumPending = 16;
@@ -17,16 +17,18 @@ internal sealed class HomeAssistantAccount : IDisposable
     private readonly HttpClient client;
     private readonly TimeProvider clock;
     private readonly HomeAssistantLinkStore store;
+    private readonly ILogger<HomeAssistantAccount> logger;
     private CachedAccess? access;
     private long generation;
 
     public HomeAssistantAccount(HomeAssistantTransport transport, IConfiguration configuration, HostingProfile profile,
-        TimeProvider clock, HomeAssistantLinkStore store)
+        TimeProvider clock, HomeAssistantLinkStore store, ILogger<HomeAssistantAccount> logger)
     {
         Server = ServerOrigin(configuration["HomeOS:HomeAssistant:Url"] ?? (profile.Samples ? SampleHomeAssistant.Origin : null));
         client = new HttpClient(transport.Handler, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(12) };
         this.clock = clock;
         this.store = store;
+        this.logger = logger;
     }
 
     /// <summary>The configured Home Assistant origin for account linking, or null when account linking is off.</summary>
@@ -126,18 +128,31 @@ internal sealed class HomeAssistantAccount : IDisposable
         if (link.ClientId is null || !TargetsLinkedServer(link)) return;
         try
         {
-            using var content = new FormUrlEncodedContent(new Dictionary<string, string>
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+            deadline.CancelAfter(client.Timeout);
+            string refreshToken = store.UnprotectAccount(link);
+            using var content = new FormUrlEncodedContent([new("token", refreshToken)]);
+            using HttpResponseMessage response = await client.PostAsync(new Uri(link.Url + "/auth/revoke"), content, deadline.Token);
+            if (response.StatusCode is System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.MethodNotAllowed)
             {
-                ["token"] = store.UnprotectAccount(link),
-                ["action"] = "revoke"
-            });
-            using HttpResponseMessage response = await client.PostAsync(new Uri(link.Url + "/auth/token"), content, token);
+                // Older servers only offer the revocation action on the token endpoint.
+                using var legacyContent = new FormUrlEncodedContent([new("token", refreshToken), new("action", "revoke")]);
+                using HttpResponseMessage legacy = await client.PostAsync(new Uri(link.Url + "/auth/token"), legacyContent, deadline.Token);
+                legacy.EnsureSuccessStatusCode();
+                return;
+            }
+            response.EnsureSuccessStatusCode();
         }
         catch (Exception error) when (!token.IsCancellationRequested && error is HttpRequestException or TaskCanceledException or CryptographicException)
         {
-            // The local link is already removed; the dashboard still tells the user to end the session in Home Assistant.
+            int status = error is HttpRequestException { StatusCode: { } code } ? (int)code : 0;
+            LogRevocationFailed(logger, status);
         }
     }
+
+    [LoggerMessage(EventId = 3004, Level = LogLevel.Warning,
+        Message = "Home Assistant token revocation did not complete (status {StatusCode}). The local link was removed.")]
+    private static partial void LogRevocationFailed(ILogger logger, int statusCode);
 
     public void Dispose() => client.Dispose();
 

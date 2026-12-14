@@ -36,6 +36,8 @@ internal sealed class SampleHomeAssistant : HttpMessageHandler
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         string path = request.RequestUri!.AbsolutePath;
+        if (request.Method == HttpMethod.Post && path == "/auth/revoke")
+            return new HttpResponseMessage(HttpStatusCode.OK);
         if (request.Method == HttpMethod.Post && path == "/auth/token")
         {
             string form = await request.Content!.ReadAsStringAsync(cancellationToken);
