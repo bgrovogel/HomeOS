@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, existsSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, closeSync, copyFileSync, mkdirSync, mkdtempSync, existsSync, openSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer as createHttpServer } from "node:http";
 import { createServer as createTcpServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 // Exercises the pilot scripts with synthetic loopback services only. No HomeOS build, household data or live device is used.
 const pilot = path.dirname(fileURLToPath(import.meta.url));
@@ -27,13 +27,28 @@ function cleanEnvironment(extra = {}) {
 
 function run(script, args = [], extra = {}) {
  return new Promise((resolve, reject) => {
-  const child = spawn(powershell, ["-NoProfile", "-File", path.join(pilot, script), ...args], { env: cleanEnvironment(extra), stdio: ["ignore", "pipe", "pipe"] });
-  let stdout = "";
-  let stderr = "";
-  child.stdout.on("data", chunk => (stdout += chunk));
-  child.stderr.on("data", chunk => (stderr += chunk));
-  child.on("error", reject);
-  child.on("close", code => resolve({ code, stdout, stderr, output: stdout + stderr }));
+  // On Windows a background pilot can keep inherited pipe handles open after PowerShell exits.
+  const dir = mkdtempSync(path.join(temporary, "script-output-"));
+  const outPath = path.join(dir, "stdout");
+  const errPath = path.join(dir, "stderr");
+  const out = openSync(outPath, "wx");
+  let child;
+  try {
+   const err = openSync(errPath, "wx");
+   try {
+    child = spawn(powershell, ["-NoProfile", "-File", path.join(pilot, script), ...args], {
+     env: cleanEnvironment(extra), stdio: ["ignore", out, err],
+    });
+   } finally { closeSync(err); }
+  } finally { closeSync(out); }
+  child.once("error", reject);
+  child.once("exit", code => {
+   try {
+    const stdout = readFileSync(outPath, "utf8");
+    const stderr = readFileSync(errPath, "utf8");
+    resolve({ code, stdout, stderr, output: stdout + stderr });
+   } catch (error) { reject(error); }
+  });
  });
 }
 
@@ -538,9 +553,15 @@ function standInServices(root) {
   '  response.writeHead(upstream.status, { "Content-Type": "application/json" }); response.end(await upstream.text());',
   '}).listen(port, "127.0.0.1");',
  ].join("\n"));
- const launcher = process.platform === "win32" ? path.join(fakes, "dotnet.cmd") : path.join(fakes, "dotnet");
- writeFileSync(launcher, process.platform === "win32" ? '@echo off\r\n"' + process.execPath + '" "' + api + '" %*\r\n' : '#!/bin/sh\nexec "' + process.execPath + '" "' + api + '" "$@"\n');
- if (process.platform !== "win32") chmodSync(launcher, 0o755);
+ if (process.platform === "win32") {
+  // Use a real executable so the recorded PID owns the test API, rather than a cmd wrapper.
+  copyFileSync(process.execPath, path.join(fakes, "dotnet.exe"));
+  writeFileSync(path.join(root, "api", "HomeOS.Api.dll"), "import(" + JSON.stringify(pathToFileURL(api).href) + ");\n");
+ } else {
+  const launcher = path.join(fakes, "dotnet");
+  writeFileSync(launcher, '#!/bin/sh\nexec "' + process.execPath + '" "' + api + '" "$@"\n');
+  chmodSync(launcher, 0o755);
+ }
  return { fakes, seen: path.join(root, "seen-env.json") };
 }
 
