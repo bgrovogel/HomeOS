@@ -8,7 +8,7 @@ Open the Local pilot and select **Settings → Connect Home Assistant**. In Deve
 
 ## Manual token
 
-For installations that need a manual token, use a dedicated Home Assistant account with the least access it needs. In Home Assistant, open **Profile → Security → Long-lived access tokens**, create a token for HomeOS, and paste it under **Manual token or disconnect** in Settings. Prefer HTTPS. Plain HTTP transmits the token without transport encryption. Keep the token out of chat, screenshots, and Git.
+For installations that need a manual token, use a dedicated Home Assistant account with the least access it needs. In Home Assistant, open **Profile → Security → Long-lived access tokens**, create a token for HomeOS, and paste it under **Manual token or disconnect** in Settings. Use HTTPS for Home Assistant on another computer. If your trusted local installation requires HTTP, select **Allow unencrypted HTTP on my trusted network** before connecting. This sends the token without transport encryption. The confirmation applies when you save a new or replacement manual link. Keep the token out of chat, screenshots, and Git.
 
 ## Troubleshooting
 

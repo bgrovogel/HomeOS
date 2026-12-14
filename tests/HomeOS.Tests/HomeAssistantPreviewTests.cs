@@ -20,7 +20,7 @@ public sealed class HomeAssistantPreviewTests
         using HttpClient client = app.CreateClient();
 
         // Act
-        using HttpResponseMessage linked = await client.PutAsJsonAsync(Connection, new { url = "http://homeassistant.test:8123", token = "preview-token" });
+        using HttpResponseMessage linked = await client.PutAsJsonAsync(Connection, new { url = "http://homeassistant.test:8123", token = "preview-token", confirmUnencryptedHttp = true });
         JsonElement snapshot = await linked.Content.ReadFromJsonAsync<JsonElement>();
         string[] groups = [.. snapshot.GetProperty("entities").EnumerateArray().Select(entry => entry.GetProperty("group").GetString()!).Distinct()];
 
@@ -41,7 +41,7 @@ public sealed class HomeAssistantPreviewTests
         using HttpClient client = app.CreateClient();
 
         // Act
-        using HttpResponseMessage linked = await client.PutAsJsonAsync(Connection, new { url = "http://homeassistant.test:8123", token = "sample-offline" });
+        using HttpResponseMessage linked = await client.PutAsJsonAsync(Connection, new { url = "http://homeassistant.test:8123", token = "sample-offline", confirmUnencryptedHttp = true });
         JsonElement snapshot = await linked.Content.ReadFromJsonAsync<JsonElement>();
 
         // Assert

@@ -3,7 +3,8 @@ namespace HomeOS.Api;
 /// <summary>A manual link with a trusted Home Assistant address and a long-lived access token.</summary>
 /// <param name="Url">The Home Assistant address; only its origin is kept.</param>
 /// <param name="Token">The long-lived access token, protected before it is saved.</param>
-internal sealed record TokenLinkRequest(string? Url, string? Token)
+/// <param name="ConfirmUnencryptedHttp">Explicit consent to send the token over HTTP to another computer.</param>
+internal sealed record TokenLinkRequest(string? Url, string? Token, bool ConfirmUnencryptedHttp = false)
 {
     private const int MaximumUrl = 2048;
     private const int MaximumToken = 8192;
@@ -13,6 +14,13 @@ internal sealed record TokenLinkRequest(string? Url, string? Token)
     {
         if (string.IsNullOrWhiteSpace(Token) || Token.Length > MaximumToken || Token.Any(char.IsControl)) return null;
         return Origin(Url);
+    }
+
+    /// <summary>Reports whether the validated origin needs explicit HTTP consent.</summary>
+    internal bool RequiresConfirmation(string origin)
+    {
+        var address = new Uri(origin);
+        return !ConfirmUnencryptedHttp && address.Scheme == Uri.UriSchemeHttp && !HomeAssistantTarget.IsLoopback(address);
     }
 
     internal static string? Origin(string? value)

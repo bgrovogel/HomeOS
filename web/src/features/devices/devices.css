@@ -53,3 +53,15 @@
 	gap: 0.5rem;
 	max-width: 32rem;
 }
+
+.home-assistant .http-confirmation {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 2.75rem;
+}
+
+.home-assistant .http-confirmation input {
+	flex: none;
+	min-height: auto;
+}

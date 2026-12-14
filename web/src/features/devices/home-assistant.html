@@ -15,12 +15,14 @@
  </details>
  <details>
  <summary>Manual token or disconnect</summary>
- <p>Use a dedicated non-admin account. Enter the trusted server address and long-lived access token locally. Prefer HTTPS.</p>
- <form (submit)="$event.preventDefault(); connect(address, secret)">
+ <p>Use a dedicated non-admin account. Enter the trusted server address and long-lived access token locally. Use HTTPS for another computer.</p>
+ <form (submit)="$event.preventDefault(); connect(address, secret, confirmation)">
  <label for="home-assistant-url">Home Assistant address</label>
- <input id="home-assistant-url" #address type="url" placeholder="https://home.example" maxlength="2048" autocomplete="off" required [disabled]="busy()" />
+ <input id="home-assistant-url" #address (input)="confirmation.checked = false" type="url" placeholder="https://home.example" maxlength="2048" autocomplete="off" required [disabled]="busy()" />
  <label for="home-assistant-token">Long-lived access token</label>
  <input id="home-assistant-token" #secret type="password" maxlength="8192" autocomplete="off" required [disabled]="busy()" />
+ <label class="http-confirmation"><input #confirmation type="checkbox" aria-describedby="home-assistant-http-warning" [disabled]="busy()" /> Allow unencrypted HTTP on my trusted network</label>
+ <p id="home-assistant-http-warning">Use this only if your local Home Assistant instance requires HTTP. The token will travel without encryption.</p>
  <button type="submit" [disabled]="busy()">Connect</button>
  </form>
  <button type="button" [disabled]="busy()" (click)="disconnect()">Disconnect</button>

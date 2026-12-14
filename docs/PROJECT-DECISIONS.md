@@ -15,7 +15,7 @@
 
 - Pair each wall panel with a short-lived, single-use code generated in HomeOS settings. Use HTTPS for panel traffic, narrowly scoped permissions for cameras, and revocable sessions. Keep administration separate from kiosk access. [OWASP session guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet)
 - Use on-device browser speech with typing as the first-release fallback. Verify microphone permission, language pack availability, and recognition on a physical Pi 5. [MDN on-device speech](https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API/Using_the_Web_Speech_API)
-- Make Home Assistant account sign-in the default. Keep manual tokens as an explicit local administrator fallback. Require HTTPS for connections carrying credentials across the LAN. Allow HTTP only for same-host loopback development or local installations. Use server-side credentials and opaque camera keys. [Home Assistant authentication](https://contributors.home-assistant.io/core/internals/auth-api/)
+- Make Home Assistant account sign-in the default. Keep manual tokens as an explicit local administrator fallback. Use HTTPS for connections carrying credentials across the LAN. Same-host loopback can use HTTP. During migration, the manual fallback in Settings also allows a trusted network HTTP link after explicit confirmation. Saved links continue to refresh while the final transport policy is tracked in [issue #55](https://github.com/bgrovogel/HomeOS/issues/55). Use server-side credentials and opaque camera keys. [Home Assistant authentication](https://contributors.home-assistant.io/core/internals/auth-api/)
 
 ## Engineering and rollout
 

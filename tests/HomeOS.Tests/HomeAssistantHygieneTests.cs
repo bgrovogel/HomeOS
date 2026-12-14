@@ -27,7 +27,7 @@ public sealed class HomeAssistantHygieneTests
                 household: Guid.NewGuid().ToString(), keys: new EphemeralDataProtectionProvider());
             using HttpClient client = app.CreateClient();
             using HttpResponseMessage linked = await client.PutAsJsonAsync(Connection,
-                new { url = HomeAssistantFixtures.Server, token = HomeAssistantFixtures.LongLivedToken });
+                new { url = HomeAssistantFixtures.Server, token = HomeAssistantFixtures.LongLivedToken, confirmUnencryptedHttp = true });
             string ciphertext = JsonElement.Parse(HomeAssistantApiTests.ReadSections(database)).GetProperty("secret").GetString()!;
 
             // Act
@@ -106,7 +106,7 @@ public sealed class HomeAssistantHygieneTests
         await using var app = new HomeAssistantHost(fake);
         using HttpClient client = app.CreateClient();
         using HttpResponseMessage linked = await client.PutAsJsonAsync(Connection,
-            new { url = HomeAssistantFixtures.Server, token = HomeAssistantFixtures.LongLivedToken });
+            new { url = HomeAssistantFixtures.Server, token = HomeAssistantFixtures.LongLivedToken, confirmUnencryptedHttp = true });
         int before = fake.Requests.Count;
 
         // Act

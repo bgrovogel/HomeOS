@@ -29,6 +29,10 @@ internal static class HomeAssistantTarget
         return bytes[0] == 0 || (bytes[0] == 169 && bytes[1] == 254) || bytes[0] >= 224;
     }
 
+    /// <summary>Reports whether an origin points to the same computer.</summary>
+    internal static bool IsLoopback(Uri address) =>
+        address.Host == "localhost" || (IPAddress.TryParse(address.DnsSafeHost, out IPAddress? ip) && IPAddress.IsLoopback(ip));
+
     /// <summary>Returns the addresses to try, refusing the whole name when any resolved address is refused.</summary>
     internal static IPAddress[] Allowed(IEnumerable<IPAddress> resolved)
     {
