@@ -7,6 +7,7 @@ import { Agenda } from "./src/features/calendar/agenda";
 import { formatDay, parseRange } from "./src/features/calendar/contract";
 import { Chores } from "./src/features/chores/chores";
 import { Groceries } from "./src/features/groceries/groceries";
+import { House } from "./src/features/house/house";
 import { Meals } from "./src/features/meals/meals";
 import { OverviewCard } from "./src/features/overview/overview-card";
 import { Profiles } from "./src/features/profiles/profiles";
@@ -41,6 +42,7 @@ const panelRoutes: Partial<Record<Panel, string>> = {
 		OverviewCard,
 		Groceries,
 		Meals,
+		House,
 	],
 	selector: "homeos-preview",
 	host: { "(window:hashchange)": "updateRoute()" },
