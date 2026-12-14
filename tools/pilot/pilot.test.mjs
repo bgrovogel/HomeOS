@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { chmodSync, closeSync, copyFileSync, mkdirSync, mkdtempSync, existsSync, openSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, closeSync, copyFileSync, mkdirSync, mkdtempSync, existsSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer as createHttpServer } from "node:http";
 import { createServer as createTcpServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -15,7 +15,8 @@ const repository = path.resolve(pilot, "../..");
 // The scripts require PowerShell 7. Windows PowerShell 5.1 is not supported and is not used here.
 const powershell = spawnSync("pwsh", ["-NoProfile", "-Command", "exit 0"]).status === 0 ? "pwsh" : undefined;
 if (!powershell && process.env.CI) throw new Error("PowerShell 7 (pwsh) is required on CI");
-const temporary = mkdtempSync(path.join(tmpdir(), "homeos-pilot-test-"));
+// Hosted Windows runners can return an 8.3 TEMP path while PowerShell uses the long path.
+const temporary = realpathSync.native(mkdtempSync(path.join(tmpdir(), "homeos-pilot-test-")));
 after(() => rmSync(temporary, { recursive: true, force: true }));
 
 // Remove variables that would change the script under test.
