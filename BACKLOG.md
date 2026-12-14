@@ -291,6 +291,7 @@
 - [ ] QA-12 Exercise backup restore, migration failure, crash recovery and data integrity
 - [ ] QA-13 Test authorization boundaries and add dependency and secret scanning
 - [ ] QA-14 Require passing checks before merge and document emergency rollback
+- [ ] QA-15 After migration, organize the repository by ownership. Group architecture, migration, setup, and verification docs under `docs/`; put legacy runtime files and tests in dedicated folders. Keep required root-level configuration and supported entry points discoverable, regenerate `MAP.md`, and verify links, CI, and startup.
 
 <a id="idea"></a>
 
