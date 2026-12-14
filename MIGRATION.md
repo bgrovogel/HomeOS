@@ -86,6 +86,8 @@ Apply feature-level diagnostics as each migration slice lands. The diagnostics v
 
 - MIG-15 and MIG-18 share a Settings entry point for Home Assistant, calendars and profiles. The [Home Assistant guide](docs/guides/CONNECT-HOME-ASSISTANT.md) explains sign-in and manual token setup. Windows Playwright verified direct links, inline help, and calendar changes appearing in the dashboard without reloading. Household credentials and camera gateway verification are separate from these synthetic checks.
 
+- The pilot preserves the dashboard origin through its loopback proxy. A browser-driven regression test verifies that a same-origin request reaches Home Assistant form validation and a request from another site is rejected. The protected camera viewer and the physical panel rehearsal are still tracked separately.
+
 ## MIG-18 progress
 
 MIG-18 stays unchecked. This slice covers the parts that do not depend on MIG-15 to MIG-17. MIG-14 merged through pull request #29 while this was in review, and its rows are now Partial. Source behavior: the legacy start path in Start-HomeOS.cmd and server.mjs, recorded row by row in [the feature comparison](docs/FEATURE-COMPARISON.md).
