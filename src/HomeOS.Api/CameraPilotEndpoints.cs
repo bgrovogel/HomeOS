@@ -20,7 +20,19 @@ internal static class CameraPilotEndpoints
         routes.MapDelete("/stream", (HttpContext context, CameraPilotAccess access, CameraPilotRelay relay) =>
         {
             if (!MediaAllowed(context, access, write: true)) return Results.Unauthorized();
-            relay.Stop();
+            relay.Stop(null);
+            return Results.NoContent();
+        });
+        routes.MapGet("/cameras", (HttpContext context, CameraPilotAccess access, CameraPilotRelay relay) =>
+            MediaAllowed(context, access) ? relay.DescribeAll() : Results.Unauthorized());
+        routes.MapGet("/cameras/{key}/snapshot", (HttpContext context, string key, CameraPilotAccess access, CameraPilotRelay relay) =>
+            RelayAsync(context, access, token => relay.SnapshotAsync(key, token)));
+        routes.MapPost("/cameras/{key}/stream", (HttpContext context, string key, CameraPilotAccess access, CameraPilotRelay relay) =>
+            RelayAsync(context, access, token => relay.OpenAsync(key, token), write: true));
+        routes.MapDelete("/cameras/{key}/stream", (HttpContext context, string key, CameraPilotAccess access, CameraPilotRelay relay) =>
+        {
+            if (!MediaAllowed(context, access, write: true)) return Results.Unauthorized();
+            relay.Stop(key);
             return Results.NoContent();
         });
         routes.MapGet("/media/{id}", (HttpContext context, string id, CameraPilotAccess access, CameraPilotRelay relay) =>
@@ -47,7 +59,7 @@ internal static class CameraPilotEndpoints
     {
         if (BrowserOrigin(context, write: true) is not { } origin) return Results.NotFound();
         if (!MediaAllowed(context, access, write: true) || !access.Revoke(context.Request.Cookies[CookieName(context)], origin)) return Results.Unauthorized();
-        relay.Stop();
+        relay.StopAll();
         context.Response.Cookies.Delete(CookieName(context), Cookie(context));
         return Results.NoContent();
     }

@@ -1,0 +1,26 @@
+using System.Security.Cryptography;
+
+namespace HomeOS.Api;
+
+/// <summary>Owns the opaque media references and idle deadline of one camera relay.</summary>
+internal sealed class CameraPilotStreamLease(HomeAssistantLink link, DateTimeOffset expires)
+{
+    private const string MediaPath = "/api/v1/camera-pilot/media/";
+    internal HomeAssistantLink Link { get; } = link;
+    internal DateTimeOffset Expires { get; set; } = expires;
+    internal string? Prefix { get; set; }
+    internal bool Revoked { get; set; }
+    internal Dictionary<string, Uri> Resources { get; } = [];
+
+    internal string Remember(Uri resource)
+    {
+        foreach ((string key, Uri value) in Resources)
+        {
+            if (value == resource) return MediaPath + key;
+        }
+        if (Resources.Count >= 256) Resources.Remove(Resources.Keys.First());
+        string id = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(18));
+        Resources.Add(id, resource);
+        return MediaPath + id;
+    }
+}

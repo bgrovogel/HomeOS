@@ -1,0 +1,17 @@
+<article [attr.aria-label]="camera().name">
+	<div class="card-details">
+		<h2>{{camera().name}}</h2>
+		<p role="status">{{status()}}</p>
+		<button type="button" (click)="open(player)" [disabled]="watching()">{{camera().live ? 'Watch live' : 'View snapshot'}}</button>
+		@if (watching()) {
+			<button type="button" (click)="close()">Close camera</button>
+		}
+	</div>
+	<!-- biome-ignore lint/a11y/useMediaCaption: Camera playback starts muted. -->
+	<video #player [style.display]="!watching() || snapshot() ? 'none' : null" [muted]="true" autoplay controls playsinline
+		[attr.aria-label]="camera().name" (playing)="playing()"></video>
+	@if (snapshot()) {
+		@if (camera().live) { <button type="button" (click)="retry(player)">Retry live</button> }
+		<img [src]="snapshot()" alt="{{camera().name}} snapshot" width="640" height="360" />
+	}
+</article>

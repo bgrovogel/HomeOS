@@ -88,6 +88,152 @@ public sealed class CameraRelayApiTests
         }
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task TwoCameraStreamsAreIndependentAndCapped(bool holdNegotiations)
+    {
+        // Arrange
+        await using var upstream = new CameraRelayProvider("working");
+        await upstream.StartAsync();
+        DirectoryInfo folder = Directory.CreateTempSubdirectory("homeos-multi-camera-");
+        try
+        {
+            await using var root = new IsolatedHost("Local", Path.Combine(folder.FullName, "pilot.db"), Guid.NewGuid().ToString());
+            await using WebApplicationFactory<Program> app = root.WithWebHostBuilder(builder =>
+            {
+                builder.UseSetting("HomeOS:CameraPilot:PairingCode", Code);
+                builder.UseSetting("HomeOS:CameraPilot:AllowedEntities", "camera.sample_entry,camera.other,camera.third");
+            });
+            using HttpClient browser = app.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri(BrowserOrigin) });
+            browser.DefaultRequestHeaders.Add("Origin", BrowserOrigin);
+            browser.DefaultRequestHeaders.Add("Sec-Fetch-Site", "same-origin");
+            browser.DefaultRequestHeaders.Add("X-HomeOS-Camera-Proof", Proof);
+            using HttpResponseMessage link = await browser.PutAsJsonAsync(new Uri("/api/v1/devices/connection", UriKind.Relative),
+                new { url = upstream.Origin, token = HomeAssistantFixtures.LongLivedToken });
+            link.EnsureSuccessStatusCode();
+            using HttpResponseMessage pair = await browser.PostAsJsonAsync(Route("session"), new { code = Code, proof = Proof });
+            pair.EnsureSuccessStatusCode();
+
+            // Act
+            JsonElement entries = await browser.GetFromJsonAsync<JsonElement>(Route("cameras"));
+            string[] keys = [.. entries.EnumerateArray().Select(camera => camera.GetProperty("key").GetString()!)];
+            if (holdNegotiations)
+            {
+                await CheckPendingLimitAsync(browser, keys, upstream);
+                await CheckMixedLimitAsync(browser, keys, upstream);
+            }
+            using HttpResponseMessage first = await browser.PostAsync(Route($"cameras/{keys[0]}/stream"), null);
+            using HttpResponseMessage second = await browser.PostAsync(Route($"cameras/{keys[1]}/stream"), null);
+            using HttpResponseMessage third = await browser.PostAsync(Route($"cameras/{keys[2]}/stream"), null);
+            Uri firstManifest = await ManifestAsync(first);
+            Uri secondManifest = await ManifestAsync(second);
+            using HttpResponseMessage close = await browser.DeleteAsync(Route($"cameras/{keys[0]}/stream"));
+            using HttpResponseMessage stopped = await browser.GetAsync(firstManifest);
+            using HttpResponseMessage surviving = await browser.GetAsync(secondManifest);
+            using HttpResponseMessage replacement = await browser.PostAsync(Route($"cameras/{keys[2]}/stream"), null);
+
+            // Assert
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(keys, Has.Length.EqualTo(3), "The wall lists all approved cameras.");
+                Assert.That(entries.ToString(), Does.Not.Contain("camera."), "Selection uses opaque keys.");
+                Assert.That(first.StatusCode, Is.EqualTo(HttpStatusCode.OK), "The first stream starts.");
+                Assert.That(second.StatusCode, Is.EqualTo(HttpStatusCode.OK), "The second stream starts independently.");
+                Assert.That(third.StatusCode, Is.EqualTo(HttpStatusCode.Conflict), "A third stream cannot exceed the pilot limit.");
+                Assert.That(close.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), "A camera can release its own stream.");
+                Assert.That(stopped.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), "Closed resources are unavailable.");
+                Assert.That(surviving.StatusCode, Is.EqualTo(HttpStatusCode.OK), "The other camera continues serving video.");
+                Assert.That(replacement.StatusCode, Is.EqualTo(HttpStatusCode.OK), "A freed slot can play another camera.");
+            }
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            folder.Delete(true);
+        }
+    }
+
+    private static async Task CheckPendingLimitAsync(HttpClient browser, string[] keys, CameraRelayProvider upstream)
+    {
+        var reached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int pending = 0;
+        upstream.PauseStreamRequests = async token =>
+        {
+            if (Interlocked.Increment(ref pending) >= 2) reached.TrySetResult();
+            await release.Task.WaitAsync(token);
+        };
+
+        Task<HttpResponseMessage> first = browser.PostAsync(Route($"cameras/{keys[0]}/stream"), null);
+        Task<HttpResponseMessage> second = browser.PostAsync(Route($"cameras/{keys[1]}/stream"), null);
+        try
+        {
+            await reached.Task.WaitAsync(TimeSpan.FromSeconds(6));
+            using HttpResponseMessage duplicate = await browser.PostAsync(Route($"cameras/{keys[0]}/stream"), null);
+            using HttpResponseMessage close = await browser.DeleteAsync(Route($"cameras/{keys[0]}/stream"));
+            using HttpResponseMessage third = await browser.PostAsync(Route($"cameras/{keys[2]}/stream"), null);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(duplicate.StatusCode, Is.EqualTo(HttpStatusCode.Conflict), "A pending camera cannot start another negotiation.");
+                Assert.That(close.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), "A pending camera can be closed.");
+                Assert.That(third.StatusCode, Is.EqualTo(HttpStatusCode.Conflict), "Closing must not free the negotiation slot before its provider call ends.");
+                Assert.That(pending, Is.EqualTo(2), "Only two provider negotiations may be in flight.");
+            }
+        }
+        finally
+        {
+            release.TrySetResult();
+        }
+
+        using HttpResponseMessage closed = await first;
+        using HttpResponseMessage surviving = await second;
+        using HttpResponseMessage reset = await browser.DeleteAsync(Route($"cameras/{keys[1]}/stream"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(closed.StatusCode, Is.EqualTo(HttpStatusCode.Conflict), "The closed pending stream cannot become active.");
+            Assert.That(surviving.StatusCode, Is.EqualTo(HttpStatusCode.OK), "The other negotiation can finish.");
+            Assert.That(reset.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), "The remaining stream releases its slot.");
+        }
+    }
+
+    private static async Task CheckMixedLimitAsync(HttpClient browser, string[] keys, CameraRelayProvider upstream)
+    {
+        upstream.PauseStreamRequests = null;
+        using HttpResponseMessage playing = await browser.PostAsync(Route($"cameras/{keys[0]}/stream"), null);
+        playing.EnsureSuccessStatusCode();
+        var reached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        upstream.PauseStreamRequests = async token =>
+        {
+            reached.TrySetResult();
+            await release.Task.WaitAsync(token);
+        };
+        Task<HttpResponseMessage> pending = browser.PostAsync(Route($"cameras/{keys[1]}/stream"), null);
+        try
+        {
+            await reached.Task.WaitAsync(TimeSpan.FromSeconds(6));
+            using HttpResponseMessage closed = await browser.DeleteAsync(Route($"cameras/{keys[1]}/stream"));
+            using HttpResponseMessage third = await browser.PostAsync(Route($"cameras/{keys[2]}/stream"), null);
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(closed.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), "A pending camera can be closed.");
+                Assert.That(third.StatusCode, Is.EqualTo(HttpStatusCode.Conflict), "One playing and one pending camera fill both relay slots.");
+            }
+        }
+        finally
+        {
+            release.TrySetResult();
+        }
+
+        using HttpResponseMessage pendingResult = await pending;
+        using HttpResponseMessage reset = await browser.DeleteAsync(Route($"cameras/{keys[0]}/stream"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(pendingResult.StatusCode, Is.EqualTo(HttpStatusCode.Conflict), "A closed negotiation cannot publish a stream.");
+            Assert.That(reset.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), "The still-playing slot can close independently.");
+        }
+    }
+
     private static Uri Route(string suffix) => new(CameraRoot + suffix, UriKind.Relative);
 
     private static async Task<Uri> ManifestAsync(HttpResponseMessage result)
