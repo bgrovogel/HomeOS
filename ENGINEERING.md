@@ -83,6 +83,7 @@ Local and Hybrid persist the Data Protection key ring to a directory outside the
 - Never commit the ring. The `key-*.xml`, `*.pfx` and `*.p12` patterns are ignored.
 - Links saved before OPS-04 used a ring bound to the old content root path and cannot be read. After upgrading they show as stale. Remove each one and paste the provider link again. The old ring is left untouched.
 - Remove the old ring yourself once every link has been pasted again and shows as current, and the new ring is backed up. It is the folder `%LOCALAPPDATA%\ASP.NET\DataProtection-Keys` on Windows or `~/.aspnet/DataProtection-Keys` elsewhere. HomeOS never deletes it. On Linux and Raspberry Pi it holds unencrypted key XML, so do not leave it behind. Delete only the old folder, never the new ring named by `HomeOS__KeyRing`.
+- OPS-04 is not complete. Plaintext legacy secrets, Windows ACL checks, non-Windows key protection, log redaction elsewhere and old-ring cleanup are tracked as OPS-04a to OPS-04e in [the operations backlog](BACKLOG.md#ops). Key ring location and the other open decisions wait for the owner.
 - Rollback: revert the OPS-04 change. Links saved before the change work again if the content root has not moved. Links saved afterwards become stale and must be linked again.
 
 The last good event snapshot lives in memory and refreshes every ten minutes. The pilot allows up to 24 distinct links and expects one active application instance per installation. Cloud exposes no feed endpoints.
