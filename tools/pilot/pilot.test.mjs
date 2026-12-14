@@ -454,7 +454,15 @@ test("out file is created once, refuses an existing file and honors force", { sk
  const first = await run("Get-PilotDiagnostics.ps1", [...base, "-OutFile", target]);
  assert.ok(existsSync(target), first.output);
  assert.match(readFileSync(target, "utf8"), /HomeOS pilot diagnostics/);
- if (process.platform !== "win32") assert.equal(statSync(target).mode & 0o777, 0o600, "The report is readable by its owner only");
+ if (process.platform === "win32") {
+  const actual = expression(
+   '$acl = Get-Acl -LiteralPath $env:PILOT_REPORT; $rules = @($acl.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier])); $owner = [Security.Principal.WindowsIdentity]::GetCurrent().User; $acl.AreAccessRulesProtected -and $rules.Count -eq 1 -and $rules[0].IdentityReference -eq $owner -and $rules[0].AccessControlType -eq "Allow"',
+   { PILOT_REPORT: target },
+  );
+  assert.equal(actual.trim(), "True", "The Windows report grants access only to the current account");
+ } else {
+  assert.equal(statSync(target).mode & 0o777, 0o600, "The report is readable by its owner only");
+ }
  writeFileSync(target, "PRECIOUS");
  const second = await run("Get-PilotDiagnostics.ps1", [...base, "-OutFile", target]);
  assert.notEqual(second.code, 0, second.output);
@@ -462,6 +470,7 @@ test("out file is created once, refuses an existing file and honors force", { sk
  assert.equal(readFileSync(target, "utf8"), "PRECIOUS", "An existing file must not change");
  const forced = await run("Get-PilotDiagnostics.ps1", [...base, "-OutFile", target, "-Force"]);
  assert.match(readFileSync(target, "utf8"), /HomeOS pilot diagnostics/, forced.output);
+ assert.deepEqual(readdirSync(folder), ["report.txt"], "No temporary report should remain");
 });
 
 test("out file refuses private folders, dot-dot tricks, symlinks and install folders", { skip }, async () => {

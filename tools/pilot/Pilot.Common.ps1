@@ -116,25 +116,30 @@ function Write-PilotReportFile {
     }
     if (-not (Test-Path -LiteralPath (Split-Path -Parent $resolved) -PathType Container)) { throw "The folder for the report does not exist: $(Split-Path -Parent $resolved)" }
     if ((Test-Path -LiteralPath $resolved) -and -not $Force) { throw "$resolved already exists. Choose a new file name or pass -Force to replace it." }
-    $mode = if ($Force) { [IO.FileMode]::Create } else { [IO.FileMode]::CreateNew }
-    $stream = [IO.File]::Open($resolved, $mode, [IO.FileAccess]::Write, [IO.FileShare]::None)
+    $temporary = Join-Path (Split-Path -Parent $resolved) ('.homeos-report-' + [guid]::NewGuid())
     try {
-        Set-OwnerOnlyAccess -Path $resolved
-        $bytes = (New-Object System.Text.UTF8Encoding($false)).GetBytes($Text + [Environment]::NewLine)
-        $stream.Write($bytes, 0, $bytes.Length)
-    } finally { $stream.Dispose() }
+        $stream = [IO.File]::Open($temporary, [IO.FileMode]::CreateNew, [IO.FileAccess]::Write, [IO.FileShare]::None)
+        try {
+            Set-OwnerOnlyAccess -Path $temporary
+            $bytes = [Text.UTF8Encoding]::new($false).GetBytes($Text + [Environment]::NewLine)
+            $stream.Write($bytes, 0, $bytes.Length)
+        } finally { $stream.Dispose() }
+        [IO.File]::Move($temporary, $resolved, [bool]$Force)
+    } finally {
+        [IO.File]::Delete($temporary)
+    }
     return $resolved
 }
 
 function Set-OwnerOnlyAccess {
     param([string]$Path)
     if (Test-WindowsHost) {
-        $acl = Get-Acl -LiteralPath $Path
+        $acl = [Security.AccessControl.FileSecurity]::new()
         $acl.SetAccessRuleProtection($true, $false)
-        foreach ($rule in @($acl.Access)) { [void]$acl.RemoveAccessRule($rule) }
-        $owner = [Security.Principal.WindowsIdentity]::GetCurrent().Name
-        $acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule($owner, 'FullControl', 'Allow')))
-        Set-Acl -LiteralPath $Path -AclObject $acl
+        $owner = [Security.Principal.WindowsIdentity]::GetCurrent().User
+        $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new($owner, 'FullControl', 'Allow'))
+        # Apply the access rules without reading or writing the auditing ACL.
+        [IO.FileSystemAclExtensions]::SetAccessControl([IO.FileInfo]::new($Path), $acl)
     } else {
         & chmod 600 $Path
         if ($LASTEXITCODE -ne 0) { throw "Could not restrict $Path to its owner." }
