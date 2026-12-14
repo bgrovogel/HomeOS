@@ -303,6 +303,17 @@ function fakeInstall(name) {
  return root;
 }
 
+test("start and stop refuse to change an install during another lifecycle operation", { skip }, () => {
+ const root = fakeInstall("lifecycle-lock-install");
+ const output = expression(
+  '$lock = [IO.File]::Open((Join-Path $env:PILOT_INSTALL ".lifecycle.lock"), "OpenOrCreate", "ReadWrite", "None"); try { foreach ($script in "Start-Pilot.ps1", "Stop-Pilot.ps1") { & pwsh -NoProfile -File (Join-Path $env:PILOT_SCRIPTS $script) -InstallPath $env:PILOT_INSTALL; Write-Output "status=$LASTEXITCODE" } } finally { $lock.Dispose() }',
+  { PILOT_INSTALL: root, PILOT_SCRIPTS: pilot },
+ );
+ assert.equal(output.match(/another lifecycle operation is active/gi)?.length, 2, output);
+ assert.equal(output.match(/status=1/g)?.length, 2, output);
+ assert.equal(existsSync(path.join(root, "run", "pids.json")), false, "The locked install must stay untouched");
+});
+
 test("start refuses a busy port and names the variable that moves it", { skip }, async () => {
  const busy = await serve(apiStub);
  const root = fakeInstall("busy-install");

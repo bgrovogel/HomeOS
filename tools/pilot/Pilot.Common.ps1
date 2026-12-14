@@ -301,6 +301,16 @@ function Read-PilotInstall {
     return [pscustomobject]@{ root = $root; manifest = $manifest; runFile = (Join-Path $root 'run/pids.json'); logs = (Join-Path $root 'logs') }
 }
 
+function Open-PilotLifecycleLock {
+    param([string]$InstallRoot)
+    $path = Join-Path $InstallRoot '.lifecycle.lock'
+    try {
+        return [IO.File]::Open($path, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+    } catch [IO.IOException] {
+        throw "Another lifecycle operation is active for this installation, or the lock file is unavailable. $($_.Exception.Message)"
+    }
+}
+
 function Test-WindowsHost { return ($PSVersionTable.PSEdition -eq 'Desktop' -or [bool]$IsWindows) }
 
 function Get-RunningPilotProcess {
