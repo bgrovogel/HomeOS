@@ -41,6 +41,7 @@ form {
 }
 input,
 button {
+	scroll-margin-block: 0.75rem;
 	font: inherit;
 	border: 0;
 	border-radius: 0.6rem;
@@ -79,6 +80,10 @@ main > header button {
 main > header button[aria-pressed="false"] {
 	background: var(--secondary);
 	color: var(--text);
+}
+main:has(> homeos-house) {
+	max-width: 120rem;
+	margin-top: 2rem;
 }
 main > article {
 	margin-bottom: var(--panel-spacing, 2rem);
