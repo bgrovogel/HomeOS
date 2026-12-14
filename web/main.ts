@@ -10,6 +10,7 @@ import { DeviceSummary } from "./src/features/devices/device-summary";
 import { Devices } from "./src/features/devices/devices";
 import { HomeAssistant } from "./src/features/devices/home-assistant";
 import { Groceries } from "./src/features/groceries/groceries";
+import { House } from "./src/features/house/house";
 import { Meals } from "./src/features/meals/meals";
 import { OverviewCard } from "./src/features/overview/overview-card";
 import { Profiles } from "./src/features/profiles/profiles";
@@ -47,6 +48,7 @@ const panelRoutes: Partial<Record<Panel, string>> = {
 		OverviewCard,
 		Groceries,
 		Meals,
+		House,
 		Devices,
 		DeviceSummary,
 		HomeAssistant,
