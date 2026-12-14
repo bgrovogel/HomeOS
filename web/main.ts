@@ -6,6 +6,9 @@ import { Assistant } from "./src/features/assistant/assistant";
 import { Agenda } from "./src/features/calendar/agenda";
 import { formatDay, parseRange } from "./src/features/calendar/contract";
 import { Chores } from "./src/features/chores/chores";
+import { DeviceSummary } from "./src/features/devices/device-summary";
+import { Devices } from "./src/features/devices/devices";
+import { HomeAssistant } from "./src/features/devices/home-assistant";
 import { Groceries } from "./src/features/groceries/groceries";
 import { House } from "./src/features/house/house";
 import { Meals } from "./src/features/meals/meals";
@@ -20,6 +23,9 @@ const dashboardPanels = [
 	"Reward points",
 	"Groceries left",
 	"Tonight's dinner",
+	"Device states",
+	"Device favorites",
+	"House & weather",
 ] as const;
 type Panel = (typeof dashboardPanels)[number];
 type PanelWidth = "full" | "compact";
@@ -43,6 +49,9 @@ const panelRoutes: Partial<Record<Panel, string>> = {
 		Groceries,
 		Meals,
 		House,
+		Devices,
+		DeviceSummary,
+		HomeAssistant,
 	],
 	selector: "homeos-preview",
 	host: { "(window:hashchange)": "updateRoute()" },
@@ -60,7 +69,8 @@ class CalendarPreview {
 				item.id !== "chores" &&
 				item.id !== "rewards" &&
 				item.id !== "groceries" &&
-				item.id !== "meals") ||
+				item.id !== "meals" &&
+				item.id !== "devices") ||
 			this.host?.calendar,
 	);
 	protected readonly navigation = signal(this.initialNavigation());
@@ -128,6 +138,9 @@ class CalendarPreview {
 		"Reward points": this.readWidth("Reward points"),
 		"Groceries left": this.readWidth("Groceries left"),
 		"Tonight's dinner": this.readWidth("Tonight's dinner"),
+		"Device states": this.readWidth("Device states"),
+		"Device favorites": this.readWidth("Device favorites"),
+		"House & weather": this.readWidth("House & weather"),
 	});
 
 	protected readonly scales = scaleOptions;
@@ -164,6 +177,10 @@ class CalendarPreview {
 		"Groceries left": this.readSetting("visible.Groceries left") !== "false",
 		"Tonight's dinner":
 			this.readSetting("visible.Tonight's dinner") !== "false",
+		"Device states": this.readSetting("visible.Device states") !== "false",
+		"Device favorites":
+			this.readSetting("visible.Device favorites") !== "false",
+		"House & weather": this.readSetting("visible.House & weather") !== "false",
 	});
 	protected readonly overviewIsEmpty = computed(
 		() => !this.panels().some((panel) => this.visible()[panel]),
@@ -174,6 +191,13 @@ class CalendarPreview {
 		if (panel === "Reward points") return "points" as const;
 		if (panel === "Groceries left") return "groceries" as const;
 		if (panel === "Tonight's dinner") return "dinner" as const;
+		return null;
+	}
+
+	protected deviceKind(panel: Panel) {
+		if (panel === "Device states") return "states" as const;
+		if (panel === "Device favorites") return "favorites" as const;
+		if (panel === "House & weather") return "weather" as const;
 		return null;
 	}
 

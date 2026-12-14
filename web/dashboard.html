@@ -45,6 +45,7 @@
   <p>Loading groceries…</p>
  }
 }
+@if(route() === 'devices'){<homeos-devices/>}
 @if(route() === 'meals'){
  @defer (on immediate) {
   <homeos-meals/>
@@ -59,7 +60,7 @@
   <p>Loading 3D house…</p>
  }
 }
- @if(route() === 'settings'){<h1>Settings</h1>}
+ @if(route() === 'settings'){<h1>Settings</h1>@if(host?.calendar){<homeos-home-assistant/>}}
  <details class="display-settings" [hidden]="route() !== 'overview' && route() !== 'settings'">
  <summary>Display settings</summary>
  <div>
@@ -120,6 +121,11 @@
  @else if(cardKind(panel); as kind){
  @if(showsPanel(panel)){
  <homeos-overview-card [kind]="kind" />
+ }
+ }
+ @else if(deviceKind(panel); as kind){
+ @if(showsPanel(panel)){
+ <homeos-device-summary [kind]="kind" />
  }
  }
  @else{

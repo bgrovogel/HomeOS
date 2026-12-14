@@ -7,6 +7,7 @@ export const routes = [
 	{ id: "rewards", label: "Rewards" },
 	{ id: "groceries", label: "Groceries" },
 	{ id: "meals", label: "Meals" },
+	{ id: "devices", label: "Devices" },
 	{ id: "house", label: "3D house" },
 	{ id: "settings", label: "Settings" },
 ] as const;
