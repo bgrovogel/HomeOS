@@ -1,0 +1,312 @@
+import { Component, computed, inject, signal } from "@angular/core";
+import { bootstrapApplication } from "@angular/platform-browser";
+import { routes } from "./dashboard-routes";
+import { hosting, profileOwners, readHosting } from "./src/core/hosting";
+import { Assistant } from "./src/features/assistant/assistant";
+import { Agenda } from "./src/features/calendar/agenda";
+import { formatDay, parseRange } from "./src/features/calendar/contract";
+import { Chores } from "./src/features/chores/chores";
+import { DeviceSummary } from "./src/features/devices/device-summary";
+import { Devices } from "./src/features/devices/devices";
+import { HomeAssistant } from "./src/features/devices/home-assistant";
+import { Groceries } from "./src/features/groceries/groceries";
+import { House } from "./src/features/house/house";
+import { Meals } from "./src/features/meals/meals";
+import { OverviewCard } from "./src/features/overview/overview-card";
+import { Profiles } from "./src/features/profiles/profiles";
+import { Rewards } from "./src/features/rewards/rewards";
+
+const dashboardPanels = [
+	"Import preview",
+	"Calendar",
+	"Chores today",
+	"Reward points",
+	"Groceries left",
+	"Tonight's dinner",
+	"Device states",
+	"Device favorites",
+	"House & weather",
+] as const;
+type Panel = (typeof dashboardPanels)[number];
+type PanelWidth = "full" | "compact";
+type DashboardRoute = (typeof routes)[number];
+const scaleOptions = ["90", "100", "110", "125"];
+const spacingOptions = ["compact", "comfortable", "spacious"];
+
+const panelRoutes: Partial<Record<Panel, string>> = {
+	"Import preview": "import",
+	Calendar: "calendar",
+};
+
+@Component({
+	imports: [
+		Agenda,
+		Assistant,
+		Chores,
+		Profiles,
+		Rewards,
+		OverviewCard,
+		Groceries,
+		Meals,
+		House,
+		Devices,
+		DeviceSummary,
+		HomeAssistant,
+	],
+	selector: "homeos-preview",
+	host: { "(window:hashchange)": "updateRoute()" },
+	templateUrl: "./dashboard.html",
+})
+class CalendarPreview {
+	protected readonly host = inject(hosting);
+	protected readonly temporary = signal(false);
+	protected readonly calendarVersion = signal(0);
+	protected readonly refreshCalendar = (version: number) => version + 1;
+	protected readonly availableRoutes = routes.filter(
+		(item) =>
+			(item.id !== "calendar" &&
+				item.id !== "profiles" &&
+				item.id !== "chores" &&
+				item.id !== "rewards" &&
+				item.id !== "groceries" &&
+				item.id !== "meals" &&
+				item.id !== "devices") ||
+			this.host?.calendar,
+	);
+	protected readonly navigation = signal(this.initialNavigation());
+
+	private initialNavigation() {
+		const defaultOrder = this.availableRoutes.map((item) => item.id);
+		const saved = this.readSetting("navigation")?.split(",") ?? [];
+		return Array.from(new Set([...saved, ...defaultOrder])).flatMap((id) =>
+			this.availableRoutes.filter((item) => item.id === id),
+		);
+	}
+
+	private saveNavigation(items: DashboardRoute[]) {
+		this.navigation.set(items);
+		this.saveSetting("navigation", items.map((item) => item.id).join(","));
+	}
+
+	protected navigationPosition(id: DashboardRoute["id"]) {
+		return this.navigation().findIndex((item) => item.id === id) + 1;
+	}
+
+	protected setNavigationPosition(id: DashboardRoute["id"], value: string) {
+		const index = this.navigationPosition(id) - 1;
+		const position = Number(value) - 1;
+		const items = [...this.navigation()];
+		const item = items[index];
+		if (
+			!item ||
+			!Number.isInteger(position) ||
+			position < 0 ||
+			position >= items.length ||
+			index === position
+		)
+			return;
+		items.splice(index, 1);
+		items.splice(position, 0, item);
+		this.saveNavigation(items);
+	}
+
+	protected resetNavigation() {
+		this.saveNavigation([...this.availableRoutes]);
+	}
+
+	protected readonly route = signal(this.currentRoute());
+
+	private currentRoute() {
+		return (
+			this.navigation().find((item) => item.id === location.hash.slice(1))
+				?.id ?? "overview"
+		);
+	}
+
+	protected updateRoute() {
+		this.route.set(this.currentRoute());
+	}
+	protected readonly choices = dashboardPanels;
+	protected readonly panels = signal(this.initialOrder());
+	protected readonly theme = signal(
+		this.readSetting("theme") === "light" ? "light" : "dark",
+	);
+	protected readonly widths = signal<Record<Panel, PanelWidth>>({
+		"Import preview": this.readWidth("Import preview"),
+		Calendar: this.readWidth("Calendar"),
+		"Chores today": this.readWidth("Chores today"),
+		"Reward points": this.readWidth("Reward points"),
+		"Groceries left": this.readWidth("Groceries left"),
+		"Tonight's dinner": this.readWidth("Tonight's dinner"),
+		"Device states": this.readWidth("Device states"),
+		"Device favorites": this.readWidth("Device favorites"),
+		"House & weather": this.readWidth("House & weather"),
+	});
+
+	protected readonly scales = scaleOptions;
+	protected readonly spacings = spacingOptions;
+	protected readonly scale = signal(
+		this.readOption("scale", scaleOptions, "100"),
+	);
+	protected readonly spacing = signal(
+		this.readOption("spacing", spacingOptions, "comfortable"),
+	);
+
+	private readOption(key: string, options: string[], fallback: string) {
+		const value = this.readSetting(key);
+		return value !== null && options.includes(value) ? value : fallback;
+	}
+
+	protected setScale(value: string) {
+		if (!scaleOptions.includes(value)) return;
+		this.scale.set(value);
+		this.saveSetting("scale", value);
+	}
+
+	protected setSpacing(value: string) {
+		if (!spacingOptions.includes(value)) return;
+		this.spacing.set(value);
+		this.saveSetting("spacing", value);
+	}
+
+	protected readonly visible = signal<Record<Panel, boolean>>({
+		"Import preview": this.readSetting("visible.Import preview") !== "false",
+		Calendar: this.readSetting("visible.Calendar") !== "false",
+		"Chores today": this.readSetting("visible.Chores today") !== "false",
+		"Reward points": this.readSetting("visible.Reward points") !== "false",
+		"Groceries left": this.readSetting("visible.Groceries left") !== "false",
+		"Tonight's dinner":
+			this.readSetting("visible.Tonight's dinner") !== "false",
+		"Device states": this.readSetting("visible.Device states") !== "false",
+		"Device favorites":
+			this.readSetting("visible.Device favorites") !== "false",
+		"House & weather": this.readSetting("visible.House & weather") !== "false",
+	});
+	protected readonly overviewIsEmpty = computed(
+		() => !this.panels().some((panel) => this.visible()[panel]),
+	);
+
+	protected cardKind(panel: Panel) {
+		if (panel === "Chores today") return "chores" as const;
+		if (panel === "Reward points") return "points" as const;
+		if (panel === "Groceries left") return "groceries" as const;
+		if (panel === "Tonight's dinner") return "dinner" as const;
+		return null;
+	}
+
+	protected deviceKind(panel: Panel) {
+		if (panel === "Device states") return "states" as const;
+		if (panel === "Device favorites") return "favorites" as const;
+		if (panel === "House & weather") return "weather" as const;
+		return null;
+	}
+
+	protected showsPanel(panel: Panel) {
+		return this.route() === "overview"
+			? this.visible()[panel]
+			: this.route() === panelRoutes[panel];
+	}
+
+	protected setVisible(panel: Panel, visible: boolean) {
+		this.visible.update((previous) => ({ ...previous, [panel]: visible }));
+		this.saveSetting(`visible.${panel}`, String(visible));
+	}
+
+	protected resetLayout() {
+		this.panels.set(
+			this.host?.calendar ? [...this.choices] : ["Import preview"],
+		);
+		this.saveSetting("panelOrder", this.panels().join(","));
+		this.setScale("100");
+		this.setSpacing("comfortable");
+		for (const panel of this.choices) {
+			this.setWidth(panel, "full");
+			this.setVisible(panel, true);
+		}
+	}
+
+	private readSetting(key: string): string | null {
+		try {
+			return localStorage.getItem(`homeos.preview.${key}.v1`);
+		} catch {
+			this.temporary.set(true);
+			return null;
+		}
+	}
+
+	private saveSetting(key: string, value: string) {
+		try {
+			localStorage.setItem(`homeos.preview.${key}.v1`, value);
+		} catch {
+			this.temporary.set(true);
+		}
+	}
+
+	private readWidth(panel: Panel): PanelWidth {
+		return this.readSetting(`width.${panel}`) === "compact"
+			? "compact"
+			: "full";
+	}
+
+	protected setWidth(panel: Panel, value: string) {
+		if (value !== "compact" && value !== "full") return;
+		this.widths.update((widths) => ({ ...widths, [panel]: value }));
+		this.saveSetting(`width.${panel}`, value);
+	}
+
+	protected setTheme(value: string) {
+		if (value !== "dark" && value !== "light") return;
+		this.theme.set(value);
+		this.saveSetting("theme", value);
+	}
+
+	private initialOrder(): Panel[] {
+		if (!this.host?.calendar) return ["Import preview"];
+		const order = this.readSetting("panelOrder")?.split(",") ?? [
+			this.readSetting("firstPanel"),
+		];
+		const requested = new Set([...order, ...this.choices]);
+		return [...requested].flatMap((name) =>
+			this.choices.filter((choice) => choice === name),
+		);
+	}
+
+	protected placeFirst(name: Panel) {
+		if (this.panels()[0] === name) return;
+		this.panels.update((order) => [
+			name,
+			...order.filter((panel) => panel !== name),
+		]);
+		this.saveSetting("panelOrder", this.panels().join(","));
+	}
+	protected readonly message = signal("Choose a date to see the import range.");
+	protected readonly busy = signal(false);
+	protected async preview(day: string) {
+		if (this.busy() || !day) return;
+		this.busy.set(true);
+		this.message.set("Checking dates…");
+		try {
+			const response = await fetch(
+				`/api/v1/calendar/window?${new URLSearchParams({ day })}`,
+				{ signal: AbortSignal.timeout(5000) },
+			);
+			if (!response.ok) throw new Error();
+			const data = parseRange(await response.json());
+			this.message.set(`${formatDay(data.start)} – ${formatDay(data.end)}`);
+		} catch {
+			this.message.set(
+				"Could not load the preview. Check the date and try again.",
+			);
+		} finally {
+			this.busy.set(false);
+		}
+	}
+}
+readHosting().then((value) =>
+	bootstrapApplication(CalendarPreview, {
+		providers: [
+			{ provide: hosting, useValue: value },
+			{ provide: profileOwners, useValue: signal(value?.owners ?? []) },
+		],
+	}),
+);

@@ -1,0 +1,10 @@
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": { "types": [], "outDir": "dist/app" },
+	"files": ["main.ts"],
+	"include": [],
+	"angularCompilerOptions": {
+		"strictTemplates": true,
+		"strictInjectionParameters": true
+	}
+}

@@ -1,0 +1,13 @@
+{
+	"files": {
+		"includes": [
+			"**",
+			"!!dist",
+			"!!coverage",
+			"!!test-results",
+			"!!node_modules",
+			"!!package-lock.json",
+			"!!.angular"
+		]
+	}
+}

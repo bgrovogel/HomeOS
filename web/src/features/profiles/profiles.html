@@ -1,0 +1,58 @@
+<section aria-labelledby="profiles-heading">
+ <h1 id="profiles-heading">Profiles</h1>
+ @if(members(); as household){
+ <ul class="profile-list">
+ @for(member of household; track member.id){
+ <li>
+ <div class="profile-name">
+ @if(member.hasPhoto) {
+ <img [src]="portraitUrl(member.id)" alt="" width="56" height="56" />
+ }
+ <strong>{{member.name}}</strong>
+ </div>
+ <label>
+ Change photo for {{member.name}}
+ <input #photo type="file" accept="image/jpeg,image/png,image/webp" [disabled]="busy()" (change)="changePhoto(member.id, photo)" />
+ </label>
+ @if(member.hasPhoto){
+ <button type="button" [disabled]="busy()" [attr.aria-label]="'Remove photo for ' + member.name" (click)="removePhoto(member.id)">Remove photo</button>
+ }
+ @if(member.canRemove){
+ <div class="profile-actions">
+ <button type="button" [disabled]="busy()" [attr.aria-label]="'Edit profile for ' + member.name" (click)="chooseAction(member.id, 'rename')">Edit profile</button>
+ <button type="button" [disabled]="busy()" [attr.aria-label]="'Remove profile for ' + member.name" (click)="chooseAction(member.id, 'remove')">Remove profile</button>
+ </div>
+ @if(activeAction(); as pending){
+ @if(pending.id === member.id && pending.action === 'rename'){
+ <form class="profile-edit" (submit)="$event.preventDefault(); rename(member.id, editName)">
+ <label for="edit-profile-{{member.id}}">Name for {{member.name}}</label>
+ <input id="edit-profile-{{member.id}}" #editName type="text" [value]="member.name" maxlength="35" required [disabled]="busy()" />
+ <button type="submit" [disabled]="busy()">Save name</button>
+ <button type="button" [disabled]="busy()" (click)="cancelAction()">Cancel</button>
+ </form>
+ }
+ @if(pending.id === member.id && pending.action === 'remove'){
+ <p>Their events, linked calendars, chores, and reward history will move to Family.</p>
+ <div class="profile-actions">
+ <button type="button" [disabled]="busy()" (click)="remove(member.id)">Move records and remove</button>
+ <button type="button" [disabled]="busy()" (click)="cancelAction()">Keep profile</button>
+ </div>
+ }
+ }
+ }
+ </li>
+ }
+ </ul>
+ <form (submit)="$event.preventDefault(); add(profileName)">
+ <label for="profile-name">Profile name</label>
+ <input id="profile-name" #profileName type="text" maxlength="35" required [disabled]="busy()" />
+ <button type="submit" [disabled]="busy()">Add profile</button>
+ </form>
+ } @else if (busy()) {
+ <p>Loading profiles…</p>
+ } @else {
+ <button type="button" (click)="load()">Retry</button>
+ }
+ @if(error()){<p role="alert">{{error()}}</p>}
+ <p aria-live="polite">{{status()}}</p>
+</section>

@@ -1,0 +1,55 @@
+.profile-list {
+	padding: 0;
+	list-style: none;
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+	gap: 1rem;
+}
+.profile-list li {
+	min-width: 0;
+	padding: 1rem;
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: 0.75rem;
+}
+.profile-name {
+	display: flex;
+	gap: 0.75rem;
+	min-height: 56px;
+	align-items: center;
+	overflow-wrap: anywhere;
+}
+.profile-name img {
+	object-fit: cover;
+	border-radius: 50%;
+}
+.profile-list input[type="file"] {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 44px;
+	padding-inline: 0;
+}
+.profile-list button {
+	min-height: 44px;
+}
+
+.profile-actions {
+	display: flex;
+	gap: 0.5rem;
+	flex-wrap: wrap;
+	margin-top: 0.5rem;
+}
+.profile-actions button {
+	font-size: 0.95rem;
+}
+.profile-edit {
+	margin: 0.75rem 0 0;
+	align-items: center;
+}
+.profile-edit label {
+	width: 100%;
+}
+.profile-edit input {
+	box-sizing: border-box;
+	max-width: 100%;
+}

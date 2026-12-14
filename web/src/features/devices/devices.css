@@ -1,0 +1,55 @@
+.devices fieldset.chips {
+	border: 0;
+	padding: 0;
+}
+
+.devices .filters,
+.devices .chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	align-items: center;
+	margin-block: 0.5rem;
+}
+
+.devices .tiles {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+	gap: 0.75rem;
+	padding: 0;
+	list-style: none;
+}
+
+.devices .tiles li {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	gap: 0.25rem;
+	padding: 0.75rem;
+	border: 1px solid currentColor;
+	border-radius: 0.5rem;
+}
+
+.devices .tiles strong,
+.devices .tiles li > span:last-child {
+	grid-column: 1 / -1;
+	overflow-wrap: anywhere;
+}
+
+.devices .star {
+	min-width: 2.75rem;
+	min-height: 2.75rem;
+}
+
+.devices button,
+.devices select,
+.devices input,
+.home-assistant button,
+.home-assistant input {
+	min-height: 2.75rem;
+}
+
+.home-assistant form {
+	display: grid;
+	gap: 0.5rem;
+	max-width: 32rem;
+}

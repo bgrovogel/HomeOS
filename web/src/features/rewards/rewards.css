@@ -1,0 +1,18 @@
+:host button,
+:host select {
+	min-height: 44px;
+}
+:host select {
+	font: inherit;
+	margin-inline-start: 0.5rem;
+}
+:host li {
+	margin-block: 0.6rem;
+}
+:host li button {
+	margin: 0.25rem;
+}
+:host input {
+	box-sizing: border-box;
+	max-width: 100%;
+}

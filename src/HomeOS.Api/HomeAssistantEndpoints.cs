@@ -1,0 +1,72 @@
+using System.Text.Json;
+
+namespace HomeOS.Api;
+
+/// <summary>Device routes: Home Assistant status, manual token links and account linking.</summary>
+internal static class HomeAssistantEndpoints
+{
+    internal static void Map(WebApplication app)
+    {
+        RouteGroupBuilder devices = HouseholdWriteGate.SerializeWrites(app.MapGroup("/api/v1/devices"));
+        devices.MapGet("", Read).WithSummary("Read Home Assistant status and entity summaries").Produces<DeviceStatus>();
+        devices.MapPut("/connection", LinkTokenAsync)
+            .WithSummary("Link Home Assistant with a trusted address and long-lived access token")
+            .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(32_000))
+            .Produces<DeviceStatus>().ProducesProblem(400);
+        devices.MapDelete("/connection", UnlinkAsync).WithSummary("Disconnect Home Assistant").Produces<DeviceStatus>();
+        devices.MapPost("/account", Begin).WithSummary("Start Home Assistant account linking")
+            .Produces<AccountSignIn>().ProducesProblem(400).Produces(404);
+        devices.MapGet("/account/callback", FinishAsync).WithSummary("Finish Home Assistant account linking").Produces(303);
+    }
+
+    private static DeviceStatus Read(HomeAssistantMonitor monitor, HomeAssistantAccount account, HttpContext context)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        return Describe(monitor.Current, account);
+    }
+
+    private static async Task<IResult> LinkTokenAsync(TokenLinkRequest body, HomeAssistantMonitor monitor,
+        HomeAssistantAccount account, HomeAssistantLinkStore store, CancellationToken token)
+    {
+        if (body.Address() is not { } origin)
+            return Results.Problem(statusCode: 400, title: "Enter an http or https Home Assistant address and an access token.");
+        DeviceSnapshot snapshot = await monitor.LinkAsync(new HomeAssistantLink(origin, store.Protect(body.Token!), null), token);
+        return Results.Ok(Describe(snapshot, account));
+    }
+
+    private static async Task<DeviceStatus> UnlinkAsync(HomeAssistantMonitor monitor, HomeAssistantAccount account, CancellationToken token) =>
+        Describe(await monitor.UnlinkAsync(token), account);
+
+    private static IResult Begin(HttpContext context, HomeAssistantAccount account)
+    {
+        if (account.Server is null) return Results.NotFound();
+        return account.Begin(context.Request.Headers.Origin.ToString()) is { } location
+            ? Results.Ok(new AccountSignIn(location))
+            : Results.Problem(statusCode: 400, title: "Start account linking from the HomeOS dashboard on this computer.");
+    }
+
+    private static async Task<IResult> FinishAsync(string? code, string? state, HomeAssistantAccount account,
+        HomeAssistantMonitor monitor, HttpContext context, CancellationToken token)
+    {
+        (HomeAssistantLink Link, long Generation)? grant = await TryFinishAsync(account, code, state, token);
+        bool linked = grant is { } signIn && await monitor.CompleteSignInAsync(signIn.Link, signIn.Generation, token);
+        context.Response.Headers.Location = linked ? "/?ha=linked#settings" : "/?ha=failed#settings";
+        context.Response.Headers.CacheControl = "no-store";
+        context.Response.Headers["Referrer-Policy"] = "no-referrer";
+        return Results.StatusCode(StatusCodes.Status303SeeOther);
+    }
+
+    private static async Task<(HomeAssistantLink Link, long Generation)?> TryFinishAsync(HomeAssistantAccount account, string? code, string? state,
+        CancellationToken token)
+    {
+        try { return await account.FinishAsync(code, state, token); }
+        catch (Exception error) when (!token.IsCancellationRequested && error is HttpRequestException or TaskCanceledException
+            or JsonException or InvalidDataException)
+        {
+            return null;
+        }
+    }
+
+    private static DeviceStatus Describe(DeviceSnapshot snapshot, HomeAssistantAccount account) =>
+        new(snapshot.Status, snapshot.UpdatedAt, account.Server is not null, snapshot.Entities);
+}

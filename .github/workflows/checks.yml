@@ -1,0 +1,48 @@
+name: HomeOS checks
+on:
+  push:
+    # PR branches run only through pull_request, so each PR commit runs once (#51).
+    # migration/profile-editor keeps push runs: merging a PR into it does not start a pull_request run on PR #28.
+    branches: [main, migration/profile-editor]
+  pull_request:
+# Cancel an older run of the same pull request when a new commit arrives (#51).
+# Push runs use the run ID, so each gets its own group and is never cancelled or queued.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm test
+
+  foundation:
+    runs-on: windows-latest
+    # Raised from 15 (#51): the slowest passing run took 13.8 min and push runs on
+    # MIG-17 and MIG-18 were cancelled at 15 min. 30 min is about twice the slowest pass.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.101
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26.15.0
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --prefix web --ignore-scripts
+      - run: ./Verify.ps1

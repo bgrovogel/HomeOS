@@ -1,0 +1,180 @@
+body {
+	color-scheme: dark;
+	--page: #101b25;
+	--text: #f4faf9;
+	--muted: #c3d0db;
+	--accent: #89e1cb;
+	--button: #89e1cb;
+	--button-text: #102a29;
+	--secondary: #263b4b;
+	--surface: #132331;
+	--border: #587386;
+	--error: #ffd5cf;
+	background: var(--page);
+	color: var(--text);
+	font: 1.1rem / 1.55 system-ui;
+	margin: 0;
+}
+main {
+	max-width: 66rem;
+	margin: 10vh auto;
+	padding: 1.5rem;
+}
+strong {
+	color: var(--accent);
+	letter-spacing: 0.14em;
+	font-size: 0.82rem;
+}
+h1 {
+	line-height: 1.15;
+	margin: 0.6rem 0;
+}
+p {
+	color: var(--muted);
+}
+form {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: end;
+	gap: 1rem;
+	margin: 2rem 0;
+}
+input,
+button {
+	scroll-margin-block: 0.75rem;
+	font: inherit;
+	border: 0;
+	border-radius: 0.6rem;
+	padding: 0.7rem 1rem;
+}
+input {
+	display: block;
+	margin-top: 0.4rem;
+}
+button {
+	background: var(--button);
+	color: var(--button-text);
+	font-weight: 650;
+	cursor: pointer;
+}
+output {
+	display: block;
+	border-top: 1px solid var(--border);
+	padding-top: 1rem;
+}
+main > header,
+.panel-order {
+	display: flex;
+	gap: 0.5rem;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+}
+main > header {
+	margin-bottom: 1.5rem;
+}
+main > header button {
+	font-size: 1rem;
+	min-height: 48px;
+}
+main > header button[aria-pressed="false"] {
+	background: var(--secondary);
+	color: var(--text);
+}
+main:has(> homeos-house) {
+	max-width: 120rem;
+	margin-top: 2rem;
+}
+main > article {
+	margin-bottom: var(--panel-spacing, 2rem);
+}
+main[data-spacing="compact"] {
+	--panel-spacing: 1rem;
+}
+main[data-spacing="spacious"] {
+	--panel-spacing: 3rem;
+}
+
+body:has(main[data-theme="light"]) {
+	color-scheme: light;
+	--page: #f5f8fa;
+	--text: #132331;
+	--muted: #40505d;
+	--accent: #215d52;
+	--button: #216659;
+	--button-text: #fff;
+	--secondary: #e0e9ef;
+	--surface: #fff;
+	--border: #657d8d;
+	--error: #8d231b;
+}
+.display-settings {
+	margin-bottom: 1.5rem;
+}
+.display-settings summary {
+	min-height: 44px;
+	cursor: pointer;
+}
+.display-settings > div {
+	display: inline-flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin: 0 0.75rem 0.5rem 0;
+}
+.display-settings select {
+	min-height: 44px;
+	font: inherit;
+}
+main > article.compact {
+	max-width: 46rem;
+}
+
+main > header nav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.15rem;
+}
+
+main > header a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	padding-inline: 0.45rem;
+	border-radius: 0.5rem;
+	color: var(--text);
+}
+
+main > header a[aria-current="page"] {
+	background: var(--secondary);
+	font-weight: 650;
+}
+
+.display-settings .panel-visibility {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	margin-bottom: 0.75rem;
+	min-height: 44px;
+	cursor: pointer;
+}
+.display-settings .panel-visibility input {
+	width: 1.25rem;
+	height: 1.25rem;
+	margin: 0;
+	accent-color: var(--accent);
+}
+.display-settings > button {
+	min-height: 44px;
+}
+
+.panel-order {
+	border: 0;
+	padding: 0;
+	margin: 0;
+	min-width: 0;
+}
+.panel-order legend {
+	font-size: 0.85rem;
+	color: var(--muted);
+}

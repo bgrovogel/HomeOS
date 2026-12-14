@@ -1,0 +1,49 @@
+<section aria-labelledby="chore-library-heading">
+ <h2 id="chore-library-heading">Chore library</h2>
+ @if(entries(); as items){
+ <button type="button" [disabled]="busy()" (click)="edit()">Add chore</button>
+ @if(items.length){
+ <ul>
+ @for(item of items; track item.id){
+ <li>
+ <strong>{{item.name}}</strong> · {{item.person}} · {{item.points}} points
+ <button type="button" [attr.aria-label]="'Edit ' + item.name" [disabled]="busy()" (click)="edit(item)">Edit</button>
+ <button type="button" [attr.aria-label]="'Remove ' + item.name" [disabled]="busy()" (click)="chooseRemoval(item)">Remove</button>
+ </li>
+ }
+ </ul>
+ } @else { <p>No chores in the library.</p> }
+ } @else if(!busy()){
+ <button type="button" (click)="load()">Retry library</button>
+ }
+ @if(draft(); as current){
+ <form #form (submit)="$event.preventDefault(); save(form, current.id)">
+ <label for="chore-title">Chore name</label>
+ <input id="chore-title" name="name" type="text" [value]="current.name" required maxlength="120" />
+ <label for="chore-assigned-to">Assigned to</label>
+ <select id="chore-assigned-to" name="person">
+ @for(person of owners(); track person){
+ <option [value]="person" [selected]="person === current.person">{{person}}</option>
+ }
+ </select>
+ <label for="chore-points">Points</label>
+ <input id="chore-points" name="points" type="number" [value]="current.points" min="1" max="10000" required />
+ <label for="chore-start">Start date</label>
+ <input id="chore-start" name="start" type="date" [value]="current.start" required />
+ <label for="chore-repeat">Repeat</label>
+ <select id="chore-repeat" name="repeat" [value]="current.repeat">
+ <option value="once">Once</option>
+ <option value="daily">Daily</option>
+ <option value="weekly">Weekly</option>
+ </select>
+ <button type="submit" [disabled]="busy()">Save chore</button>
+ <button type="button" [disabled]="busy()" (click)="cancel()">Cancel</button>
+ </form>
+ }
+ @if(removal(); as item){
+ <p>Remove {{item.name}} from the schedule? Earned points will stay in the history.</p>
+ <button type="button" [disabled]="busy()" (click)="remove(item.id)">Confirm removal</button>
+ <button type="button" [disabled]="busy()" (click)="cancel()">Keep chore</button>
+ }
+ @if(error()){<p role="alert">{{error()}}</p>}
+</section>

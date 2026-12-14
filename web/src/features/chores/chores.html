@@ -1,0 +1,41 @@
+<section aria-labelledby="chores-heading">
+ <h1 id="chores-heading">Chores</h1>
+ <button type="button" [attr.aria-expanded]="managing()" (click)="managing.set(!managing())">{{managing() ? 'Close chore library' : 'Manage chores'}}</button>
+ <div class="chores-filters">
+ <label for="chore-date">Chore date</label>
+ <input id="chore-date" type="date" #date [value]="day()" [disabled]="saving() !== null" (change)="chooseDay(date.value)" />
+ <label for="chore-owner">Chore profile</label>
+ <select id="chore-owner" #profile [disabled]="saving() !== null" (change)="owner.set(profile.value)">
+ @for(name of owners(); track name){
+ <option [value]="name" [selected]="owner() === name">{{name}}</option>
+ }
+ </select>
+ </div>
+ @if(completionError()){<p role="alert">{{completionError()}}</p>}
+ @if(loading()){<p aria-live="polite">Loading chores…</p>}
+ @else if(error()){
+ <p role="alert">Could not load chores.</p>
+ <button type="button" (click)="retry()">Retry</button>
+ }
+ @else if(items().length){
+ <ul>
+ @for(item of items(); track item.id){
+ <li><strong>{{item.name}}</strong> · {{item.person}} · {{item.points}} points · {{item.completed ? 'Done' : 'Open'}}
+ @if(item.completed){
+ <button type="button" [attr.aria-label]="'Undo ' + item.name" [disabled]="saving() !== null" (click)="undoTarget.set(item.id)">Undo</button>
+ @if(undoTarget() === item.id){
+ <p>Remove the points earned for this occurrence?</p>
+ <button type="button" [disabled]="saving() !== null" (click)="undo(item.id)">Confirm undo</button>
+ <button type="button" [disabled]="saving() !== null" (click)="undoTarget.set(null)">Keep completion</button>
+ }
+ }
+ @if(!item.completed && canComplete()){
+ <button type="button" [attr.aria-label]="'Complete ' + item.name" [disabled]="saving() !== null" (click)="complete(item.id)">Complete</button>
+ }
+ </li>
+ }
+ </ul>
+ }
+ @else{<p aria-live="polite">No chores scheduled for this day.</p>}
+ @if(managing()){<homeos-chore-editor [selectedDay]="day()" (changed)="retry()" />}
+</section>

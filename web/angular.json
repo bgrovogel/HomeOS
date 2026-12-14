@@ -1,0 +1,43 @@
+{
+	"version": 1,
+	"cli": {
+		"analytics": false
+	},
+	"projects": {
+		"homeos": {
+			"projectType": "application",
+			"root": "",
+			"sourceRoot": "",
+			"architect": {
+				"build": {
+					"builder": "@angular/build:application",
+					"options": {
+						"browser": "main.ts",
+						"tsConfig": "tsconfig.app.json",
+						"outputPath": "dist",
+						"index": "index.html",
+						"styles": ["style.css"],
+						"optimization": true,
+						"budgets": [
+							{
+								"type": "initial",
+								"maximumWarning": "325kB",
+								"maximumError": "450kB"
+							},
+							{
+								"type": "anyScript",
+								"maximumWarning": "220kB",
+								"maximumError": "275kB"
+							},
+							{
+								"type": "anyComponentStyle",
+								"maximumWarning": "6kB",
+								"maximumError": "8kB"
+							}
+						]
+					}
+				}
+			}
+		}
+	}
+}

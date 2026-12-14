@@ -1,0 +1,53 @@
+import { Component, computed, DestroyRef, inject, input } from "@angular/core";
+import { DeviceFeed } from "./device-feed";
+import {
+	type DeviceEntity,
+	equipmentSummary,
+	favoriteEntities,
+	healthText,
+	weatherSummary,
+} from "./device-model";
+
+const titles = {
+	states: "Device states",
+	favorites: "Device favorites",
+	weather: "House & weather",
+} as const;
+type DeviceCard = keyof typeof titles;
+
+/** An Overview card summarizing Home Assistant states, favorites or weather. */
+@Component({
+	selector: "homeos-device-summary",
+	templateUrl: "./device-summary.html",
+	styleUrl: "./devices.css",
+})
+export class DeviceSummary {
+	/** Chooses which Home Assistant summary the card displays. */
+	readonly kind = input.required<DeviceCard>();
+	protected readonly feed = inject(DeviceFeed);
+	protected readonly title = computed(() => titles[this.kind()]);
+	protected readonly entities = computed(
+		() => this.feed.snapshot()?.entities ?? [],
+	);
+	protected readonly health = computed(() => {
+		const snapshot = this.feed.snapshot();
+		return snapshot ? healthText(snapshot) : "";
+	});
+	protected readonly summary = computed(() =>
+		this.kind() === "weather"
+			? weatherSummary(this.entities())
+			: equipmentSummary(this.entities()),
+	);
+	protected readonly favorites = computed(() =>
+		favoriteEntities(this.entities(), this.feed.favorites()),
+	);
+
+	constructor() {
+		this.feed.watch(inject(DestroyRef));
+	}
+
+	protected open(entity: DeviceEntity) {
+		this.feed.pendingQuery.set(entity.name);
+		window.location.hash = "devices";
+	}
+}

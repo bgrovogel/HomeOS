@@ -1,0 +1,32 @@
+:host button,
+:host summary {
+	min-height: 44px;
+}
+:host li,
+.actions {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	flex-wrap: wrap;
+	margin-block: 0.5rem;
+}
+:host li label {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 44px;
+	overflow-wrap: anywhere;
+}
+:host li input[type="checkbox"] {
+	width: 1.25rem;
+	height: 1.25rem;
+	margin: 0;
+}
+:host li .purchased {
+	text-decoration: line-through;
+}
+:host input,
+:host textarea {
+	box-sizing: border-box;
+	max-width: 100%;
+}

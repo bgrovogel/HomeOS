@@ -1,0 +1,25 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Providence • Home</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1250px;background:#0b151d;color:#edf6fc;font:16px system-ui;padding:2vw}header,nav,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}small,b{color:#88dcc9;letter-spacing:2px}h1{margin:5px 0}main{display:grid;grid-template-columns:2fr 1fr;gap:20px;margin:18px 0}article,aside{background:#12232e;border:1px solid #253944;padding:18px;border-radius:22px}button{font:inherit;cursor:pointer;background:#253b49;color:white;border:0;padding:13px;border-radius:13px;min-height:48px}button:hover,.active{background:#98e4cf;color:#10212b}svg{width:100%;display:block;max-height:69vh}g{cursor:pointer}g:hover polygon:first-child{stroke:white;stroke-width:4}p,footer{color:#acc1cd;line-height:1.5}input{width:100%;accent-color:#ffcf83;height:42px}hr{border:1px solid #263d49;margin:20px 0}details{margin-top:18px;line-height:1.8}summary{cursor:pointer}#list{display:grid;gap:7px} @media(max-width:760px){main{grid-template-columns:1fr}article{padding:6px}button{font-size:14px}}
+</style>
+<header><div><small>PROVIDENCE &nbsp; / &nbsp; OFFLINE DEMO</small><h1>My home</h1></div><nav><button onclick="tilt=false;draw()" id=flat>Plan</button><button id=angle onclick="tilt=true;draw()">3D view</button><button onclick="scene(0)">All off</button><button onclick="scene(1)">Evening</button></nav></header>
+<main><article><svg id=map viewBox="0 0 650 770"></svg><footer>Tap a room to select it. Amber indicates lights on.</footer></article>
+<aside><b id=count></b><h1 id=room></h1><button id=power onclick="set(level[i]?0:85)"></button><input aria-label=Brightness type=range id=dim oninput="set(+this.value)">
+<hr><small>CLIMATE • ECOBEE</small><h2><button onclick="temp(-1)">−</button> <span id=target>72°F</span> <button onclick="temp(1)">+</button></h2>
+<hr><small>CAMERA DEMO • 3 DEVICES</small><p id=cam>Choose a camera to preview its connection status.</p><div id=list></div>
+<footer>Fictional floor plan · Simulated controls · Sample cameras</footer>
+<script>
+const $=id=>document.getElementById(id),rooms=[["Primary",35,16,16,12],["Patio",35,0,15,16],["Dining",18,0,17,16],["Ensuite",51,16,7,12],["Closet",58,16,6,12],["Family",0,16,23,20],["Kitchen",0,0,18,16],["Bedroom 2",35,28,14,12],["Laundry",18,36,8,8],["Storage",18,44,8,8],["Flex",50,0,14,16],["Bedroom 3",49,28,15,12],["Bath 2",34,40,7,12],["Garage",0,36,18,16],["Foyer",23,16,12,20],["Bath 3",41,40,9,12],["Bedroom 4",50,40,14,12],["Porch",26,44,8,8],["Pantry",26,36,9,8]]
+let i=5,tilt=false,level=[],t=72;
+function scene(v){level=rooms.map((_,j)=>v&&[2,5,6,14,17].includes(j)?65:0);draw()}
+function set(v){level[i]=v;draw()}
+function temp(d){t=Math.min(85,Math.max(58,t+d));$('target').textContent=t+'°F'}
+function draw(){
+let point=(x,y,z=0)=>tilt?[180+x*7-y*2.6,45+y*7+x*3-z*10]:[65+x*8,42+y*10], poly=(pts,c,s='#12232e')=>'<polygon points="'+pts.map(p=>point(...p)).join(' ')+'" fill="'+c+'" stroke="'+s+'" stroke-width="2"/>'
+$('map').innerHTML='<text x="325" y="21" fill="#97b7c5" text-anchor="middle">N ↑  DEMO PLAN</text>'+poly([[0,0],[64,0],[64,52],[0,52]],'#203440')+rooms.map(([name,x,y,w,h],j)=>{
+let X=x+w,Y=y+h,[a,b]=point(x+w/2,y+h/2),c=level[j]?'hsl(39 80% '+(74-level[j]*.25)+'%)':'#304b5b';
+return '<g onclick="i='+j+';draw()">'+poly([[x,y],[X,y],[X,Y],[x,Y]],c,j===i?'#92ffde':'#10212b')+(tilt?poly([[x,y],[x,y,1],[X,y,1],[X,y]],'#809aa6')+poly([[x,y],[x,y,1],[x,Y,1],[x,Y]],'#506d80'):'')+'<text x="'+a+'" y="'+(b+5)+'" font-size="'+(tilt?13:16)+'" font-weight="600" text-anchor="middle" fill="'+(level[j]?'#302511':'#f4fafc')+'">'+name+'</text></g>'}).join('')+'<text x="325" y="752" fill="#97b7c5" text-anchor="middle">STREET</text>'
+$('room').textContent=rooms[i][0]+' · '+level[i]+'%';$('power').textContent=level[i]?'Turn off':'Turn on';$('dim').value=level[i];$('count').textContent=level.filter(Boolean).length+' LIGHTS ON';$('flat').className=tilt?'':'active';$('angle').className=tilt?'active':''}
+for(let n of ['Entry','Driveway','Garden']){let b=document.createElement('button');b.textContent=n;b.onclick=()=>$('cam').textContent=b.textContent+' · No feed connected. Location pending.';$('list').append(b)}
+scene(1)
+</script>

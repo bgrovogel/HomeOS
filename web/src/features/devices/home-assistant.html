@@ -1,0 +1,22 @@
+<section class="home-assistant" aria-labelledby="home-assistant-heading">
+ <h2 id="home-assistant-heading">Home Assistant</h2>
+ @if(result()){<p role="status">{{result()}}</p>}
+ <p class="status" aria-live="polite">{{status()}}</p>
+ @if(feed.snapshot()?.accountLinking){
+ <button type="button" [disabled]="busy()" (click)="link()">{{linked() ? 'Relink account' : 'Link account'}}</button>
+ }
+ <details>
+ <summary>Manual token or disconnect</summary>
+ <p>Use a dedicated non-admin account. Enter the trusted server address and long-lived access token locally. Prefer HTTPS.</p>
+ <form (submit)="$event.preventDefault(); connect(address, secret)">
+ <label for="home-assistant-url">Home Assistant address</label>
+ <input id="home-assistant-url" #address type="url" placeholder="https://home.example" maxlength="2048" autocomplete="off" required [disabled]="busy()" />
+ <label for="home-assistant-token">Long-lived access token</label>
+ <input id="home-assistant-token" #secret type="password" maxlength="8192" autocomplete="off" required [disabled]="busy()" />
+ <button type="submit" [disabled]="busy()">Connect</button>
+ </form>
+ <button type="button" [disabled]="busy()" (click)="disconnect()">Disconnect</button>
+ <p>The token is encrypted on this HomeOS server and never sent back to the browser. To revoke access, also remove the HomeOS session in your Home Assistant security profile.</p>
+ </details>
+ @if(error()){<p role="alert">{{error()}}</p>}
+</section>

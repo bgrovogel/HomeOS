@@ -1,0 +1,27 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+set "VB=%ProgramFiles%\Oracle\VirtualBox\VBoxManage.exe"
+if not exist "%VB%" goto dashboard
+"%VB%" showvminfo "HomeOS-HA" --machinereadable 2>nul | findstr /B "VMState=" | findstr /I "poweroff saved" >nul
+if not errorlevel 1 "%VB%" startvm "HomeOS-HA" --type headless
+:dashboard
+set "TOKEN="
+set "DATA=private"
+if defined HOMEOS_DATA set "DATA=%HOMEOS_DATA%"
+curl.exe -sS --max-time 3 -o nul http://127.0.0.1:4177/ >nul 2>nul
+if errorlevel 1 (
+ if exist "%DATA%\launch-token" del /q "%DATA%\launch-token"
+ start "HomeOS server" /min node server.mjs
+)
+set "TRIES=0"
+:wait
+if exist "%DATA%\launch-token" goto read
+set /a TRIES+=1
+if %TRIES% geq 15 goto read
+timeout /t 1 /nobreak >nul
+goto wait
+:read
+if exist "%DATA%\launch-token" set /p TOKEN=<"%DATA%\launch-token"
+start "" "http://127.0.0.1:4177/?launch=%TOKEN%"
+endlocal

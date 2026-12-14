@@ -1,0 +1,52 @@
+<section aria-labelledby="groceries-heading">
+ <h1 id="groceries-heading">Groceries</h1>
+ <form (submit)="$event.preventDefault(); add(newItem)">
+ <label for="new-grocery">Grocery item</label>
+ <input id="new-grocery" #newItem type="text" maxlength="240" required [disabled]="busy() || !revision()" />
+ <button type="submit" [disabled]="busy() || !revision()">Add item</button>
+ </form>
+ <details>
+ <summary>Paste items</summary>
+ <form (submit)="$event.preventDefault(); add(batch, true)">
+ <label for="grocery-batch">One item per line</label>
+ <textarea id="grocery-batch" #batch required [disabled]="busy() || !revision()"></textarea>
+ <button type="submit" [disabled]="busy() || !revision()">Add pasted items</button>
+ </form>
+ </details>
+ @if(error()){<p role="alert">{{error()}}</p>}
+ @if(!revision() && !busy()){
+ <button type="button" (click)="reload()">Reload groceries</button>
+ }
+ <div class="actions">
+ <button type="button" [attr.aria-pressed]="hideChecked()" (click)="hideChecked.set(!hideChecked())">{{hideChecked() ? 'Show checked' : 'Hide checked'}}</button>
+ <button type="button" [disabled]="busy() || !hasChecked() || !revision()" (click)="clearChecked()">Clear checked</button>
+ <button type="button" [disabled]="busy() || !back().length || !revision()" (click)="history(true)">Undo</button>
+ <button type="button" [disabled]="busy() || !forward().length || !revision()" (click)="history(false)">Redo</button>
+ </div>
+ @if(visible().length){
+ <ul>
+ @for(item of visible(); track item.index){
+ <li>
+ <label>
+ <input #purchased type="checkbox" [attr.aria-label]="'Purchased ' + item.name" [checked]="item.done" [disabled]="busy() || !revision()" (change)="toggle(item.index, purchased)" />
+ <span [class.purchased]="item.done">{{item.name}}</span>
+ </label>
+ <button type="button" [attr.aria-label]="'Edit ' + item.name" [disabled]="busy() || !revision()" (click)="edit(item.index)">Edit</button>
+ <button type="button" [attr.aria-label]="'Remove ' + item.name" [disabled]="busy() || !revision()" (click)="remove(item.index)">Remove</button>
+ </li>
+ }
+ </ul>
+ } @else if(revision()){
+ <p>{{items().length ? 'Everything is checked.' : 'Your shopping list is clear.'}}</p>
+ } @else if(busy()){
+ <p aria-live="polite">Loading groceries…</p>
+ }
+ @if(editing(); as draft){
+ <form (submit)="$event.preventDefault(); rename(newName)">
+ <label for="renamed-grocery">New item name</label>
+ <input id="renamed-grocery" #newName type="text" [value]="draft.name" maxlength="240" required />
+ <button type="submit" [disabled]="busy() || !revision()">Save item</button>
+ <button type="button" (click)="editing.set(null)">Cancel</button>
+ </form>
+ }
+</section>

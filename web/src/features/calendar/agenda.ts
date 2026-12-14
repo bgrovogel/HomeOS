@@ -1,0 +1,193 @@
+import {
+	Component,
+	computed,
+	type ElementRef,
+	effect,
+	inject,
+	input,
+	signal,
+	viewChild,
+} from "@angular/core";
+import * as v from "valibot";
+import { hosting, profileOwners } from "../../core/hosting";
+import { move, type Period, visibleDays } from "./calendar";
+import { parseAgenda } from "./contract";
+import { Editor } from "./editor";
+import { type Feeds, feedList, Subscriptions } from "./subscriptions";
+
+const periods = ["day", "week", "month"] as const;
+
+function preferences(key: string) {
+	const defaults = { mode: "week" as Period, monday: false, owner: "Everyone" };
+	try {
+		const saved = JSON.parse(localStorage.getItem(key) ?? "null");
+		if (
+			periods.includes(saved?.mode) &&
+			typeof saved.owner === "string" &&
+			saved.owner.length > 0 &&
+			saved.owner.length <= 80 &&
+			typeof saved.monday === "boolean"
+		) {
+			return {
+				mode: saved.mode as Period,
+				owner: String(saved.owner),
+				monday: Boolean(saved.monday),
+			};
+		}
+	} catch {
+		/* A kiosk can disable storage. */
+	}
+	return defaults;
+}
+
+@Component({
+	imports: [Editor, Subscriptions],
+	selector: "homeos-calendar",
+	templateUrl: "./agenda.html",
+	styleUrl: "./agenda.css",
+})
+export class Agenda {
+	/** Promotes the calendar heading when it is the only dashboard panel shown. */
+	readonly primaryHeading = input(false);
+	/** Reloads the visible dates when another feature saves an appointment. */
+	readonly refresh = input(0);
+	protected readonly periods = periods;
+	protected readonly demo = inject(hosting)?.profile === "Development";
+	private readonly key = this.demo
+		? "homeos.preview.calendar.v1"
+		: "homeos.local.calendar.v1";
+	protected readonly feeds = signal<Feeds>([]);
+	protected readonly owners = computed(() => [
+		...new Set([
+			"Everyone",
+			...this.people(),
+			...this.feeds()
+				.filter((feed) => feed.id)
+				.map((feed) => feed.owner),
+		]),
+	]);
+	private readonly people = inject(profileOwners);
+	protected readonly settings = signal(preferences(this.key));
+	protected readonly day = signal(
+		this.demo
+			? "2028-02-29"
+			: new Intl.DateTimeFormat("sv-SE").format(new Date()),
+	);
+	protected readonly entries = signal<ReturnType<typeof parseAgenda>>([]);
+	protected readonly grouped = computed(() =>
+		this.entries().reduce((groups, item) => {
+			const day = groups.get(item.occurrence) ?? [];
+			day.push(item);
+			groups.set(item.occurrence, day);
+			return groups;
+		}, new Map<string, ReturnType<typeof parseAgenda>>()),
+	);
+	protected readonly feedWarning = signal("");
+	protected readonly message = signal("");
+	private readonly formatter = new Intl.DateTimeFormat("en-US", {
+		weekday: "short",
+		year: "numeric",
+		month: "short",
+		day: "numeric",
+		timeZone: "UTC",
+	});
+	protected formatDay(day: string) {
+		return this.formatter.format(new Date(day));
+	}
+	protected readonly dates = computed(() =>
+		visibleDays(
+			{ day: this.day(), mode: this.settings().mode },
+			this.settings().monday,
+		),
+	);
+	protected readonly reload = signal(0);
+
+	constructor() {
+		effect((cleanup) => {
+			const timer = setInterval(
+				() => this.reload.update((version) => version + 1),
+				600000,
+			);
+			cleanup(() => clearInterval(timer));
+		});
+		effect(() => {
+			const settings = this.settings();
+			try {
+				localStorage.setItem(this.key, JSON.stringify(settings));
+			} catch {
+				/* Session-only preferences. */
+			}
+		});
+		effect((cleanup) => {
+			this.reload();
+			this.refresh();
+			this.people();
+			const dates = this.dates();
+			const controller = new AbortController();
+			cleanup(() => controller.abort());
+			const query = new URLSearchParams({
+				day: dates[0] ?? this.day(),
+				days: String(dates.length),
+				owner: this.settings().owner,
+			});
+			void this.load(query, controller.signal);
+			void this.checkFeeds(controller.signal);
+		});
+	}
+	protected update(change: Partial<ReturnType<typeof preferences>>) {
+		this.settings.update((current) => ({ ...current, ...change }));
+	}
+	private readonly dateInput =
+		viewChild.required<ElementRef<HTMLInputElement>>("date");
+	protected select(value: string) {
+		if (
+			/^\d{4}-\d{2}-\d{2}$/.test(value) &&
+			value >= "0002-01-01" &&
+			value <= "9998-12-31"
+		)
+			this.day.set(value);
+		// Native edits can round-trip to the previous signal value before Angular renders.
+		this.dateInput().nativeElement.value = this.day();
+	}
+	protected shift(step: -1 | 1) {
+		this.select(move({ day: this.day(), mode: this.settings().mode }, step));
+	}
+	private async checkFeeds(signal: AbortSignal) {
+		try {
+			const response = await fetch("/api/v1/calendar/feeds", {
+				signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
+			});
+			if (!response.ok) throw new Error();
+			const feeds = v.parse(feedList, await response.json());
+			if (signal.aborted) return;
+			this.feeds.set(feeds);
+			if (!this.owners().includes(this.settings().owner))
+				this.update({ owner: "Everyone" });
+			this.feedWarning.set(
+				feeds
+					.filter((feed) => feed.stale)
+					.map((feed) => `${feed.owner} calendar may be out of date.`)
+					.join(" "),
+			);
+		} catch {
+			if (!signal.aborted)
+				this.feedWarning.set("Calendar refresh status unavailable.");
+		}
+	}
+	private async load(query: URLSearchParams, signal: AbortSignal) {
+		this.entries.set([]);
+		this.message.set("Loading…");
+		try {
+			const response = await fetch(`/api/v1/calendar/agenda?${query}`, {
+				signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
+			});
+			if (!response.ok) throw new Error();
+			const result = parseAgenda(await response.json());
+			if (signal.aborted) return;
+			this.entries.set(result);
+			this.message.set(result.length ? "" : "No events in this period.");
+		} catch {
+			if (!signal.aborted) this.message.set("Could not load the calendar.");
+		}
+	}
+}

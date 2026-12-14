@@ -1,0 +1,19 @@
+{
+  "dependencies": {
+    "hls.js": "1.6.13",
+    "ical.js": "2.2.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.0",
+    "playwright-core": "1.55.0"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "test:unit": "node --test calendar-feed.test.mjs ha-auth.test.mjs server-access.test.mjs launch-token.test.mjs",
+    "test:e2e": "node calendar.test.mjs && node meals.test.mjs",
+    "test:mutation": "node mutate.mjs",
+    "test": "npm run lint && npm run test:unit && npm run test:mutation && npm run test:e2e"
+  }
+}

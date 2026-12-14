@@ -1,0 +1,744 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>HomeOS · Household</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1300px;padding:3vw;background:#10191b;color:#f6f4ec;font:16px 'Segoe UI',sans-serif}header,nav,form,.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header{justify-content:space-between}main{display:grid;grid-template-columns:1.2fr 1fr;gap:18px;margin-top:22px}article{padding:23px;background:#1b292c;border:1px solid #304044;border-radius:22px;min-width:0}h1,h2{font-weight:500;letter-spacing:-.04em;margin:8px 0 16px}h1{font-size:36px}h2{font-size:26px}small,b{color:#95dcca;font-size:12px;letter-spacing:1.4px}p,summary{color:#b1c5c4;line-height:1.5}a{color:#b9eada}button,input,select,textarea,a.pill{font:inherit;color:inherit;background:#2b4044;border:1px solid #ffffff14;border-radius:12px;padding:11px;min-height:44px;max-width:100%;min-width:0}input,textarea{background:#101c1f;flex:1;min-width:110px}select{max-width:100%}button,summary{cursor:pointer}button:hover,.primary{background:#ace5ce;color:#132826}form{margin:14px 0}textarea{min-width:100%;height:100px}.row{border-top:1px solid #ffffff18;padding:10px 0}.row span{flex:1;overflow-wrap:anywhere}input[type=checkbox]{min-width:23px;flex:none;accent-color:#9cdfbd}.hero{background:linear-gradient(130deg,#394c3f,#213439);border-radius:14px;padding:18px;margin-top:12px}.hero h2{color:#ffe1ae}#week{display:flex;gap:5px;margin:15px 0}#week button{flex:1;padding:12px 2px;font-size:14px}details{padding:10px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.6}#msg{color:#ffcc93;position:sticky;top:0;background:#10191b;z-index:1}summary{font-weight:600}#devices{max-height:300px;overflow:auto}@media(max-width:800px){main{display:block}article{margin-bottom:14px;padding:16px}}
+#assistant{max-width:min(600px,96vw)}#reply{flex:1}#timerButton.ring{background:#ffc483;color:#15191b}#player{width:100%;max-height:64vh;background:black}#assistant [data-example]{font-size:14px;text-align:left}#review small{width:100%}#timerButton{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#assistant #timers b{font-variant-numeric:tabular-nums}#wall .tile img{background:#05080e}
+#player{width:100%;max-height:64vh;background:black}.tile video{display:block;aspect-ratio:16/9;object-fit:contain;width:100%;margin-bottom:12px;background:black}.tile>button.playHere{display:block;padding:12px 15px;text-align:center;background:#2b414a;color:#beefdf}.tile>button.playHere:hover{background:#385963}button:disabled{opacity:.42;cursor:default}#list .row button{font-size:14px;border:1px solid #ffffff14;padding:8px 12px}#list .row button:hover{color:#15232a}#clear{margin-top:12px}
+#upcoming{margin:12px 0}.mealRow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:5px 0;background:#121b28}.mealRow small{min-width:95px;letter-spacing:.4px}.mealRow span:first-of-type{flex:1;overflow-wrap:anywhere}.mealRow:hover small{color:inherit}#shoppingChecks{max-height:45vh;overflow:auto;margin-bottom:15px}#shoppingChecks label{cursor:pointer}
+#jobFields{width:100%}#jobFields label,#jobForm label{display:flex;align-items:center;justify-content:space-between;width:100%;gap:10px;margin:8px 0}#jobFields select,#jobFields input,#jobForm input[type=number]{width:60%;flex:none}#scoreHistory,#jobLibrary{max-height:290px;overflow:auto}#jobWidget button{margin-top:auto}
+</style><link rel=stylesheet href="/shell.css">
+<aside class=rail><div class=logo><span data-icon=house></span>HomeOS</div><nav id=routes></nav><div class=bottom><strong id=clock></strong><br><small>Home dashboard</small></div></aside>
+<div class=workspace><header class=top><div><small id=eyebrow></small><h1 id=heading></h1></div><nav><div class=badge id=health>Connecting…</div><button id=timerButton hidden></button><button id=ask class=primary>Ask HomeOS</button><button id=switchProfile aria-label="Switch profile"><strong id=avatar>F</strong><span id=profileName>Family</span></button><button id=customize>Customize</button></nav></header>
+<div id=msg role=status></div><div id=editBar hidden><header><div><b>Customize this screen</b><p>Drag tiles or use the arrows. Changes save in this browser.</p></div><nav><button id=resetLayout>Reset view</button><button id=done class=primary>Done</button></nav></header><nav class=displayTools><label>Display size <select id=displayScale><option value=85>85%</option><option value=100>100%</option><option value=110>110%</option><option value=125>125%</option><option value=140>140%</option></select></label><label>Tile spacing <select id=viewSpacing><option value=8>Compact</option><option value=16>Standard</option><option value=26>Roomy</option></select></label></nav><nav id=hiddenTiles></nav><details id=navEdit><summary>Reorder navigation</summary><div id=navRows></div><button id=navDefault>Reset navigation</button></details></div>
+<section data-view=family><h2 id=title></h2><main id=familyGrid class=arrange><article id=planner><header><small>FAMILY CALENDAR</small><select id=filter aria-label="Filter family calendar"></select></header>
+<nav><button id=today>Today</button><input type=date id=date aria-label=Date></nav><nav class=periods><button data-period=day>Day</button><button data-period=week>Week</button><button data-period=month>Month</button><button class=primary id=newEvent>New event</button></nav>
+<header><button id=calBack aria-label="Previous period">←</button><strong id=calTitle></strong><button id=calNext aria-label="Next period">→</button></header>
+<div id=week></div><header><strong id=selectedDate></strong><nav id=calLegend></nav></header><div id=agenda></div>
+<details><summary>Calendar preferences</summary><label><input type=checkbox id=calStart> Start weeks on Monday</label><p>Subscribed events are read-only. Imported start dates cover the past week and the next 92 days.</p></details>
+<form id=event><input name=name required placeholder="New event"><input name=time type=time aria-label="Time"><select id=who aria-label=Member></select><button>+ Add</button></form>
+<details><summary>Family members</summary><form id=family><input name=name placeholder="First name" required><button>Add member</button></form><div id=members></div></details></article>
+<article id=meals><small>MEAL PLAN</small><div id=dinner class=hero></div>
+<form id=meal><input list=dishes name=name placeholder="Choose or type a dinner" required><datalist id=dishes></datalist><button class=primary>Plan dinner</button></form>
+<header><small>SEVEN DINNERS</small><nav><button id=prevWeek aria-label="Previous seven days">←</button><button id=nextWeek aria-label="Next seven days">→</button></nav></header><div id=upcoming></div><button id=weekShop>Review shopping list</button></article>
+<article id=shopping><small>SHOPPING</small><h2 id=how>Groceries</h2><form id=add><input name=name required placeholder="Add milk, 1 gallon"><button class=primary>+ Add</button></form><details id=batch><summary>Paste a grocery list</summary><form id=pasteList><textarea name=items placeholder="One item per line" aria-label="Grocery items" required></textarea><button class=primary>Add all</button></form></details>
+<nav><button id=remaining>Hide checked</button><button id=undoList disabled>Undo</button><button id=redoList disabled>Redo</button></nav>
+<div id=list></div><button id=clear>Clear checked</button></article>
+<article id=recipes><small>COOKBOOK</small><h2>Recipes</h2><input id=findDish type=search placeholder="Search recipes or ingredients" aria-label="Search recipes"><button id=starsOnly aria-pressed=false>☆ Favorites</button><div id=book></div>
+<details id=editor><summary>Add or edit a recipe</summary><form id=recipe><input name=name required placeholder="Recipe name"><label>Serves <input name=serves type=number min=1 max=100 value=4 required></label><label>Photo <input type=file id=dishPhoto accept="image/jpeg,image/png,image/webp"></label><input type=hidden name=photo><input type=hidden name=star><img id=dishPreview hidden width=100 alt="Recipe preview"><button type=button id=noPhoto>Remove photo</button><textarea name=ingredients required placeholder="Ingredients, one per line"></textarea><textarea name=method required placeholder="Cooking instructions"></textarea><button class=primary>Save recipe</button><button type=button id=cancelDish>Cancel</button></form></details>
+</article><article id=jobs data-label="Chores"><header><h2>Chores · <span id=jobDate></span></h2><button id=newJob class=primary>Add chore</button></header>
+<p>Choose a date and person in the family calendar.</p><div id=jobRows></div><details><summary>All chores & schedules</summary><div id=jobLibrary></div></details></article>
+<article id=prizes data-label="Rewards"><header><h2>Rewards</h2><button id=newReward>Add reward</button></header>
+<nav><select id=pointsFor aria-label="Points for"></select><b id=score></b></nav><div id=rewardRows></div>
+<details><summary>Points history</summary><div id=scoreHistory></div></details></article></main></section>
+<section data-view=smart>
+<div id=board class=arrange>
+<article id=outlook><svg class="land" viewBox="0 0 760 300" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#314363"/><stop offset=".5" stop-color="#a78091"/><stop offset=".77" stop-color="#ffbf87"/><stop offset="1" stop-color="#b97566"/></linearGradient>
+<linearGradient id="lawn" x2="0" y2="1"><stop stop-color="#203c40"/><stop offset="1" stop-color="#0b1b28"/></linearGradient>
+<linearGradient id="lit" x2="0" y2="1"><stop stop-color="#ffdda5"/><stop offset="1" stop-color="#f49c51"/></linearGradient>
+<radialGradient id="glow"><stop stop-color="#ffd18f" stop-opacity=".68"/><stop offset="1" stop-color="#ffad65" stop-opacity="0"/></radialGradient>
+<pattern id="garage" width="48" height="13" patternUnits="userSpaceOnUse"><rect width="48" height="13" fill="#425569"/><path d="M0 0H48M0 2H48" stroke="#273747"/></pattern>
+<g id="oak"><path d="M-4 0L-2-40 -24-76 -1-48 5-91 4-42 24-71 3-34 5 0Z"/><ellipse cy="-81" rx="31" ry="37"/><circle cx="-22" cy="-66" r="22"/><circle cx="24" cy="-69" r="24"/></g>
+<g id="pane"><rect x="-4" y="-4" width="40" height="54" fill="#142334"/><rect width="32" height="46" fill="url(#lit)"/><path d="M16 0V46M0 19H32" stroke="#433439" stroke-width="3"/><path d="M0 0L9 46H0M32 0L24 46H32" fill="#bf714d" opacity=".7"/></g>
+</defs>
+<rect width="760" height="300" fill="url(#sky)"/>
+<circle cx="537" cy="74" r="110" fill="url(#glow)"/><circle cx="537" cy="74" r="21" fill="#fff1cd"/>
+<path d="M250 92q72-11 138-6l-29 5 59 2ZM571 55q33-8 67-3l57-1-60 6Z" fill="#ffd4b3" opacity=".38"/>
+<g fill="#fff8e1"><circle cx="0" cy="0" r="0.4"/><circle cx="117" cy="31" r="0.73"/><circle cx="234" cy="62" r="1.06"/><circle cx="351" cy="93" r="0.4"/><circle cx="468" cy="28" r="0.73"/><circle cx="585" cy="59" r="1.06"/><circle cx="702" cy="90" r="0.4"/><circle cx="69" cy="25" r="0.73"/><circle cx="186" cy="56" r="1.06"/><circle cx="303" cy="87" r="0.4"/><circle cx="420" cy="22" r="0.73"/><circle cx="537" cy="53" r="1.06"/><circle cx="654" cy="84" r="0.4"/><circle cx="21" cy="19" r="0.73"/><circle cx="138" cy="50" r="1.06"/><circle cx="255" cy="81" r="0.4"/><circle cx="372" cy="16" r="0.73"/><circle cx="489" cy="47" r="1.06"/><circle cx="606" cy="78" r="0.4"/><circle cx="723" cy="13" r="0.73"/><circle cx="90" cy="44" r="1.06"/><circle cx="207" cy="75" r="0.4"/><circle cx="324" cy="10" r="0.73"/><circle cx="441" cy="41" r="1.06"/><circle cx="558" cy="72" r="0.4"/><circle cx="675" cy="7" r="0.73"/><circle cx="42" cy="38" r="1.06"/><circle cx="159" cy="69" r="0.4"/><circle cx="276" cy="4" r="0.73"/><circle cx="393" cy="35" r="1.06"/><circle cx="510" cy="66" r="0.4"/><circle cx="627" cy="1" r="0.73"/><circle cx="744" cy="32" r="1.06"/><circle cx="111" cy="63" r="0.4"/><circle cx="228" cy="94" r="0.73"/><circle cx="345" cy="29" r="1.06"/><circle cx="462" cy="60" r="0.4"/></g>
+<path d="M0 183Q160 115 286 170T519 151T760 149V300H0" fill="#555368"/>
+<g fill="#353c50"><use href="#oak" transform="translate(0 219) scale(0.42)"/><use href="#oak" transform="translate(46 219) scale(0.721)"/><use href="#oak" transform="translate(92 219) scale(0.592)"/><use href="#oak" transform="translate(138 219) scale(0.46299999999999997)"/><use href="#oak" transform="translate(184 219) scale(0.764)"/><use href="#oak" transform="translate(230 219) scale(0.635)"/><use href="#oak" transform="translate(276 219) scale(0.506)"/><use href="#oak" transform="translate(322 219) scale(0.8069999999999999)"/><use href="#oak" transform="translate(368 219) scale(0.6779999999999999)"/><use href="#oak" transform="translate(414 219) scale(0.5489999999999999)"/><use href="#oak" transform="translate(460 219) scale(0.42)"/><use href="#oak" transform="translate(506 219) scale(0.721)"/><use href="#oak" transform="translate(552 219) scale(0.592)"/><use href="#oak" transform="translate(598 219) scale(0.46299999999999997)"/><use href="#oak" transform="translate(644 219) scale(0.764)"/><use href="#oak" transform="translate(690 219) scale(0.635)"/><use href="#oak" transform="translate(736 219) scale(0.506)"/><use href="#oak" transform="translate(782 219) scale(0.8069999999999999)"/></g>
+<rect y="215" width="760" height="85" fill="url(#lawn)"/>
+<path d="M300 231H470L514 300H210Z" fill="#354252"/><path d="M518 229H553L572 259 492 276 479 259 527 250Z" fill="#52606b"/>
+<g fill="#192d39"><use href="#oak" transform="translate(248 229) scale(1.18)"/><use href="#oak" transform="translate(706 237) scale(1.5)"/></g>
+<path fill="#3e4957" d="M293 156H663V229H293Z"/><path fill="#18283c" d="M273 162L376 79H562L679 162Z"/>
+<path fill="#253447" d="M278 156L383 89H560L667 156Z"/><path fill="#192738" d="M473 163H572V227H473Z"/>
+<path fill="#64707a" d="M291 155L383 96 479 155V232H291Z"/><path d="M274 161L382 91 492 161" stroke="#172335" stroke-width="12" fill="none"/><path d="M278 159L382 95 486 159" stroke="#ac9d91" stroke-width="3" fill="none"/>
+<path d="M557 160L618 116 669 160V232H557Z" fill="#756968"/><path d="M548 161L617 109 680 162" stroke="#1b283b" fill="none" stroke-width="11"/>
+<rect x="303" y="166" width="54" height="66" fill="url(#garage)"/><rect x="367" y="166" width="100" height="66" fill="url(#garage)"/>
+<path d="M306 176H353M370 176H464" stroke="#ffc783" stroke-width="6" stroke-dasharray="12 4"/>
+<use href="#pane" x="575" y="170"/><use href="#pane" x="619" y="170"/><rect x="511" y="171" width="34" height="57" fill="#884d35"/><rect x="518" y="178" width="20" height="28" fill="url(#lit)"/>
+<path d="M490 161V229M557 161V229" stroke="#978376" stroke-width="8"/>
+<g fill="url(#glow)"><circle cx="503" cy="183" r="45"/><circle cx="362" cy="181" r="32"/></g>
+<path stroke="#ffe5a4" stroke-width="5" d="M503 178V187M362 177V185"/>
+<g fill="#152f34"><circle cx="244" cy="226" r="11"/><circle cx="259" cy="226" r="14"/><circle cx="271" cy="226" r="17"/><circle cx="284" cy="226" r="20"/><circle cx="574" cy="226" r="11"/><circle cx="590" cy="226" r="14"/><circle cx="618" cy="226" r="17"/><circle cx="637" cy="226" r="20"/><circle cx="651" cy="226" r="11"/><circle cx="666" cy="226" r="14"/><circle cx="684" cy="226" r="17"/><circle cx="696" cy="226" r="20"/></g>
+<path d="M0 277Q158 233 252 272T521 291Q618 238 760 250V300H0Z" fill="#101f2b" opacity=".62"/>
+</svg><div class=caption><small>LOCAL WEATHER</small><strong id=degrees>—</strong><span id=skyState>Weather</span><a href="#house">View 3D house ↗</a></div></article>
+<article id=agendaCard><header><h2>Today</h2><span data-icon=family></span></header><div id=schedule></div><a id=prefLink href="#family">Open calendar →</a></article>
+<article id=watch><header><small>CAMERA WALL</small><span data-icon=cameras></span></header><strong id=cTotal>—</strong><a href="#cameras" id=cText>View cameras →</a></article>
+<article id=supper><header><small>TONIGHT</small><span data-icon=food></span></header><h2 id=mealName></h2><a id=mealLink href="#family"></a></article>
+<article id=basket><header><h2>Groceries</h2><b id=leftCount>0</b></header><p id=buy></p><form id=fastAdd><input name=item aria-label="Quick grocery item" placeholder="Add an item" required><button class=primary aria-label="Add grocery">+</button></form><a href="#family">Shopping list →</a></article>
+<article id=equipment><header><small>DEVICE STATES</small><span data-icon=System></span></header><strong id=statesCount>—</strong><a href="#devices" id=missing></a></article>
+<article id=jobWidget data-label="Today’s chores"><small>TODAY’S CHORES</small><strong id=jobCount></strong><p id=jobPreview></p><button id=jobsLink>Open chores →</button></article><article id=quickLinks data-label="Shortcuts"><h2>Shortcuts</h2><nav id=links><a href="#recipes">Recipes</a><a href="#settings">Settings</a><a href="#house">3D house</a><a href="#devices">Devices</a></nav></article><article id=pinned><header><h2>Favorites</h2><a href="#devices">Manage →</a></header><div id=pinList></div></article>
+</div></section>
+<section data-view=devices><article class=inventory><header><h2>Device states</h2><p id=matches></p></header><nav><input type=search id=findDevice placeholder="Search devices or states" aria-label="Filter entities"><select id=category aria-label="Entity category"></select></nav><nav id=chips></nav><nav class=traits><button id=onlyStar>☆ Favorites</button><button id=onlyMissing>Unavailable</button></nav><div id=devices class=arrange></div><button id=more>Show more</button></article></section>
+<section data-view=cameras><header><p id=camNote></p><button id=reload>Refresh snapshots</button></header><div id=wall class=arrange></div></section>
+<dialog id=mealPlanner style="max-width:min(96vw,540px)"><header><h2 id=mealHeading></h2><button id=closeMeal>Close ×</button></header><form id=planForm><input name=dish list=dishes required aria-label="Dinner" placeholder="Recipe or dinner"><label id=portionLabel>Serves <input id=portions type=number min=1 max=100 required></label><button type=button id=suggestDish>Suggest dinner</button><label id=shopLabel><input type=checkbox id=shopNow> Add ingredients to groceries</label><pre id=dishAmounts style="width:100%;white-space:pre-wrap;overflow-wrap:anywhere;max-height:24vh;overflow:auto"></pre><button class=primary>Save</button></form><button id=unplan>Remove dinner</button><p id=planStatus role=status></p></dialog>
+<dialog id=shoppingReview style="max-width:min(96vw,570px)"><header><h2>Shop for the week</h2><button id=closeReview>Close ×</button></header><p id=reviewNotes></p><div id=shoppingChecks></div><button id=acceptWeek class=primary>Add selected items</button><p id=reviewStatus role=status></p></dialog>
+<dialog id=renameItem style="max-width:min(96vw,470px)"><h2>Edit grocery</h2><form id=renameForm><input name=label required aria-label="Grocery name"><button class=primary>Save</button><button type=button id=cancelRename>Cancel</button></form><p id=editNote role=status></p></dialog><dialog id=appointment>
+<header><h2 id=appointmentTitle>New event</h2><button id=cancelEvent>Close ×</button></header>
+<form id=appointmentForm>
+<label id=scopeBox>Edit scope<select id=scope><option value=one>This occurrence only</option><option value=series>Entire series</option></select></label>
+<label>Title<input id=appName required maxlength=150 placeholder="Event name"></label>
+<label>Date<input id=appDate type=date required></label>
+<label>Family member<select id=appOwner></select></label>
+<label>Start<input id=appStart type=time></label>
+<label>End<input id=appEnd type=time></label>
+<div id=repeatFields>
+<label>Repeat<select id=frequency><option value=none>Once</option><option value=daily>Daily</option><option value=weekdays>Weekdays</option><option value=weekly>Weekly</option><option value=monthly>Monthly</option></select></label>
+<label id=endRepeat>Last date (optional)<input id=until type=date></label>
+<p id=freqHint></p></div>
+<label>Location<input id=appWhere maxlength=180></label>
+<label>Notes<textarea id=appNotes maxlength=1500></textarea></label>
+<p id=appointmentError role=status></p>
+<nav><button class=primary>Save event</button><button type=button id=deleteEvent>Remove</button></nav></form></dialog>
+<dialog id=jobDialog style="max-width:min(95vw,470px)"><header><h2 id=jobTitle></h2><button id=jobCancel>Close ×</button></header>
+<form id=jobForm><input id=jobName required maxlength=90 placeholder="Name" aria-label="Name"><label>Points <input id=jobPoints type=number required min=1 max=10000></label>
+<div id=jobFields><label>Assigned to <select id=jobPerson></select></label><label>Starts <input id=jobStart type=date required></label><label>Repeat <select id=jobRepeat><option value=once>Once</option><option value=daily>Daily</option><option value=weekly>Weekly</option></select></label></div>
+<button class=primary>Save</button><button id=jobDelete type=button>Remove</button></form><p id=jobError role=status></p></dialog>
+<dialog id=styleEditor>
+<header><h2 id=tileHeading>Tile style</h2><button id=cancelStyle>Cancel</button></header>
+<form id=appearance>
+<div id=sample><small>PREVIEW</small><h2 id=sampleName></h2></div>
+<label>Width<select id=columns><option value="auto">Default</option><option value="1">One column</option><option value="2">Two columns</option><option value="3">Three columns</option><option value="full">Full row</option></select></label>
+<label>Height<select id=heightMode><option value="auto">Fit content</option><option value="custom">Custom height</option></select></label>
+<label>Height <output id=heightRead></output><input id=cardHeight type=range min=160 max=780 step=20></label>
+<label>Corner shape <output id=cornerRead></output><input id=cornerRadius type=range min=0 max=56 step=2></label>
+<label>Inner spacing <output id=spaceRead></output><input id=innerSpace type=range min=0 max=48 step=2></label>
+<label>Tile color<select id=tint><option value="">Original</option><option value="#20423e">Forest</option><option value="#293f60">Ocean</option><option value="#503349">Berry</option><option value="#503c2b">Cinnamon</option><option value="#393459">Iris</option><option value="#15191f">Graphite</option></select></label>
+<nav><button type=button id=tileDefault>Restore default</button><button class=primary>Apply style</button></nav>
+</form></dialog>
+<dialog id=personEditor>
+<header><h2>Edit profile</h2><button id=cancelPerson>Close ×</button></header>
+<form id=personForm>
+<strong id=previewPerson></strong>
+<input id=editName required maxlength=35 aria-label="Display name">
+<input id=profileFile aria-label="Choose picture" type=file accept="image/png,image/webp,image/jpeg">
+<button type=button id=removePicture>Remove picture</button>
+<p>Photos are cropped to a square and saved locally. Everyone using this HomeOS can see them.</p>
+<button id=savePerson class=primary>Save profile</button><button id=removePerson type=button>Remove profile</button>
+</form><p id=personStatus role=status></p></dialog>
+<dialog id=profilePanel><header><h2>Who’s home?</h2><button id=closeProfile>Close ×</button></header>
+<p>Choose your view. These are shared household profiles, not private accounts.</p>
+<div id=profiles></div>
+<p>Accent for this profile</p><nav id=palette></nav>
+<form id=newPerson><input id=personName aria-label="Profile name" placeholder="New family member" maxlength=35 required><button class=primary>Add profile</button></form>
+<p id=profileNote role=status></p>
+</dialog><dialog id=assistant>
+<header><h2>Ask HomeOS</h2><button id=closeAsk>Close ×</button></header>
+<p>Speech stays on this PC. Tap Speak, say your request, then tap Stop.</p>
+<nav><button id=speak class=primary>Speak</button><span id=reply role=status></span></nav>
+<form id=commandForm><input id=utterance aria-label="Command" placeholder="Type or speak a request" autocomplete=off required><button>Run</button></form>
+<div id=timers></div>
+<form id=review hidden>
+<small>LOCAL CALENDAR</small><input id=evName aria-label="Event title" required><input type=date id=evDay required aria-label="Event date"><input type=time id=evTime aria-label="Event time"><select id=evWho aria-label="Event owner"></select>
+<button class=primary>Save event</button><button type=button id=discard>Discard</button>
+</form>
+<p>Keep this tab open and the PC awake for timer alerts.</p>
+<nav><button data-example>Set a timer for 10 minutes</button><button data-example>Add milk and eggs to my grocery list</button><button data-example>Schedule soccer tomorrow at 5 PM</button><button data-example>Move soccer to Friday at 6 PM</button></nav>
+</dialog><dialog id=viewer><header><h2 id=camTitle></h2><button id=closeView>Close ×</button></header><video id=player muted controls playsinline hidden></video><img id=big alt="Selected camera"><p id=videoStatus></p><nav><button id=still>Snapshot</button><button id=live>Live view</button></nav></dialog>
+<section data-view=house><iframe title="3D home simulation" id=frame></iframe></section>
+<section data-view=settings><main id=preferences class=arrange><article id=connection><small>LOCAL SERVICE</small><h2>Home Assistant</h2><nav id=haButtons style="display:none"><a id=openha class=pill target="_blank" rel="noreferrer">Open Home Assistant</a><button id=signin class=primary>Link account</button><a id=integrations class=pill target="_blank" rel="noreferrer">Devices &amp; services ↗</a></nav><p id=authResult></p><p id=ha></p><details><summary>Manual token or disconnect</summary><p>Use a dedicated non-admin account. Enter the trusted server address and long-lived access token locally. Prefer HTTPS. Credentials are saved in a local plaintext file outside Git.</p><form id=connect><input name=url required type=url placeholder="https://home.example"><input name=token required type=password autocomplete=off placeholder="Access token"><button>Connect</button></form><button id=disconnect>Disconnect</button><p>To revoke access, also remove the HomeOS session in your Home Assistant security profile.</p></details></article><article id=calendarSettings><small>CONNECTIONS</small><h2>Calendar subscriptions</h2>
+<p>Choose a family member and paste their ICS subscription link. Read-only, refreshed every 10 minutes. Anyone using this dashboard can see imported events.</p>
+<form id=feed><select id=owner required aria-label="Calendar owner"></select><select name=provider><option>Google</option><option>Apple</option><option>Outlook</option></select><input type=password name=url placeholder="ICS subscription URL" required autocomplete=off><button>Connect</button></form><div id=feeds></div>
+<details><summary>Where to find the link</summary><p>Google Calendar → calendar settings → Integrate calendar → Secret address in iCal format. Outlook → Settings → Calendar → Shared calendars → Publish → ICS. Apple Calendar → iCloud calendar sharing → Public Calendar → Copy Link. Publishing may expose events to anyone with the link. Only use a calendar you are comfortable sharing. Keep links private.</p></details></article></main><p>Local to this PC · Shared family view · The 3D controls remain simulated.</p></section></div>
+<script>
+const $=id=>document.getElementById(id),esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
+let day=iso(new Date()),db,info,busy=false,editing=-1
+function offset(n){let d=new Date(day+'T12:00');d.setDate(d.getDate()+n);return d}
+function button(label,action,i){return '<button data-act="'+action+'" data-i="'+i+'">'+label+'</button>'}
+function rows(id,arr,fn){$(id).innerHTML=arr.map((x,i)=>'<div class=row>'+fn(x,i)+'</div>').join('')}
+$('signin').onclick=async()=>{
+ try{
+  let res=await fetch('/ha/login',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
+  if(!res.ok)throw Error()
+  location.assign((await res.json()).location)
+ }catch{$('authResult').textContent='Could not start sign-in. Check HomeOS.'}
+}
+const result=new URLSearchParams(location.search).get('ha')
+if(result)location.hash='settings';if(result)$('authResult').textContent=result==='linked'?'Account linked. Check the refresh status below.':'Sign-in expired or failed. Try linking again.'
+function drawDevices(){
+ if(info.haUrl)document.getElementById("integrations").href=info.haUrl+"/config/integrations"
+ document.getElementById("signin").textContent=info.ha.startsWith("Updated")?"Relink account":"Link account"
+ document.getElementById("matches").hidden=info.ha==="Disconnected"
+ document.getElementById("findDevice").hidden=info.ha==="Disconnected"
+ const query=$('findDevice').value.toLowerCase().trim()
+ const sel=$('category'),old=sel.value
+ const names=[...new Set(info.devices.map(x=>x.group||'Other'))]
+ sel.hidden=info.ha==='Disconnected'
+ sel.replaceChildren(new Option('All categories',''),...names.map(n=>new Option(n+' · '+info.devices.filter(x=>(x.group||'Other')===n).length,n)))
+ if(names.includes(old))sel.value=old
+ const devices=info.devices.filter(x=>(!sel.value||sel.value===(x.group||'Other'))&&(x.name+' '+x.value+' '+x.group).toLowerCase().includes(query))
+ $('matches').textContent=devices.length+' of '+info.devices.length+' entities'
+ drawInventory(devices)
+}
+$('category').onchange=drawDevices
+$('findDevice').oninput=()=>{if(info)drawDevices()}
+// Local dates at noon avoid UTC day shifts across daylight-saving changes.
+function repeatsOn(event,key){
+ if(!event.repeat||event.repeat==='none')return event.day===key
+ if(key<event.day||(event.until&&key>event.until)||event.skip?.includes(key))return false
+ const origin=new Date(event.day+'T12:00'),target=new Date(key+'T12:00')
+ if(event.repeat==='daily')return true
+ if(event.repeat==='weekdays')return target.getDay()>0&&target.getDay()<6
+ if(event.repeat==='weekly')return origin.getDay()===target.getDay()
+ if(event.repeat==='monthly')return origin.getDate()===target.getDate()
+ return event.day===key
+}
+function eventsFor(key,owner='Everyone'){
+ const visible=e=>owner==='Everyone'||e.person==='Family'||e.person===owner
+ const events=[]
+ db.events.forEach((e,i)=>{if(visible(e)&&repeatsOn(e,key))events.push({...e,i,occurrence:key})})
+ for(const e of info.external)if(e.day===key&&visible(e))events.push(e)
+ return events.sort((a,b)=>a.time.localeCompare(b.time)||a.name.localeCompare(b.name))
+}
+function calendarMode(){return prefs.calendarMode||'week'}
+
+function scaledLines(r,date,qty=db.portions?.[date]){
+ const base=Number(r.serves)||4,ratio=qty?qty/base:1
+ return r.ingredients.split('\n').map(line=>ratio===1?line:line.trim().replace(/^(\d*)\s*([½¼¾⅓⅔⅛⅜⅝⅞])(?=\s|$)/,(_,n,v)=>(n?n+' ':'')+({'½':'1/2','¼':'1/4','¾':'3/4','⅓':'1/3','⅔':'2/3','⅛':'1/8','⅜':'3/8','⅝':'5/8','⅞':'7/8'})[v]).replace(/^(?:(\d+)\s+)?(\d+\/\d+|\d+(?:\.\d+)?)(?=\s|$)/, (all,whole,amount)=>{
+  if(whole&&!amount.includes('/'))return all
+  const [a,b=1]=amount.split('/').map(Number)
+  return b?String(Math.round(((+whole||0)+a/b)*ratio*100)/100):all
+ }))
+}
+function drawBook(){
+ const q=$('findDish').value.trim().toLowerCase(),stars=$('starsOnly').getAttribute('aria-pressed')==='true'
+ const opened=new Set([...$('book').querySelectorAll('details[open]')].map(el=>el.dataset.name))
+ $('book').innerHTML=db.recipes.map((r,i)=>{
+  if((stars&&!r.star)||!(r.name+' '+r.ingredients).toLowerCase().includes(q))return ''
+  const photo=r.photo?.startsWith('data:image/jpeg;base64,')?'<img alt="" src="'+esc(r.photo)+'">':''
+  return '<details><summary>'+photo+'<span>'+(r.star?'★ ':'')+esc(r.name)+'</span><small>Serves '+(Number(r.serves)||4)+'</small></summary><pre>'+esc(r.ingredients+'\n\n'+r.method)+'</pre><nav>'+button(r.star?'★ Unfavorite':'☆ Favorite','star',i)+button('Plan dinner','plan',i)+button('Add ingredients','shop',i)+button('Edit','edit',i)+button('Delete','delete',i)+'</nav></details>'
+ }).join('')||'<p>'+(db.recipes.length?'No matching recipes':'Add your first recipe below to start planning.')+'</p>'
+ for(const el of $('book').children)if(el.tagName==='DETAILS'){
+  el.dataset.name=el.querySelector('span').textContent.replace(/^★ /,'')
+  el.open=opened.has(el.dataset.name)
+ }
+}
+$('findDish').oninput=drawBook
+$('starsOnly').onclick=e=>{
+ const on=e.target.getAttribute('aria-pressed')!=='true'
+ e.target.setAttribute('aria-pressed',on)
+ e.target.textContent=(on?'★':'☆')+' Favorites'
+ drawBook()
+}
+function previewDish(photo){
+ $('recipe').elements.photo.value=photo
+ $('dishPreview').hidden=$('noPhoto').hidden=!photo
+ if(photo)$('dishPreview').src=photo
+ else $('dishPreview').removeAttribute('src')
+}
+$('noPhoto').onclick=()=>{previewDish('');$('dishPhoto').value=''}
+$('cancelDish').onclick=()=>{editing=-1;$('recipe').reset();$('recipe').elements.star.value='';previewDish('');$('editor').open=false}
+previewDish('')
+$('dishPhoto').onchange=async e=>{
+ const file=e.target.files[0]
+ if(!file)return
+ try{
+  const img=await createImageBitmap(file)
+  if($('dishPhoto').files[0]!==file){img.close();return}
+  const canvas=document.createElement('canvas'),s=Math.min(1,220/Math.max(img.width,img.height))
+  canvas.width=Math.max(1,img.width*s);canvas.height=Math.max(1,img.height*s)
+  canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);img.close()
+  previewDish(canvas.toDataURL('image/jpeg',.68))
+ }catch{alert('Choose a JPEG, PNG or WebP photo.')}
+}
+function plannedRecipe(){return db.recipes.find(r=>r.name===$('planForm').elements.dish.value.trim())}
+function refreshPortions(){
+ const r=plannedRecipe()
+ $('portionLabel').hidden=$('shopLabel').hidden=$('portions').disabled=!r
+ $('portions').value=(r&&db.meals[mealDate]===r.name&&db.portions?.[mealDate])||r?.serves||4
+ $('shopNow').checked=false
+ showAmounts()
+}
+$('portions').oninput=showAmounts
+function showAmounts(){
+ const r=plannedRecipe(),qty=$('portions')
+ $('dishAmounts').hidden=!r||!qty.validity.valid
+ $('dishAmounts').textContent=$('dishAmounts').hidden?'':scaledLines(r,mealDate,Number(qty.value)).join('\n')
+}
+$('planForm').elements.dish.oninput=refreshPortions
+$('suggestDish').onclick=()=>{
+ const pool=db.recipes.filter(r=>r!==plannedRecipe())
+ const fresh=pool.filter(r=>!Array.from({length:7},(_,i)=>db.meals[iso(offset(i))]).includes(r.name))
+ const options=fresh.length?fresh:pool
+ const favorites=options.filter(r=>r.star)
+ const choices=favorites.length?favorites:options
+ if(!choices.length){$('planStatus').textContent='Add more recipes for suggestions.';return}
+ $('planForm').elements.dish.value=choices[Math.floor(Math.random()*choices.length)].name
+ $('planStatus').textContent=''
+ refreshPortions()
+}
+function changePeriod(n){
+ const mode=calendarMode(),d=offset(0)
+ if(mode==='month'){
+  const num=d.getDate()
+  d.setDate(1);d.setMonth(d.getMonth()+n)
+  d.setDate(Math.min(num,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))
+ }else d.setDate(d.getDate()+n*(mode==='week'?7:1))
+ day=iso(d);render()
+}
+$('calBack').onclick=()=>changePeriod(-1)
+$('calNext').onclick=()=>changePeriod(1)
+$('calStart').onchange=e=>{prefs.monday=e.target.checked;persist();renderCalendar()}
+for(const b of document.querySelectorAll('[data-period]'))b.onclick=()=>{
+ prefs.calendarMode=b.dataset.period;persist();renderCalendar()
+}
+function renderCalendar(){
+ const grid=$('week'),owner=$('filter').value,mode=calendarMode(),d=offset(0)
+ $('calStart').checked=!!prefs.monday
+ const leading=prefs.monday?1:0
+ const first=new Date(d)
+ if(mode==='month')first.setDate(1)
+ first.setDate(first.getDate()-(first.getDay()-leading+7)%7)
+ const days=mode==='week'?7:42
+ grid.hidden=mode==='day';grid.dataset.mode=mode
+ const today=iso(new Date())
+ grid.replaceChildren()
+ for(const b of document.querySelectorAll('[data-period]')){
+  b.classList.toggle('primary',mode===b.dataset.period)
+  b.setAttribute('aria-pressed',String(mode===b.dataset.period))
+ }
+ $('calTitle').textContent=d.toLocaleDateString('en-US',{month:'long',year:'numeric'})
+ for(let i=0;i<7;i++){
+  const label=document.createElement('small')
+  label.textContent=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][(i+leading)%7]
+  grid.append(label)
+ }
+ if(mode!=='day')for(let i=0;i<days;i++){
+  const date=new Date(first);date.setDate(first.getDate()+i)
+  if(i===35&&date.getMonth()!==d.getMonth())break
+  const key=iso(date),items=eventsFor(key,owner)
+  const b=document.createElement('button');b.dataset.date=key
+  b.classList.toggle('outside',mode==='month'&&date.getMonth()!==d.getMonth())
+  b.setAttribute('aria-pressed',String(key===day))
+  if(key===today)b.setAttribute('aria-current','date')
+  b.setAttribute('aria-label',date.toLocaleDateString('en-US',{dateStyle:'full'})+' · '+items.length+' events')
+  b.title=items.map(e=>[e.time,e.name,e.person].join(' ')).join('\n')
+  b.innerHTML='<span>'+date.getDate()+'</span><span class="marks">'+items.slice(0,3).map(e=>'<i style="background:'+personColor(e.person)+'"></i>').join('')+(items.length>3?'+':'')+'</span>'
+  b.onclick=()=>{day=key;render()}
+  grid.append(b)
+ }
+ const entries=eventsFor(day,owner)
+ $('selectedDate').textContent=d.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})
+ const colors=[...new Set(entries.map(e=>e.person))]
+ $('calLegend').replaceChildren(...colors.map(name=>{
+  const chip=document.createElement('span');chip.style.color=personColor(name);chip.textContent='● '+name;return chip
+ }))
+ rows('agenda',entries,e=>{
+  const details=[e.person,e.remote?'Subscribed':e.repeat&&e.repeat!=='none'?e.repeat:'',e.location].filter(Boolean).join(' · ')
+  return '<b style="color:'+personColor(e.person)+'">'+esc(e.time?e.time+(e.end?' – '+e.end:''):'All day')+'</b><span>'+esc(e.name)+'<br><small>'+esc(details)+'</small>'+(e.notes?'<br>'+esc(e.notes):'')+'</span>'+(e.remote?'':button('Edit','editEvent',e.i))
+ })
+ if(!entries.length)$('agenda').innerHTML='<p>No events for this day.</p>'
+}
+let editInfo
+function setFrequency(){
+ $('endRepeat').hidden=$('frequency').value==='none'
+ $('freqHint').textContent=$('frequency').value==='monthly'?'Months without this date are skipped.':''
+}
+$('frequency').onchange=setFrequency
+function editAppointment(index){
+ const source=db.events[index],multiple=source?.repeat&&source.repeat!=='none'
+ editInfo={index,occurrence:day,rev:db.rev}
+ const quick=$('event').elements
+ $('appointmentTitle').textContent=source?'Edit event':'New event'
+ $('scopeBox').hidden=!multiple
+ $('scope').value=multiple?'one':'series'
+ $('deleteEvent').hidden=!source
+ $('appointmentError').textContent=''
+ $('appName').value=source?.name??quick.name.value
+ $('appStart').value=source?.time??quick.time.value
+ $('appEnd').value=source?.end||''
+ $('appWhere').value=source?.location||''
+ $('appNotes').value=source?.notes||''
+ $('appOwner').replaceChildren(...['Family',...db.people].map(n=>new Option(n,n)))
+ $('appOwner').value=source?.person||($('filter').value==='Everyone'?$('who').value:$('filter').value)
+ $('scope').onchange=()=>{
+  const one=$('scope').value==='one'
+  $('appDate').value=one?day:source?.day||day
+  $('repeatFields').hidden=one
+  $('frequency').value=one?'none':source?.repeat||'none'
+  $('until').value=one?'':source?.until||''
+  setFrequency()
+ }
+ $('scope').onchange()
+ $('appointment').showModal()
+}
+$('newEvent').onclick=()=>editAppointment(-1)
+$('cancelEvent').onclick=()=>$('appointment').close()
+$('deleteEvent').onclick=()=>saveAppointment(true)
+$('appointmentForm').onsubmit=e=>{e.preventDefault();saveAppointment(false)}
+async function saveAppointment(remove){
+ const {index,occurrence,rev}=editInfo
+ const error=msg=>$('appointmentError').textContent=msg
+ if(rev!==db.rev)return error('The calendar changed. Close and reopen the editor.')
+ const one=$('scope').value==='one',source=db.events[index]
+ const event={name:$('appName').value.trim(),day:$('appDate').value,time:$('appStart').value,end:$('appEnd').value,person:$('appOwner').value,location:$('appWhere').value.trim(),notes:$('appNotes').value.trim(),repeat:$('frequency').value}
+ if(remove){
+  if(!source||!confirm('Remove '+(one?'only this occurrence':source.repeat&&source.repeat!=='none'?'the entire series':'this event')+'?'))return
+ }else{
+  if(!event.name||!event.day)return error('Enter a name and date.')
+  if(event.end&&(!event.time||event.time>=event.end))return error('Choose an end after the start on the same day.')
+  if(event.repeat!=='none'){
+   event.until=$('until').value
+   if(event.until&&event.until<event.day)return error('The last date must be on or after the first.')
+   if(!repeatsOn(event,event.day))return error('Choose a weekday as the first date.')
+   if(source?.skip&&!one)event.skip=source.skip
+  }
+ }
+ const ok=await change(d=>{
+  if(one){
+   const original=d.events[index]
+   original.skip=[...new Set([...(original.skip||[]),occurrence])]
+   if(!remove)d.events.push(event)
+  }else if(remove)d.events.splice(index,1)
+  else if(index<0)d.events.push(event)
+  else d.events[index]=event
+ })
+ if(!ok)return error('Could not save. Reopen the editor and try again.')
+ if(!remove){day=event.day;if($('filter').value!==event.person&&event.person!=='Family')$('filter').value='Everyone'}
+ if(index<0)$('event').reset()
+ $('appointment').close();render()
+}
+$('agenda').addEventListener('click',e=>{if(e.target.dataset.act==='editEvent')editAppointment(+e.target.dataset.i)})
+
+function render(){
+ $('haButtons').style.display=info.haUrl?'flex':'none'
+ if(info.haUrl)$('openha').href=info.haUrl
+ db.people??=[]
+ $('date').value=day
+ $('title').textContent=offset(0).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})
+ for(let id of ['who','owner','filter']){
+  let value=$(id).value,opts=[id==='filter'?'Everyone':'Family',...db.people]
+  $(id).replaceChildren(...opts.map(n=>new Option(n,n)))
+  if(opts.includes(value))$(id).value=value
+ }
+ profileUI()
+ presentJobs()
+ rows('members',db.people,(n,i)=>'<span>'+esc(n)+'</span><button type=button data-person-index='+i+'>Edit</button>')
+ $('members').onclick=e=>{const n=db.people[e.target.dataset.personIndex];if(n)editPerson(n)}
+ renderCalendar()
+ let meal=db.meals[day],r=db.recipes.findIndex(x=>x.name===meal)
+ $('dinner').innerHTML='<small>'+(day===iso(new Date())?'TONIGHT':'DINNER')+'</small><h2>'+esc(meal||'What’s for dinner?')+'</h2>'+(r>=0?button('Add ingredients','shop',r):'')+(meal?button('Remove','remove',0):'')
+ $('dishes').replaceChildren(...db.recipes.map(x=>new Option(x.name,x.name)))
+ renderMeals()
+ $('how').textContent='Groceries · '+db.items.filter(x=>!x.done).length+' left'
+ drawList()
+  drawBook()
+ rows('feeds',info.feeds,(x,i)=>'<span>'+esc(x.person+' · '+x.provider+' · '+x.status)+'</span>'+button('Disconnect','unlink',i))
+ $('ha').textContent=info.ha
+ drawDevices()
+}
+let mealDate,mealRev,shoppingRev
+function renderMeals(){
+ const week=Array.from({length:7},(_,i)=>offset(i))
+ $('upcoming').replaceChildren(...week.map(d=>{
+  const key=iso(d),meal=db.meals[key]
+  const b=document.createElement('button');b.className='mealRow'
+  b.innerHTML='<small>'+esc(d.toLocaleDateString('en-US',{weekday:'short',day:'numeric',month:'short'}))+'</small><span>'+esc(meal||'Choose dinner')+(meal&&db.portions?.[key]?' · serves '+Number(db.portions[key]):'')+'</span><span>'+(meal?'Edit':'+')+'</span>'
+  b.onclick=()=>{
+   mealDate=key;mealRev=db.rev
+   $('mealHeading').textContent=d.toLocaleDateString('en-US',{weekday:'long',day:'numeric',month:'short'})
+   $('planForm').elements.dish.value=meal||''
+   $('unplan').hidden=!meal;$('planStatus').textContent=''
+   refreshPortions();$('mealPlanner').showModal()
+  }
+  return b
+ }))
+}
+$('prevWeek').onclick=()=>{day=iso(offset(-7));render()}
+$('nextWeek').onclick=()=>{day=iso(offset(7));render()}
+$('closeMeal').onclick=()=>$('mealPlanner').close()
+$('closeReview').onclick=()=>$('shoppingReview').close()
+async function saveMeal(value){
+ if(db.rev!==mealRev){$('planStatus').textContent='Plans changed. Close and reopen this dinner.';return}
+ if(await change(d=>{
+  d.portions??={}
+  delete d.portions[mealDate]
+  if(!value){delete d.meals[mealDate];return}
+  d.meals[mealDate]=value
+  const r=plannedRecipe()
+  if(r){
+   const qty=Number($('portions').value)
+   d.portions[mealDate]=qty
+   if($('shopNow').checked)scaledLines(r,mealDate,qty).forEach(line=>add(d,line.trim()))
+  }}))$('mealPlanner').close()
+ else $('planStatus').textContent='Unable to save. Please try again.'
+}
+$('planForm').onsubmit=e=>{e.preventDefault();const dish=e.target.elements.dish.value.trim();if(dish)saveMeal(dish)}
+$('unplan').onclick=()=>saveMeal('')
+$('weekShop').onclick=()=>{
+ shoppingRev=db.rev
+ const ingredients=new Map(),missing=new Set()
+ let count=0
+ for(let i=0;i<7;i++){
+  const meal=db.meals[iso(offset(i))]
+  if(!meal)continue
+  const r=db.recipes.find(x=>x.name===meal)
+  if(!r){missing.add(meal);continue}
+  count++
+  for(const line of scaledLines(r,iso(offset(i)))){
+   let name=line.trim(),key=name.toLowerCase()
+   if(!key)continue
+   if(!ingredients.has(key))ingredients.set(key,{name,uses:0})
+   ingredients.get(key).uses++
+  }
+ }
+ $('reviewNotes').textContent=(count?count+' planned recipe nights. Uncheck anything you have. Repeated ingredients appear once. Adjust quantities as needed.':'Plan a dinner from your cookbook to generate groceries.')+(missing.size?' No ingredient list for '+[...missing].join(', ')+'.':'')
+ $('shoppingChecks').replaceChildren(...[...ingredients].map(([key,{name,uses}])=>{
+  const present=db.items.some(x=>!x.done&&x.name.toLowerCase()===key)
+  const label=document.createElement('label');label.className='row'
+  const input=document.createElement('input');input.type='checkbox';input.value=name;input.checked=!present;input.disabled=present
+  label.append(input,document.createTextNode(name+(uses>1?' · '+uses+' uses':'')+(present?' · already listed':'')))
+  return label
+ }))
+ $('reviewStatus').textContent=''
+ $('acceptWeek').disabled=!$('shoppingChecks').querySelector('input:checked')
+ $('shoppingReview').showModal()
+}
+$('acceptWeek').onclick=async()=>{
+ if(shoppingRev!==db.rev){$('reviewStatus').textContent='List changed. Reopen the review to refresh it.';return}
+ const names=[...$('shoppingChecks').querySelectorAll('input:checked')].map(x=>x.value)
+ if(!names.length){$('reviewStatus').textContent='Select at least one ingredient.';return}
+ if(await change(d=>names.forEach(name=>add(d,name))))$('shoppingReview').close()
+ else $('reviewStatus').textContent='Could not save. Please try again.'
+}
+// Use local calendar dates. Completed instances retain the original points and recipient.
+function dueChore(c,date){
+ if(c.start>date)return false
+ if(c.repeat==='daily')return true
+ if(c.repeat==='weekly')return new Date(c.start+'T12:00').getDay()===new Date(date+'T12:00').getDay()
+ return c.start===date
+}
+function balance(name){return (db.ledger||[]).filter(x=>x.person===name).reduce((sum,x)=>sum+x.points,0)}
+function presentJobs(){
+ const people=['Family',...db.people]
+ const owner=$('pointsFor').value
+ $('pointsFor').replaceChildren(...people.map(n=>new Option(n,n)))
+ $('pointsFor').value=people.includes(owner)?owner:profile||'Family'
+ const view=$('pointsFor').value
+ const who=$('filter').value
+ const jobs=db.chores||[],ledger=db.ledger||[]
+ const visible=jobs.filter(x=>who==='Everyone'||who===x.person||x.person==='Family')
+ const done=(c,d)=>ledger.find(x=>x.job===c.id&&x.day===d)
+ const today=iso(new Date())
+ const scheduled=visible.filter(c=>dueChore(c,day))
+ $('jobDate').textContent=offset(0).toLocaleDateString('en-US',{month:'short',day:'numeric'})
+ $('jobRows').replaceChildren(...scheduled.map(c=>jobRow(c,day)))
+ if(!scheduled.length)$('jobRows').textContent='No chores scheduled for this day.'
+ $('jobLibrary').replaceChildren(...jobs.map(c=>jobRow(c,null)))
+ const todays=jobs.filter(c=>dueChore(c,today)&&(!profile||profile===c.person||c.person==='Family'))
+ $('jobCount').textContent=todays.filter(c=>done(c,today)).length+' / '+todays.length
+ $('jobPreview').textContent=todays.filter(c=>!done(c,today)).map(c=>c.name).slice(0,2).join(' · ')||(todays.length?'All done today':'No chores today')
+ $('score').textContent=balance(view)+' points'
+ $('rewardRows').replaceChildren(...(db.rewards||[]).map(c=>{
+  const row=line(c.name,c.points+' pts')
+  const redeem=control('Redeem',()=>{
+   if(!confirm('Redeem '+c.name+' for '+view+' using '+c.points+' points?'))return
+   change(d=>{
+    if(balance(view)<c.points)return false
+    ;(d.ledger??=[]).push({id:crypto.randomUUID(),name:c.name,points:-c.points,person:view,day:today})
+   })
+  })
+  redeem.disabled=balance(view)<c.points
+  row.append(redeem,control('Edit',()=>editJob(c,true)));return row
+ }))
+ $('scoreHistory').replaceChildren(...ledger.filter(x=>x.person===view).reverse().map(x=>{
+  const row=line(x.name,x.day+' · '+(x.points>0?'+':'')+x.points)
+  row.append(control('Undo',()=>undoPoints(x)));return row
+ }))
+ function control(text,fn){const b=document.createElement('button');b.textContent=text;b.onclick=fn;return b}
+ function line(name,caption){
+  const row=document.createElement('div');row.className='row'
+  row.innerHTML='<span>'+esc(name)+'<br><small>'+esc(caption)+'</small></span>'
+  return row
+ }
+ function jobRow(c,date){
+  const row=line(c.name,c.person+' · '+c.points+' pts · '+c.repeat+(date?'':' · '+c.start))
+  if(date){
+   const record=done(c,date)
+   const mark=control(record?'✓ Done':'Complete',()=>record?undoPoints(record):change(d=>{
+    if((d.ledger||[]).some(x=>x.job===c.id&&x.day===date))return false
+    ;(d.ledger??=[]).push({id:crypto.randomUUID(),job:c.id,person:c.person,points:c.points,name:c.name,day:date})
+   }))
+   mark.className=record?'primary':'';mark.disabled=date>today;row.append(mark)
+  }
+  row.append(control('Edit',()=>editJob(c,false)))
+  return row
+ }
+}
+function undoPoints(item){
+ if(item.points>0&&balance(item.person)<item.points){alert('Undo the related reward redemption before removing these points.');return}
+ if(confirm('Undo '+item.name+' for '+item.person+'?'))change(d=>{d.ledger=d.ledger.filter(x=>x.id!==item.id)})
+}
+let jobEdit
+function editJob(c,reward){
+ jobEdit={key:reward?'rewards':'chores',id:c?.id,rev:db.rev}
+ $('jobTitle').textContent=(c?'Edit ':'Add ')+(reward?'reward':'chore')
+ $('jobName').value=c?.name||''
+ $('jobPoints').value=c?.points??(reward?25:5)
+ $('jobPerson').replaceChildren(...['Family',...db.people].map(n=>new Option(n,n)))
+ $('jobPerson').value=c?.person||profile||'Family'
+ $('jobStart').value=c?.start||day
+ $('jobRepeat').value=c?.repeat||'once'
+ $('jobFields').hidden=reward;$('jobStart').disabled=reward
+ $('jobError').textContent='';$('jobDelete').hidden=!c
+ $('jobDialog').showModal()
+}
+async function saveJob(remove){
+ const {key,id,rev}=jobEdit
+ if(rev!==db.rev){$('jobError').textContent='Records changed. Reopen to update.';return}
+ if(remove&&!confirm('Remove this entry and its future schedule? Earned and spent points stay in the history.'))return
+ const item={id:id||crypto.randomUUID(),name:$('jobName').value.trim(),points:Number($('jobPoints').value)}
+ if(!remove&&!item.name)return
+ if(key==='chores')Object.assign(item,{person:$('jobPerson').value,start:$('jobStart').value,repeat:$('jobRepeat').value})
+ const ok=await change(d=>{
+  d[key]??=[]
+  if(remove)d[key]=d[key].filter(x=>x.id!==id)
+  else if(id)d[key]=d[key].map(x=>x.id===id?item:x)
+  else d[key].push(item)
+ })
+ if(ok)$('jobDialog').close()
+ else $('jobError').textContent='Unable to save. Please retry.'
+}
+$('jobForm').onsubmit=e=>{e.preventDefault();saveJob(false)}
+$('jobDelete').onclick=()=>saveJob(true)
+$('jobCancel').onclick=()=>$('jobDialog').close()
+$('newJob').onclick=()=>editJob(null,false)
+$('newReward').onclick=()=>editJob(null,true)
+$('pointsFor').onchange=presentJobs
+$('jobsLink').onclick=()=>{day=iso(new Date());render();location.hash='family';requestAnimationFrame(()=>$('jobs').scrollIntoView({block:'start'}))}
+
+async function sync(body,path='/data'){
+ if(busy)return false
+ busy=true
+ try{
+  let res=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
+  if(!res.ok)throw Error(res.status===409?'Another window changed the list. Review and retry.':'Could not save. Check your entries or connection.')
+  let next=await res.json()
+  if(!body&&info&&$('editor').open&&next.db.rev!==db.rev){$('msg').textContent='Household changed in another window. Close the recipe editor and reopen it before saving.';return false}
+  if(!body&&info&&next.db.rev===db.rev&&JSON.stringify(next.external)===JSON.stringify(info.external)&&JSON.stringify(next.feeds)===JSON.stringify(info.feeds)){
+   info=next;$('ha').textContent=info.ha;drawDevices()
+  }else{info=next;db=next.db;render()}
+  $('msg').textContent='';return true
+ }catch(e){
+  $('msg').textContent=e.message
+  if(body){editing=-1;try{info=await (await fetch('/data')).json();db=info.db}catch{}}
+  if(info){db=structuredClone(info.db);render()}
+  return false
+ }finally{busy=false}
+}
+const undoStack=[],redoStack=[]
+let hideChecked=false,renameIndex,renameSnapshot
+function drawList(){
+ const signature=JSON.stringify(db.items)
+ if(undoStack.length&&undoStack.at(-1).after!==signature||redoStack.length&&redoStack.at(-1).before!==signature){
+  undoStack.length=redoStack.length=0
+ }
+ $('undoList').disabled=!undoStack.length
+ $('redoList').disabled=!redoStack.length
+ $('clear').disabled=!db.items.some(x=>x.done)
+ $('remaining').textContent=hideChecked?'Show checked':'Hide checked'
+ const show=db.items.map((x,i)=>({...x,i})).filter(x=>!hideChecked||!x.done).sort((a,b)=>Number(a.done)-Number(b.done))
+ rows('list',show,x=>'<input aria-label="Purchased '+esc(x.name)+'" type=checkbox data-act=check data-i='+x.i+(x.done?' checked':'')+'><span style="text-decoration:'+(x.done?'line-through':'none')+'">'+esc(x.name)+'</span>'+button('Edit','rename',x.i)+button('×','item',x.i))
+ if(!show.length)$('list').innerHTML='<p>'+(db.items.length?'Everything is checked.':'Your shopping list is clear.')+'</p>'
+}
+$('remaining').onclick=()=>{hideChecked=!hideChecked;drawList()}
+$('cancelRename').onclick=()=>$('renameItem').close()
+$('renameForm').onsubmit=async e=>{
+ e.preventDefault()
+ const label=e.currentTarget.elements.label.value.trim()
+ if(!label||db.items.some((x,i)=>i!==renameIndex&&x.name.toLowerCase()===label.toLowerCase())){$('editNote').textContent='Enter a unique item name.';return}
+ if(renameSnapshot!==JSON.stringify(db.items)){$('editNote').textContent='This list changed. Reopen the item to edit it.';return}
+ if(await change(d=>{d.items[renameIndex].name=label}))$('renameItem').close()
+}
+$('pasteList').onsubmit=async e=>{
+ e.preventDefault()
+ const form=e.currentTarget
+ const items=form.elements.items.value.split(/\r?\n/).map(s=>s.replace(/^\s*[-•*]\s+/,'').trim()).filter(Boolean)
+ if(items.length&&await change(d=>items.forEach(x=>add(d,x)))){form.reset();$('batch').open=false}
+}
+async function historyStep(from,to,side){
+ if(busy||!from.length)return
+ const entry=from.pop()
+ to.push(entry)
+ const ok=await sync({...db,items:JSON.parse(entry[side])})
+ if(!ok){undoStack.length=redoStack.length=0;drawList()}
+}
+$('undoList').onclick=()=>historyStep(undoStack,redoStack,'before')
+$('redoList').onclick=()=>historyStep(redoStack,undoStack,'after')
+async function change(fn){
+ if(busy||!db)return false
+ let copy=structuredClone(db)
+ if(fn(copy)===false)return false
+ const before=JSON.stringify(db.items),after=JSON.stringify(copy.items)
+ if(before!==after){
+  undoStack.push({before,after});if(undoStack.length>20)undoStack.shift()
+  redoStack.length=0
+ }
+ const ok=await sync(copy)
+ if(!ok&&before!==after){undoStack.length=redoStack.length=0;drawList()}
+ return ok
+}
+function add(d,name){
+ if(!name)return
+ let item=d.items.find(x=>x.name.toLowerCase()===name.toLowerCase())
+ if(item)item.done=false;else d.items.push({name,done:false})
+}
+function form(id,fn){$(id).onsubmit=async e=>{
+ e.preventDefault();let f=e.currentTarget,v=Object.fromEntries(new FormData(f))
+ for(let k in v)v[k]=v[k].trim()
+ if(v.name==='')return
+ if(await fn(v)){f.reset();if(id==='recipe'){editing=-1;previewDish('');$('recipe').elements.star.value='';$('editor').open=false}}
+}}
+form('add',v=>change(d=>add(d,v.name)))
+form('event',v=>change(d=>d.events.push({...v,person:$('who').value,day})))
+form('family',v=>change(d=>addPerson(d,v.name)))
+form('meal',v=>change(d=>{if(d.portions)delete d.portions[day];d.meals[day]=v.name}))
+form('recipe',v=>change(d=>{
+ if(d.recipes.some((x,i)=>i!==editing&&x.name===v.name)){alert('Choose a different recipe name.');return false}
+ if(editing<0)d.recipes.push(v)
+ else{for(let k in d.meals)if(d.meals[k]===d.recipes[editing].name)d.meals[k]=v.name;d.recipes[editing]=v}
+ if(v.photo&&JSON.stringify(d).length>1800000){alert('Household storage is nearly full. Remove a recipe photo before saving.');return false}
+}))
+form('feed',v=>sync({...v,kind:'calendar',person:$('owner').value},'/connect'))
+form('connect',v=>sync({...v,kind:'ha'},'/connect'))
+$('disconnect').onclick=()=>sync({kind:'ha'},'/connect')
+$('clear').onclick=()=>change(d=>{d.items=d.items.filter(x=>!x.done)})
+$('filter').onchange=render
+$('date').onchange=e=>{if(e.target.value){day=e.target.value;render()}}
+$('today').onclick=()=>{day=iso(new Date());render()}
+document.addEventListener('click',e=>{
+ let {act,i}=e.target.dataset;i=+i
+ if(!act||busy||act==='editEvent')return
+ if(act==='rename'){
+  renameIndex=i;renameSnapshot=JSON.stringify(db.items)
+  $('renameForm').elements.label.value=db.items[i].name
+  $('editNote').textContent='';$('renameItem').showModal();return
+ }
+ if(act==='day'){day=iso(offset(i));render();return}
+ if(act==='unlink')return sync({kind:'calendar',id:info.feeds[i].id},'/connect')
+ 
+ if(['star','delete'].includes(act)&&editing>=0){alert('Save or cancel your recipe edit first.');return}
+ if(act==='star')return change(d=>{d.recipes[i].star=d.recipes[i].star?'':'yes'})
+ if(act==='edit'){
+  editing=i
+  const r=db.recipes[i],f=$('recipe')
+  f.reset()
+  for(const k of ['name','ingredients','method','star'])f.elements[k].value=r[k]||''
+  f.elements.serves.value=r.serves||4
+  previewDish(r.photo||'')
+ $('editor').open=true;f.elements.name.focus();return
+ }
+ change(d=>{
+  if(act==='item')d.items.splice(i,1)
+  if(act==='check')d.items[i].done=e.target.checked
+
+  if(['remove','plan'].includes(act)&&d.portions)delete d.portions[day];if(act==='remove')delete d.meals[day]
+  if(act==='delete'){if(!confirm('Delete this recipe?'))return false;editing=-1;d.recipes.splice(i,1)}
+  if(act==='plan')d.meals[day]=d.recipes[i].name
+  if(act==='shop')scaledLines(d.recipes[i],day,d.meals[day]===d.recipes[i].name?db.portions?.[day]:null).forEach(s=>add(d,s.trim()))
+ })
+})
+</script><script src="/hls.js"></script><script src="/shell.js"></script><script src="/commands.js"></script><script>sync();setInterval(()=>{if(!document.hidden&&!customizing)sync()},10000)
+</script></html>

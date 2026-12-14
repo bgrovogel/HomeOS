@@ -1,0 +1,2 @@
+{"test":{"runner":"Microsoft.Testing.Platform"},"sdk":{"version":"11.0.101","rollForward":"disable","allowPrerelease":false,"paths":[".dotnet","$host$"]}}
+
