@@ -12,7 +12,7 @@ function Invoke-Check([string]$file, [string[]]$options) {
     & $file @options
     if ($LASTEXITCODE -ne 0) { throw "$file $options failed" }
 }
-Invoke-Check node @('--test','tools/check-docs.test.mjs')
+Invoke-Check node @('--test','tools/check-docs.test.mjs','tools/pilot/pilot.test.mjs')
 Invoke-Check dotnet @('restore','HomeOS.slnx','--locked-mode')
 Invoke-Check dotnet @('tool','restore')
 Invoke-Check dotnet @('format','HomeOS.slnx','whitespace','--no-restore','--verify-no-changes')
