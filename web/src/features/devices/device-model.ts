@@ -11,6 +11,10 @@ const snapshotShape = v.strictObject({
 	status: v.picklist(["disconnected", "connecting", "updated", "stale"]),
 	updatedAt: v.nullable(v.string()),
 	accountLinking: v.boolean(),
+	connectionMethod: v.optional(
+		v.picklist(["none", "account", "token", "unknown"]),
+		"unknown",
+	),
 	entities: v.array(entityShape),
 });
 
@@ -44,6 +48,16 @@ export function statusText(
 		return `Updated ${format(snapshot.updatedAt)}`;
 	if (snapshot.status === "stale") return staleText;
 	return snapshot.status === "connecting" ? "Connecting" : "Disconnected";
+}
+
+/** Describes the saved connection separately from its last sync result. */
+export function connectionText(snapshot: DeviceSnapshot): string {
+	if (snapshot.status === "disconnected") return "";
+	if (snapshot.connectionMethod === "account")
+		return "Home Assistant account linked";
+	if (snapshot.connectionMethod === "token")
+		return "Home Assistant connected using a manual token";
+	return "Home Assistant connection configured";
 }
 
 export function healthText(

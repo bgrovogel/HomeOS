@@ -4,15 +4,15 @@ Open the Local pilot and select **Settings → Connect Home Assistant**. In Deve
 
 1. Identify the address you use to open Home Assistant. Use its scheme, host, and port. Remove any page path such as `/config/dashboard`.
 2. For a Home Assistant server configured in the pilot, choose **Link account**. If Settings offers **Sign in with a Home Assistant address**, you can enter the HTTPS address there. Approve the sign-in on Home Assistant. If neither option applies, use the manual token steps below.
-3. After the card reports an update, open **Devices** to see the current summaries.
+3. Settings and Devices show whether HomeOS linked a Home Assistant account or saved a manual token. The sync status shows when data last updated or if the refresh failed. Open **Devices** to see the current summaries, or use **Manage connection** to return to Settings.
 
 ## Manual token
 
-For installations that need a manual token, use a dedicated Home Assistant account with the least access it needs. In Home Assistant, open **Profile → Security → Long-lived access tokens**, create a token for HomeOS, and paste it under **Manual token or disconnect** in Settings. Use HTTPS for Home Assistant on another computer. If your trusted local installation requires HTTP, select **Allow unencrypted HTTP on my trusted network** before connecting. This sends the token without transport encryption. The confirmation applies when you save a new or replacement manual link. Keep the token out of chat, screenshots, and Git.
+For installations that need a manual token, use a dedicated Home Assistant account with the least access it needs. In Home Assistant, open **Profile → Security → Long-lived access tokens**, create a token for HomeOS, and paste it under **Manual token** in Settings. Use HTTPS for Home Assistant on another computer. If your trusted local installation requires HTTP, select **Allow unencrypted HTTP on my trusted network** before connecting. This sends the token without transport encryption. The confirmation applies when you save a new or replacement manual link. Keep the token out of chat, screenshots, and Git.
 
 ## Disconnect
 
-Select **Disconnect** under **Manual token or disconnect** to remove the local link. For an account link, HomeOS also asks Home Assistant to revoke that session. If the server was unavailable or you used a manual token, open **Profile → Security** in Home Assistant to revoke the session or remove the long-lived token. [Home Assistant token revocation](https://contributors.home-assistant.io/core/internals/auth-api/#revoke-a-token)
+Select **Disconnect** beside the saved connection status to remove the local link. For an account link, HomeOS also asks Home Assistant to revoke that session. If the server was unavailable or you used a manual token, open **Profile → Security** in Home Assistant to revoke the session or remove the long-lived token. [Home Assistant token revocation](https://contributors.home-assistant.io/core/internals/auth-api/#revoke-a-token)
 
 ## Troubleshooting
 

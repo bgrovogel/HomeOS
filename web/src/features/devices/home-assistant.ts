@@ -1,6 +1,6 @@
 import { Component, computed, DestroyRef, inject, signal } from "@angular/core";
 import { DeviceFeed } from "./device-feed";
-import { statusText } from "./device-model";
+import { connectionText, statusText } from "./device-model";
 
 const results: Record<string, string> = {
 	linked: "Account linked. Check the refresh status below.",
@@ -22,8 +22,12 @@ export class HomeAssistant {
 		const snapshot = this.feed.snapshot();
 		return snapshot ? statusText(snapshot) : "Checking…";
 	});
-	protected readonly linked = computed(
-		() => this.feed.snapshot()?.status === "updated",
+	protected readonly connection = computed(() => {
+		const snapshot = this.feed.snapshot();
+		return snapshot ? connectionText(snapshot) : "";
+	});
+	protected readonly accountLinked = computed(
+		() => this.feed.snapshot()?.connectionMethod === "account",
 	);
 
 	constructor() {

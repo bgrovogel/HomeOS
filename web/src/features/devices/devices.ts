@@ -2,6 +2,7 @@ import { Component, computed, DestroyRef, inject, signal } from "@angular/core";
 import { DeviceFeed } from "./device-feed";
 import {
 	categoryOptions,
+	connectionText,
 	type DeviceEntity,
 	favoriteKey,
 	filterEntities,
@@ -26,9 +27,9 @@ export class Devices {
 	protected readonly entities = computed(
 		() => this.feed.snapshot()?.entities ?? [],
 	);
-	protected readonly connected = computed(() => {
-		const status = this.feed.snapshot()?.status;
-		return status !== undefined && status !== "disconnected";
+	protected readonly connection = computed(() => {
+		const snapshot = this.feed.snapshot();
+		return snapshot ? connectionText(snapshot) : "";
 	});
 	protected readonly health = computed(() => {
 		const snapshot = this.feed.snapshot();

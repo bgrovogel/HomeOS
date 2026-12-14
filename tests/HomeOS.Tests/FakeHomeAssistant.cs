@@ -18,6 +18,7 @@ internal sealed class FakeHomeAssistant : HttpMessageHandler
     public int ExpiresIn { get; set; } = 1800;
     public string? RawExpiresIn { get; set; }
     public Func<CancellationToken, Task>? PauseAuthorizationCode { get; set; }
+    public Func<CancellationToken, Task>? PauseStates { get; set; }
     public ConcurrentQueue<string> Requests { get; } = new();
     public ConcurrentQueue<string> TokenForms { get; } = new();
 
@@ -41,6 +42,7 @@ internal sealed class FakeHomeAssistant : HttpMessageHandler
             return Token(form);
         }
         if (request.Method != HttpMethod.Get || path != "/api/states") return new HttpResponseMessage(HttpStatusCode.NotFound);
+        if (PauseStates is { } pauseStates) await pauseStates(cancellationToken);
         string[] accepted = [$"Bearer {HomeAssistantFixtures.LongLivedToken}", $"Bearer {HomeAssistantFixtures.FirstAccessToken}",
             $"Bearer {HomeAssistantFixtures.SecondAccessToken}"];
         if (!accepted.Contains(authorization)) return new HttpResponseMessage(HttpStatusCode.Unauthorized);

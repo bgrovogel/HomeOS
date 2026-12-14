@@ -37,7 +37,7 @@ internal sealed partial class HomeAssistantMonitor(HomeAssistantLinkStore store,
     private async Task<DeviceSnapshot> SaveLinkAsync(HomeAssistantLink link, CancellationToken token)
     {
         store.Save(link);
-        current = new DeviceSnapshot("connecting", null, []);
+        current = new DeviceSnapshot("connecting", ConnectionMethod(link), null, []);
         await RefreshCoreAsync(token);
         return current;
     }
@@ -95,23 +95,25 @@ internal sealed partial class HomeAssistantMonitor(HomeAssistantLinkStore store,
             current = DeviceSnapshot.Disconnected;
             return;
         }
+        string method = ConnectionMethod(link);
+        if (current.Status == "disconnected") current = new DeviceSnapshot("connecting", method, null, []);
         long started = clock.GetTimestamp();
         try
         {
             IReadOnlyList<EntitySummary> entities = await ReadAsync(link, token);
-            current = new DeviceSnapshot("updated", clock.GetUtcNow(), entities);
+            current = new DeviceSnapshot("updated", method, clock.GetUtcNow(), entities);
             long duration = Elapsed(started);
             LogRefreshed(logger, entities.Count, duration);
         }
         catch (CryptographicException)
         {
-            current = current with { Status = "stale" };
+            current = current with { Status = "stale", ConnectionMethod = method };
             LogUndecryptable(logger, "refresh", profile.Household);
         }
         catch (Exception error) when (!token.IsCancellationRequested && error is HttpRequestException or TaskCanceledException
             or JsonException or InvalidDataException or InvalidOperationException)
         {
-            current = current with { Status = "stale" };
+            current = current with { Status = "stale", ConnectionMethod = method };
             int status = error is HttpRequestException { StatusCode: { } code } ? (int)code : 0;
             long duration = Elapsed(started);
             LogRefreshFailed(logger, "refresh", status, duration);
@@ -128,6 +130,8 @@ internal sealed partial class HomeAssistantMonitor(HomeAssistantLinkStore store,
         await using Stream body = await response.Content.ReadAsStreamAsync(token);
         return EntitySummaries.Summarize(await HomeAssistantStates.ParseAsync(body, token));
     }
+
+    private static string ConnectionMethod(HomeAssistantLink link) => link.ClientId is null ? "token" : "account";
 
     private long Elapsed(long started) => (long)clock.GetElapsedTime(started).TotalMilliseconds;
 }
