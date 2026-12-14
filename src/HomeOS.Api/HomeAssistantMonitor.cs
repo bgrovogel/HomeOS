@@ -18,14 +18,28 @@ internal sealed partial class HomeAssistantMonitor(HomeAssistantLinkStore store,
     internal async Task<DeviceSnapshot> LinkAsync(HomeAssistantLink link, CancellationToken token)
     {
         await gate.WaitAsync(token);
+        try { return await SaveLinkAsync(link, token); }
+        finally { gate.Release(); }
+    }
+
+    internal async Task<bool> CompleteSignInAsync(HomeAssistantLink link, long generation, CancellationToken token)
+    {
+        await gate.WaitAsync(token);
         try
         {
-            store.Save(link);
-            current = new DeviceSnapshot("connecting", null, []);
-            await RefreshCoreAsync(token);
-            return current;
+            if (!account.IsCurrent(generation)) return false;
+            await SaveLinkAsync(link, token);
+            return true;
         }
         finally { gate.Release(); }
+    }
+
+    private async Task<DeviceSnapshot> SaveLinkAsync(HomeAssistantLink link, CancellationToken token)
+    {
+        store.Save(link);
+        current = new DeviceSnapshot("connecting", null, []);
+        await RefreshCoreAsync(token);
+        return current;
     }
 
     internal async Task<DeviceSnapshot> UnlinkAsync(CancellationToken token)

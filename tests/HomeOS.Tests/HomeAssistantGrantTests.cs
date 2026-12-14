@@ -8,6 +8,42 @@ namespace HomeOS.Tests;
 [TestFixture]
 public sealed class HomeAssistantGrantTests
 {
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task DisconnectInvalidatesPendingAndInFlightAccountGrants(bool inFlight)
+    {
+        // Arrange
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var fake = new FakeHomeAssistant
+        {
+            PauseAuthorizationCode = token =>
+            {
+                started.TrySetResult();
+                return release.Task.WaitAsync(token);
+            },
+        };
+        await using var app = new HomeAssistantHost(fake, HomeAssistantApiTests.Clock());
+        using HttpClient client = app.CreateClient();
+        Uri callbackPath = HomeAssistantApiTests.Callback(await HomeAssistantApiTests.BeginAsync(client));
+
+        // Act
+        Task<HttpResponseMessage>? pending = inFlight ? client.GetAsync(callbackPath) : null;
+        if (inFlight) await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        using HttpResponseMessage disconnected = await client.DeleteAsync("/api/v1/devices/connection");
+        release.TrySetResult();
+        using HttpResponseMessage callback = await (pending ?? client.GetAsync(callbackPath));
+        JsonElement snapshot = await HomeAssistantApiTests.ReadAsync(client);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(disconnected.IsSuccessStatusCode, Is.True, "The disconnect must complete while the exchange is pending.");
+            Assert.That(callback.Headers.Location?.OriginalString, Is.EqualTo("/?ha=failed#settings"), "An older sign-in must fail after disconnect.");
+            Assert.That(snapshot.GetProperty("status").GetString(), Is.EqualTo("disconnected"), "An older grant cannot restore a removed link.");
+        }
+    }
+
     [TestCase("1e300")]
     [TestCase("86401")]
     [TestCase("-1")]

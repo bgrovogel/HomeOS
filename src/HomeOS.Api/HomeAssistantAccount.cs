@@ -18,6 +18,7 @@ internal sealed class HomeAssistantAccount : IDisposable
     private readonly TimeProvider clock;
     private readonly HomeAssistantLinkStore store;
     private CachedAccess? access;
+    private long generation;
 
     public HomeAssistantAccount(HomeAssistantTransport transport, IConfiguration configuration, HostingProfile profile,
         TimeProvider clock, HomeAssistantLinkStore store)
@@ -52,7 +53,7 @@ internal sealed class HomeAssistantAccount : IDisposable
             foreach (string expired in pending.Where(entry => entry.Value.Until <= now).Select(entry => entry.Key).ToArray())
                 pending.Remove(expired);
             while (pending.Count >= MaximumPending) pending.Remove(pending.MinBy(entry => entry.Value.Until).Key);
-            pending[state] = new PendingSignIn(clientId, now + PendingLifetime);
+            pending[state] = new PendingSignIn(clientId, now + PendingLifetime, generation);
         }
         QueryString query = QueryString.Create(new Dictionary<string, string?>
         {
@@ -64,7 +65,7 @@ internal sealed class HomeAssistantAccount : IDisposable
         return Server + "/auth/authorize" + query.ToUriComponent();
     }
 
-    internal async Task<HomeAssistantLink?> FinishAsync(string? code, string? state, CancellationToken token)
+    internal async Task<(HomeAssistantLink Link, long Generation)?> FinishAsync(string? code, string? state, CancellationToken token)
     {
         PendingSignIn? session = Take(state);
         if (Server is null || session is null || session.Until <= clock.GetUtcNow() || string.IsNullOrEmpty(code)) return null;
@@ -76,8 +77,12 @@ internal sealed class HomeAssistantAccount : IDisposable
         }, token);
         if (string.IsNullOrEmpty(grant.RefreshToken)) return null;
         var link = new HomeAssistantLink(Server, store.Protect(grant.RefreshToken), session.ClientId);
-        Remember(link, grant);
-        return link;
+        lock (sync)
+        {
+            if (session.Generation != generation) return null;
+            Remember(link, grant);
+            return (link, session.Generation);
+        }
     }
 
     internal async Task<string> BearerAsync(HomeAssistantLink link, CancellationToken token)
@@ -96,8 +101,21 @@ internal sealed class HomeAssistantAccount : IDisposable
         return Remember(link, grant);
     }
 
-    /// <summary>Drops the cached access token so a removed link cannot keep reading states.</summary>
-    internal void Forget() => access = null;
+    internal bool IsCurrent(long attempt)
+    {
+        lock (sync) return attempt == generation;
+    }
+
+    /// <summary>Clears cached access and invalidates sign-ins started before disconnect.</summary>
+    internal void Forget()
+    {
+        lock (sync)
+        {
+            access = null;
+            pending.Clear();
+            generation++;
+        }
+    }
 
     /// <summary>Asks the configured server to revoke an account link's refresh token; failures never block removal.</summary>
     internal async Task RevokeAsync(HomeAssistantLink link, CancellationToken token)

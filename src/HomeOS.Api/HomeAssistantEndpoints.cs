@@ -48,15 +48,15 @@ internal static class HomeAssistantEndpoints
     private static async Task<IResult> FinishAsync(string? code, string? state, HomeAssistantAccount account,
         HomeAssistantMonitor monitor, HttpContext context, CancellationToken token)
     {
-        HomeAssistantLink? link = await TryFinishAsync(account, code, state, token);
-        if (link is not null) await monitor.LinkAsync(link, token);
-        context.Response.Headers.Location = link is null ? "/?ha=failed#settings" : "/?ha=linked#settings";
+        (HomeAssistantLink Link, long Generation)? grant = await TryFinishAsync(account, code, state, token);
+        bool linked = grant is { } signIn && await monitor.CompleteSignInAsync(signIn.Link, signIn.Generation, token);
+        context.Response.Headers.Location = linked ? "/?ha=linked#settings" : "/?ha=failed#settings";
         context.Response.Headers.CacheControl = "no-store";
         context.Response.Headers["Referrer-Policy"] = "no-referrer";
         return Results.StatusCode(StatusCodes.Status303SeeOther);
     }
 
-    private static async Task<HomeAssistantLink?> TryFinishAsync(HomeAssistantAccount account, string? code, string? state,
+    private static async Task<(HomeAssistantLink Link, long Generation)?> TryFinishAsync(HomeAssistantAccount account, string? code, string? state,
         CancellationToken token)
     {
         try { return await account.FinishAsync(code, state, token); }

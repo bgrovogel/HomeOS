@@ -16,6 +16,7 @@ internal sealed class FakeHomeAssistant : HttpMessageHandler
     public bool OmitRefreshToken { get; set; }
     public int ExpiresIn { get; set; } = 1800;
     public string? RawExpiresIn { get; set; }
+    public Func<CancellationToken, Task>? PauseAuthorizationCode { get; set; }
     public ConcurrentQueue<string> Requests { get; } = new();
     public ConcurrentQueue<string> TokenForms { get; } = new();
 
@@ -29,6 +30,8 @@ internal sealed class FakeHomeAssistant : HttpMessageHandler
         {
             string form = await request.Content!.ReadAsStringAsync(cancellationToken);
             TokenForms.Enqueue(form);
+            if (form.Contains("grant_type=authorization_code", StringComparison.Ordinal) && PauseAuthorizationCode is { } pause)
+                await pause(cancellationToken);
             return Token(form);
         }
         if (request.Method != HttpMethod.Get || path != "/api/states") return new HttpResponseMessage(HttpStatusCode.NotFound);
