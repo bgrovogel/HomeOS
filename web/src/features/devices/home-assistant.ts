@@ -30,17 +30,21 @@ export class HomeAssistant {
 		this.feed.watch(inject(DestroyRef));
 	}
 
-	protected async link() {
+	protected async link(address?: HTMLInputElement) {
 		if (this.busy()) return;
 		this.busy.set(true);
 		this.error.set("");
-		const location = await this.feed.beginAccountLink();
+		const location = await this.feed.beginAccountLink(address?.value.trim());
 		if (location) {
 			window.location.assign(location);
 			return;
 		}
 		this.busy.set(false);
-		this.error.set("Could not start sign-in. Check HomeOS.");
+		this.error.set(
+			address
+				? "Could not start sign-in. Check the address and use HTTPS for another computer."
+				: "Could not start sign-in. Check HomeOS.",
+		);
 	}
 
 	protected async connect(url: HTMLInputElement, token: HTMLInputElement) {
