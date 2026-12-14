@@ -48,7 +48,7 @@ test("Home Assistant links with a manual token without exposing it", async ({
 		"An unlinked home starts disconnected",
 	).toBeVisible({ timeout: 3000 });
 	// Act
-	await card.getByText("Manual token or disconnect", { exact: true }).click();
+	await card.getByText("Manual token", { exact: true }).click();
 	await card.getByLabel("Home Assistant address").fill(sampleServer);
 	await card.getByLabel("Long-lived access token").fill(previewToken);
 	const confirmation = card.getByLabel(
@@ -76,10 +76,25 @@ test("Home Assistant links with a manual token without exposing it", async ({
 		"The token field should clear after saving",
 	).toHaveValue("");
 	await expect(
-		card.getByRole("button", { name: "Relink account" }),
-		"A linked home offers to relink",
+		card.getByRole("button", { name: "Link account", exact: true }),
+		"A manual token connection can switch to account sign-in",
 	).toBeVisible();
 	await expect(confirmation, "Saving consumes HTTP consent").not.toBeChecked();
+	await expect(
+		card.getByText("Home Assistant connected using a manual token"),
+		"Settings should identify a saved manual connection",
+	).toBeVisible();
+	await page.goto("/#devices");
+	const devices = page.getByRole("region", { name: "Device states" });
+	await expect(
+		devices.getByText("Home Assistant connected using a manual token"),
+		"Devices should identify the same saved connection",
+	).toBeVisible();
+	await devices.getByRole("link", { name: "Manage connection" }).click();
+	await expect(
+		page,
+		"The status shortcut should open Home Assistant Settings",
+	).toHaveURL(/#settings\/home-assistant$/);
 	await capture(page, "mig-15-home-assistant-linking");
 	const status = await (await page.request.get("/api/v1/devices")).text();
 	expect(status, "The browser must never receive the token").not.toContain(
@@ -140,6 +155,11 @@ for (const server of [sampleServer, "https://settings-ha.test:8123"]) {
 		await expect(
 			card.getByText(/^Updated /),
 			"The linked account should read states",
+		).toBeVisible();
+		await page.reload();
+		await expect(
+			card.getByText("Home Assistant account linked"),
+			"Account status should remain visible after the one-time message is gone",
 		).toBeVisible();
 		await expect(
 			page,

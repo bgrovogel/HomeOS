@@ -74,6 +74,7 @@ public sealed class HomeAssistantApiTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(snapshot.GetProperty("status").GetString(), Is.EqualTo("disconnected"), "No link should report Disconnected.");
+            Assert.That(snapshot.GetProperty("connectionMethod").GetString(), Is.EqualTo("none"), "An unlinked installation should report no connection method.");
             Assert.That(snapshot.GetProperty("accountLinking").GetBoolean(), Is.False, "Account linking needs a configured server.");
             Assert.That(Entities(snapshot), Is.Empty, "No link should show no entities.");
             Assert.That(response.Headers.CacheControl?.NoStore, Is.True, "Device state should not be cached.");
@@ -100,6 +101,7 @@ public sealed class HomeAssistantApiTests
         {
             Assert.That(linked.StatusCode, Is.EqualTo(HttpStatusCode.OK), "A valid server and token should link.");
             Assert.That(snapshot.GetProperty("status").GetString(), Is.EqualTo("updated"), "A successful read should report Updated.");
+            Assert.That(snapshot.GetProperty("connectionMethod").GetString(), Is.EqualTo("token"), "A manual connection should report that it uses a token.");
             Assert.That(snapshot.GetProperty("updatedAt").GetDateTimeOffset(), Is.Not.EqualTo(default(DateTimeOffset)),
                 "Updated data should carry its refresh time.");
             Assert.That(Entities(snapshot), Is.EqualTo(EntitySummaryTests.Expected),
@@ -248,6 +250,7 @@ public sealed class HomeAssistantApiTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(linked.StatusCode, Is.EqualTo(HttpStatusCode.OK), "The link is saved even when the first read fails, as in the legacy dashboard.");
+            Assert.That(snapshot.GetProperty("connectionMethod").GetString(), Is.EqualTo("token"), "A failed refresh should preserve the connection method.");
             Assert.That(snapshot.GetProperty("status").GetString(), Is.EqualTo("stale"), "A failed first read should report a failed sync.");
             Assert.That(Entities(snapshot), Is.Empty, "There are no earlier states to keep.");
             Assert.That(logs.Lines, Has.Some.Contains("Home Assistant refresh failed"), "Failures should leave a structured diagnostic.");
@@ -308,6 +311,7 @@ public sealed class HomeAssistantApiTests
             Assert.That(callback.Headers.CacheControl?.NoStore, Is.True, "The callback must not be cached.");
             Assert.That(callback.Headers.GetValues("Referrer-Policy"), Is.EqualTo(NoReferrer), "The code must not leak through the referrer.");
             Assert.That(fake.TokenForms.First(), Does.Contain("client_id=http%3A%2F%2F127.0.0.1%3A5288%2F"), "The exchange uses the same client.");
+            Assert.That(snapshot.GetProperty("connectionMethod").GetString(), Is.EqualTo("account"), "An OAuth connection should report that it uses account sign-in.");
             Assert.That(snapshot.GetProperty("status").GetString(), Is.EqualTo("updated"), "The linked account should read states.");
             Assert.That(fake.Requests, Has.Some.EndsWith($"Bearer {HomeAssistantFixtures.FirstAccessToken}"), "The exchanged access token is used.");
             Assert.That(replay.Headers.Location?.OriginalString, Is.EqualTo("/?ha=failed#settings"), "A state can only be used once.");
@@ -482,8 +486,19 @@ public sealed class HomeAssistantApiTests
 
             // Act
             string stored = ReadSections(database);
+            var reading = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var resume = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            fake.PauseStates = async token =>
+            {
+                reading.TrySetResult();
+                await resume.Task.WaitAsync(token);
+            };
             await using var second = new HomeAssistantHost(fake, profile: "Local", database: database, household: household, keys: keys);
             using HttpClient restarted = second.CreateClient();
+            await reading.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            JsonElement waiting;
+            try { waiting = await ReadAsync(restarted); }
+            finally { resume.TrySetResult(); }
             JsonElement snapshot = await AwaitStatusAsync(restarted, "updated");
 
             // Assert
@@ -491,6 +506,10 @@ public sealed class HomeAssistantApiTests
             {
                 Assert.That(stored, Does.Contain("ha.test").And.Not.Contain(HomeAssistantFixtures.LongLivedToken),
                     "The server origin is saved and the token is stored only in protected form.");
+                Assert.That(waiting.GetProperty("status").GetString(), Is.EqualTo("connecting"),
+                    "A pending first refresh should not make the saved link appear disconnected.");
+                Assert.That(waiting.GetProperty("connectionMethod").GetString(), Is.EqualTo("token"),
+                    "The saved connection method should appear before the provider answers.");
                 Assert.That(Entities(snapshot), Is.EqualTo(EntitySummaryTests.Expected), "The saved link should work after restart.");
             }
         }

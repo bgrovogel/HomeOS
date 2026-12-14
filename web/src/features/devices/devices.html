@@ -5,7 +5,9 @@
  <p role="alert">Could not load devices. Try again.</p>
  <button type="button" (click)="feed.refresh()">Try again</button>
  }
- @if(connected()){
+ @if(connection()){
+ <p><strong>{{connection()}}</strong> <a href="#settings/home-assistant">Manage connection</a></p>
+ <p>Device states are read-only here.</p>
  <div class="filters">
  <input type="search" aria-label="Filter entities" placeholder="Search devices or states" [value]="query()" (input)="search(searchBox.value)" #searchBox />
  <select aria-label="Entity category" #category (change)="choose(category.value)">
@@ -45,6 +47,6 @@
  <p>No matching states. Try clearing a filter.</p>
  }
  } @else if(feed.snapshot()){
- <p>Home Assistant is not linked. <a href="#settings">Open Settings</a></p>
+ <p>Home Assistant is not linked. <a href="#settings/home-assistant">Open Settings</a></p>
  }
 </section>

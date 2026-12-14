@@ -74,5 +74,5 @@ internal static class HomeAssistantEndpoints
     }
 
     private static DeviceStatus Describe(DeviceSnapshot snapshot, HomeAssistantAccount account) =>
-        new(snapshot.Status, snapshot.UpdatedAt, account.Server is not null, snapshot.Entities);
+        new(snapshot.Status, snapshot.ConnectionMethod, snapshot.UpdatedAt, account.Server is not null, snapshot.Entities);
 }

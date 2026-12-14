@@ -183,6 +183,8 @@
 
 ## Home Assistant and device control
 
+After connection visibility in MIG-15, verify one authorized live Protect feed in the Angular camera wall before expanding to multiple streams. Start device commands with a small set of explicitly enabled lights and switches, and confirm the resulting state in Home Assistant. See [device pairing and authorization](https://github.com/bgrovogel/HomeOS/issues/9).
+
 - [ ] HA-01 Verify the configured coordinates, time zone, weather and sunrise settings in HA and HomeOS
 - [ ] HA-02 Inventory linked entities, rooms, missing devices and supported actions
 - [ ] HA-03 Build a no-code device binding editor with names, icons, rooms and favorites
