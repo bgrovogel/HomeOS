@@ -2,7 +2,7 @@
 
 This matrix lists every legacy HomeOS entry point and feature next to its equivalent in the .NET and Angular application. It is the MIG-18 feature-by-feature comparison. The legacy dashboard stays authoritative until cutover ([MIGRATION.md](../MIGRATION.md)).
 
-Built on 2026-12-13 (America/Chicago) from the legacy source files named in each row, [README.md](../README.md), [MIGRATION.md](../MIGRATION.md), [ENGINEERING.md](../ENGINEERING.md) and the code on `migration/profile-editor` at 49052f3 (MIG-12, MIG-13 and MIG-14 merged through pull request #29). MIG-15 to MIG-17 were open. The MIG-14 checkbox in MIGRATION.md was still unticked at that commit, so those rows are Partial until the tracker catches up.
+Updated December 13, 2026 (America/Chicago). The reference build is main at `35c29c6`, which includes PR #28. The camera preview in PR #67 is identified as a separate candidate. The isolated Windows pilot verified a clean build, startup, diagnostics, shutdown, synthetic calendar staging and offline restore. Rows that still need physical hardware, an owner decision, or a real-household rehearsal remain open.
 
 ## How to read the statuses
 
@@ -22,10 +22,10 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 | Status | Rows |
 | --- | ---: |
 | Migrated | 25 |
-| Partial | 12 |
-| Not started | 16 |
+| Partial | 26 |
+| Not started | 3 |
 | Unassigned | 2 |
-| Unknown | 3 |
+| Unknown | 2 |
 | Not applicable | 2 |
 | Total | 60 |
 
@@ -34,16 +34,16 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 | ID | Legacy feature or entry point | Legacy source | New-app equivalent | Owner | Status | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | A1 | Start HomeOS: starts the HomeOS-HA VirtualBox VM if it is powered off or saved, starts the Node server if port 4177 is silent, opens the browser | `Start-HomeOS.cmd` | `tools/pilot/Start-Pilot.ps1` starts the API and web preview on loopback and waits for health. It does not start a VM or a browser and has no start-after-reboot | MIG-18, OPS-06, MIG-19 | Partial | The production host and startup mechanism are undefined. Retiring this entry point is a MIG-19 step that needs Brandon's approval |
-| A2 | Local-only HTTP listener on 127.0.0.1:4177 (`HOMEOS_PORT`). Host and Origin must match, JSON writes need a same-origin Origin | `server.mjs` | API on 127.0.0.1:5187 and web preview on 5188. `HOMEOS_API_PORT` and `HOMEOS_WEB_PORT` move them on main | HOST-01, MIG-18 | Partial | The new API stays on loopback through its launch URL. Host and Origin rejection (PR #26) and the port variables (PR #24) are on main, not on this branch |
-| A3 | Static page routes: `/` Household, `/Providence.html`, `/Home.html`, `/three.min.js`, `shell.js`, `shell.css`, `commands.js`, `mic.js`, `hls.js` | `server.mjs` file map | Angular routes overview, calendar, import, profiles, chores, rewards, groceries, meals, settings in `web/dashboard-routes.ts` | MIG-10 to MIG-13 | Partial | No routes for devices, cameras or 3D yet (MIG-15 to MIG-17) |
+| A2 | Local-only HTTP listener on 127.0.0.1:4177 (`HOMEOS_PORT`). Host and Origin must match, JSON writes need a same-origin Origin | `server.mjs` | Loopback-bound API and web preview with configurable ports and Host/Origin checks. | HOST-01, MIG-18 | Partial | The Local and Hybrid profiles enforce loopback binding at startup and verify the bound addresses. LAN rollout requires authenticated HTTPS and station permissions. |
+| A3 | Static page routes: `/` Household, `/Providence.html`, `/Home.html`, `/three.min.js`, `shell.js`, `shell.css`, `commands.js`, `mic.js`, `hls.js` | `server.mjs` file map | Angular dashboard routes for the family, calendar, meals, devices, 3D house and settings. | MIG-10 to MIG-13 | Partial | The Development-only camera route is in PR #67. Legacy static entry points remain available before cutover. |
 | A4 | Whole-document sync: `GET /data`, `POST /data` with a `rev` check (409 when stale), 2 MB limit, previous revision kept in `previous.json` | `server.mjs`, `Household.html` | Per-module REST under `/api/v1` with version tags, SQLite schema 2 and pre-upgrade snapshots | MIG-09a to MIG-09c, MIG-11 to MIG-13 | Partial | Staging converts household names and calendar events only. Other sections are consumed module by module. Live conversion belongs to MIG-19 |
 | A5 | `POST /connect` for calendar links: Google, Apple and Outlook ICS, owner, remove, refresh every ten minutes | `server.mjs`, `calendar-feed.mjs` | `/api/v1/calendar/feeds` (GET, POST, DELETE) and Calendar subscriptions in Angular | MIG-08a, MIG-08b | Migrated | Verified with simulated providers only. Live providers are unverified (MIGRATION.md) |
-| A6 | `POST /connect` for Home Assistant, `/ha/login`, `/ha/callback` OAuth redirect, `private/ha-url.json` | `server.mjs`, `ha-auth.mjs` | None yet | MIG-15 | Not started | Test with the isolated HA instance only |
-| A7 | `POST /listen`: up to 480 000 bytes of PCM to Windows System.Speech through `powershell.exe` | `server.mjs`, `listen.ps1`, `mic.js` | No server endpoint. The browser recognizes speech on the device (Web Speech API, `processLocally`) in `web/src/features/assistant/speech.ts` | MIG-14 | Partial | Merged in pull request #29 (49052f3). Recognition now depends on the browser. Needs a real Pi and Chromium check (MIG-18). The legacy `/listen` is intentionally not ported |
-| A8 | Camera routes `/camera/snapshot\|stream/<entity>`, `/watch/<entity>` and `/media/...` HLS playlist proxy | `server.mjs`, `live.mjs` | None yet | MIG-16 | Not started | Use synthetic media. Cameras on the household network are out of bounds |
+| A6 | `POST /connect` for Home Assistant, `/ha/login`, `/ha/callback` OAuth redirect, `private/ha-url.json` | `server.mjs`, `ha-auth.mjs` | Home Assistant Settings, `/api/v1/devices/account` and the OAuth callback. | MIG-15 | Partial | Synthetic sign-in and disconnect are verified on the baseline. Entering an account-link address without host configuration is still needed. |
+| A7 | `POST /listen`: up to 480 000 bytes of PCM to Windows System.Speech through `powershell.exe` | `server.mjs`, `listen.ps1`, `mic.js` | On-device browser speech in `web/src/features/assistant/speech.ts`. | MIG-14 | Partial | Typing remains available when on-device speech is unavailable. Test microphone and language pack behavior on a physical Pi. |
+| A8 | Camera routes `/camera/snapshot\|stream/<entity>`, `/watch/<entity>` and `/media/...` HLS playlist proxy | `server.mjs`, `live.mjs` | Synthetic camera tiles and viewer in PR #67. | MIG-16 | Partial | Authorized media routes, upstream streaming and camera snapshot refresh remain work. |
 | A9 | Data files `private/house.json` (+ `previous.json`), `connections.json`, `ha-url.json` | `server.mjs`, README | SQLite pilot database plus Data Protection key ring. `stage-household` and `restore-copy` commands | MIG-09, MIG-19 | Partial | `connections.json` holds plaintext links and tokens and must never be imported (ENGINEERING.md). Conversion of live data is not done and needs approval |
-| A10 | Windows DPAPI protection of Home Assistant refresh tokens | `ha-auth.mjs`, `ha-auth.test.mjs` | None yet | MIG-15 | Not started | The new protection scheme is not chosen. The legacy test runs only on Windows (pending CI/Windows when run elsewhere) |
-| A11 | Home Assistant state summary into groups, refreshed every 30 seconds | `entities.mjs`, `server.mjs` | None yet | MIG-15 | Not started | Capability matrix from the isolated test instance is the starting point |
+| A10 | Windows DPAPI protection of Home Assistant refresh tokens | `ha-auth.mjs`, `ha-auth.test.mjs` | ASP.NET Data Protection protects the saved Home Assistant credential and the current access token is cached in memory. | MIG-15 | Partial | Protection and key-ring configuration are in the new API. The final transport and manual token policy are still pending. |
+| A11 | Home Assistant state summary into groups, refreshed every 30 seconds | `entities.mjs`, `server.mjs` | The Home Assistant monitor groups and formats entities and refreshes every 30 seconds. | MIG-15 | Partial | Verified on a synthetic provider. Household verification waits for pilot authorization. |
 | A12 | Legacy checks: `npm test` (lint, calendar-feed and ha-auth unit tests, mutation, calendar and meals browser tests on port 4199) | `package.json`, `*.test.mjs`, `mutate.mjs` | NUnit, Vitest, Playwright and Stryker through `Verify.ps1` | MIG-02, QA-01 to QA-04 | Not applicable | Both suites run until legacy is retired (MIG-19) |
 
 ## Calendar
@@ -96,7 +96,7 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 | F2 | Tile style editor: width, automatic or fixed height, corner radius, padding, color, Restore default | `shell.js` (`styleTile`, `draftStyle`, `setStyle`) | Per-panel compact or full width only | MIG-10b | Partial | Height, radius, padding and color are not migrated |
 | F3 | Navigation order editable and resettable | `shell.js` (`navigation`) | Navigation reorder and reset per screen | MIG-10f | Migrated |  |
 | F4 | Display size and tile spacing | `shell.js` (`applyScale`) | Display scale and panel spacing | MIG-10e | Migrated | Per browser, not per profile |
-| F5 | Independent layouts for Overview, Household, Devices, Cameras and Settings | `shell.js` | Per-screen order and visibility | MIG-10 | Partial | Devices and Cameras screens do not exist yet |
+| F5 | Independent layouts for Overview, Household, Devices, Cameras and Settings | `shell.js` | Per-screen order and visibility for supported overview panels, plus navigation preferences. | MIG-10 | Partial | Devices and the camera preview have dedicated routes. Independent panel layouts for Devices and Cameras still need parity review. |
 | F6 | Preferences stored in browser local storage under `homeos.layouts.v2` | `shell.js` | New keys `homeos.preview.<key>.v1`. Old layouts are not imported | MIG-19 | Unassigned | ENGINEERING.md says browser-local settings are not imported. Whether users start from defaults at cutover needs a decision |
 | F7 | Unified shell navigation and frame embedding limited to the same origin | `shell.js`, `server.mjs` CSP | Dashboard navigation and `frame-ancestors 'self'` policy | MIG-10, QA-01 | Migrated |  |
 
@@ -104,12 +104,12 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 
 | ID | Legacy feature or entry point | Legacy source | New-app equivalent | Owner | Status | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| G1 | Link a Home Assistant account (prefer a non-admin user) | `shell.js` Settings, `ha-auth.mjs` | None yet | MIG-15 | Not started |  |
-| G2 | Device states grouped by category with refresh every 30 seconds | `Household.html` (`drawDevices`), `entities.mjs` | None yet | MIG-15 | Not started |  |
-| G3 | Star a state as a favorite and show it in Overview favorites | `shell.js` (`toggleStar`, `starKey`) | None yet | MIG-15 | Not started |  |
-| G4 | Sync failed and stale device data warnings | `server.mjs` | None yet | MIG-15 | Not started | Failure scenarios exist in the isolated HA instance |
-| G5 | Camera snapshot tiles refresh every 15 seconds while visible | `shell.js` (`renderCameras`) | None yet | MIG-16 | Not started |  |
-| G6 | Live viewer: HLS for native streams, multipart image stream otherwise. Close releases the stream | `shell.js` (`openCam`, `stopVideo`), `live.mjs` | None yet | MIG-16 | Not started |  |
+| G1 | Link a Home Assistant account (prefer a non-admin user) | `shell.js` Settings, `ha-auth.mjs` | Account linking and manual token fallback under Settings. | MIG-15 | Partial | Synthetic account tests cover exchange, refresh, disconnect and rejected callbacks. In-app address management and the final credential policy remain open. |
+| G2 | Device states grouped by category with refresh every 30 seconds | `Household.html` (`drawDevices`), `entities.mjs` | Grouped and searchable device states, refreshed every 30 seconds by the server. | MIG-15 | Partial | Provider and browser fixtures verify the summary. A real Home Assistant connection is still to be verified in an approved pilot. |
+| G3 | Star a state as a favorite and show it in Overview favorites | `shell.js` (`toggleStar`, `starKey`) | Device stars, favorites filter, and the Overview Device favorites card. | MIG-15 | Partial | Stars use the legacy group/name key. Stable identity and a migration for stored favorites remain open. |
+| G4 | Sync failed and stale device data warnings | `server.mjs` | Disconnected, connecting, updated and stale states in device views. | MIG-15 | Partial | Synthetic tests exercise errors and retained state. Real outage and recovery need an approved HA test. |
+| G5 | Camera snapshot tiles refresh every 15 seconds while visible | `shell.js` (`renderCameras`) | Snapshot tiles in the Development-only wall in PR #67. | MIG-16 | Partial | The preview uses bundled stills. Periodic updates from authorized cameras still need implementation. |
+| G6 | Live viewer: HLS for native streams, multipart image stream otherwise. Close releases the stream | `shell.js` (`openCam`, `stopVideo`), `live.mjs` | PR #67 has a single clip viewer with fallback, retry and stream teardown. | MIG-16 | Partial | Browser fixtures verify start, timeout and close. Real HLS and image streaming depend on authorized media routes. |
 | G7 | Watch here: up to two inline streams, a third replaces the oldest | `shell.js` (`stopWall`, `addWallControl`) | None yet | MIG-16 | Not started |  |
 | G8 | Camera shortcuts added to the overview | `shell.js` | None yet | MIG-16 | Not started |  |
 
@@ -117,26 +117,26 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 
 | ID | Legacy feature or entry point | Legacy source | New-app equivalent | Owner | Status | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| H1 | Ask HomeOS typed commands: timers, add groceries, add or move calendar events with a review step | `commands.js` (`interpret`, `understandDate`) | `POST /api/v1/assistant/commands` and the Assistant feature in Angular (grocery adds, timers, calendar add or move with a review form) | MIG-14 | Partial | Merged in pull request #29 (49052f3). Tracker box unticked. Device phrases are refused. Legacy parity fixtures not rerun by MIG-18 |
-| H2 | Local speech to text, up to 12 seconds of audio sent to the local server | `commands.js`, `mic.js`, `listen.ps1` | On-device browser speech to text in the Assistant feature. Audio is not sent to the server | MIG-14 | Partial | Merged in pull request #29 (49052f3). The 12 second limit is kept. Works only where the browser offers on-device English recognition. Untested on the Pi |
-| H3 | Browser timers with absolute deadlines, pause, resume, chime. Stored under `homeos.timers` | `commands.js` | Browser timers kept as absolute deadlines in the Assistant feature | MIG-14 | Partial | Merged in pull request #29 (49052f3). Storage key and chime behavior differ from legacy. Not checked against the legacy storage |
+| H1 | Ask HomeOS typed commands: timers, add groceries, add or move calendar events with a review step | `commands.js` (`interpret`, `understandDate`) | `POST /api/v1/assistant/commands` and the Angular assistant handle timers, grocery edits and reviewed calendar changes. | MIG-14 | Partial | Browser tests verify the scoped commands and confirmation for spoken grocery edits. Finish parity evidence and sign-off. |
+| H2 | Local speech to text, up to 12 seconds of audio sent to the local server | `commands.js`, `mic.js`, `listen.ps1` | On-device browser recognition with text input fallback. | MIG-14 | Partial | The synthetic browser suite tests local-only recognition and unavailable or denied microphone states. Physical Pi recognition remains unverified. |
+| H3 | Browser timers with absolute deadlines, pause, resume, chime. Stored under `homeos.timers` | `commands.js` | Absolute-deadline timers in browser storage with pause, resume and chime. | MIG-14 | Partial | The browser suite covers the main lifecycle. Migration of timers from legacy storage and real kiosk audio need verification. |
 
 ## 3D house
 
 | ID | Legacy feature or entry point | Legacy source | New-app equivalent | Owner | Status | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| I1 | Providence 3D model: orbit, zoom, select a room to fly in, top view, labels, 8-viewpoint tour, close-up | `Providence.html`, `three.min.js` | None yet | MIG-17 | Not started | Simulation only. Retain asset licenses (THREE-LICENSE.txt) |
-| I2 | Walk mode with five stops, arrow keys, drag to look, zoom, Escape to leave | `Providence.html` (`walkFrame`) | None yet | MIG-17 | Not started |  |
-| I3 | Simulated controls: lights, shades, fan, garage, day and evening, all lights off | `Providence.html` (`preset`) | None yet | MIG-17 | Not started | Must stay simulated. No real devices |
-| I4 | `Home.html` lightweight fallback page | `Home.html` | None yet | MIG-17 | Unknown | MIG-17 does not mention the fallback page |
+| I1 | Providence 3D model: orbit, zoom, select a room to fly in, top view, labels, 8-viewpoint tour, close-up | `Providence.html`, `three.min.js` | Angular 3D house route with the fictional model, orbit, zoom, top view, room labels and automatic tour. | MIG-17 | Partial | The synthetic scene and fallback pass browser tests. Household model assets are local references. |
+| I2 | Walk mode with five stops, arrow keys, drag to look, zoom, Escape to leave | `Providence.html` (`walkFrame`) | Five guided stops, keyboard navigation and touch look-around. | MIG-17 | Partial | Browser checks cover guided views and reduced motion. Physical Pi display checks remain open. |
+| I3 | Simulated controls: lights, shades, fan, garage, day and evening, all lights off | `Providence.html` (`preset`) | Lights, shades, fan, garage and climate simulation. | MIG-17 | Partial | Controls are tested with synthetic state. These controls send no device or service requests. |
+| I4 | `Home.html` lightweight fallback page | `Home.html` | 2D floor plan available on request and when WebGL is unavailable. | MIG-17 | Partial | The browser suite verifies fallback and phone readability. Decide whether a standalone offline page remains required after cutover. |
 
 ## Operations and reference
 
 | ID | Legacy feature or entry point | Legacy source | New-app equivalent | Owner | Status | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | J1 | Reference documents: station shopping list, network equipment list, 3D house reference | `Shopping.md`, `docs/LOCAL-REFERENCES.md`, `docs/HOUSE-3D.md` | Stay as documents | None | Not applicable | Not app features. Not migrated and not to be copied into the app |
-| J2 | Home Assistant OS in a VirtualBox VM on the dashboard PC | README, `Start-HomeOS.cmd` | Not part of the app. HA stays independent | OPS-06 | Unknown | Reboot and health handling for the VM is undecided. The live HA is out of bounds for Forge |
-| J3 | Backup of the legacy `private/` folder, restore by copying it back | README | `restore-copy` for the pilot database. Key ring backed up separately | OPS-05, MIG-19 | Partial | No backup procedure for the new store beyond the pre-upgrade snapshot. Backup location and retention are undecided |
+| J2 | Home Assistant OS in a VirtualBox VM on the dashboard PC | README, `Start-HomeOS.cmd` | Not part of the app. HA stays independent | OPS-06 | Unknown | Reboot and health handling for the VM is undecided. Live HA changes require owner authorization |
+| J3 | Backup of the legacy `private/` folder, restore by copying it back | README | `restore-copy` for offline SQLite recovery. Keep the key ring with the appropriate installation backup. | OPS-05, MIG-19 | Partial | An isolated synthetic database restored and reopened with matching recurring events. A live rehearsal and the deployment backup policy remain open. |
 | J4 | Physical Pi 5 kiosk behavior (cold boot, recovery, rotation, sleep, wake, Ethernet loss, 24-hour load) | STANDARDS.md Pi 5 acceptance | Chrome viewport tests only | MIG-18, OPS-09 to OPS-12 | Not started | No Pi available to Forge. Emulation cannot certify physical behavior |
 
 ## Gaps and unknowns that need a decision
@@ -144,11 +144,11 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 1. **C4 per-profile layouts and F6 old layout preferences.** No MIG item owns them. Brandon decides whether the new app reproduces them or starts from defaults.
 2. **F2 tile styling.** Only width is migrated. Height, radius, padding and color have no owner.
 3. **A7, H2 speech.** MIG-14 replaced Windows System.Speech with on-device browser recognition. Whether Chromium on the Pi offers it is not verified.
-4. **A6, A10 Home Assistant token protection.** The legacy design uses Windows DPAPI. The new design is not chosen.
-5. **I4 `Home.html` fallback** and **B6 today-only recurring summary** need a check.
+4. **A6, A10 Home Assistant token protection.** The legacy design uses Windows DPAPI. The new API uses Data Protection. Final transport and manual credential rules remain open.
+5. **I4 standalone offline page** and **B6 today-only recurring summary** need a release decision or parity check.
 6. **A1, J2, J3 production host.** The target host, startup after reboot, the HA VM, backup location and retention are not defined anywhere in the repository.
 7. **A4, A9 live data.** Only household names, calendar events and profile colors have staging converters. The other sections are consumed by their owning modules. Live conversion needs Brandon's approval (MIG-19).
-8. **J4 Pi behavior** has not been run. No Pi is available to Forge.
+8. **J4 Pi behavior** has not been run. Physical Pi evidence is still needed.
 
 ## Keeping it current
 
