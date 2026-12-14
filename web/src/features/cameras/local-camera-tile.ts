@@ -37,6 +37,7 @@ type Camera = Readonly<{ key: string; name: string; live: boolean }>;
 	styleUrl: "./camera-wall.css",
 })
 export class LocalCameraTile {
+	/** The approved camera to display in this tile. */
 	readonly camera = input.required<Camera>();
 	protected readonly status = signal("Ready");
 	protected readonly watching = signal(false);
