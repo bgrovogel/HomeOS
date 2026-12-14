@@ -145,7 +145,7 @@ test("a spoken grocery addition waits for the transcript check, then adds once",
 	request,
 }) => {
 	await fakeSpeech(page, {
-		transcript: "Add star fruit and rye flour to my grocery list",
+		transcript: "Please add star fruit and rye flour to my grocery list",
 	});
 	await page.goto("/");
 	await page.getByRole("button", { name: "Ask HomeOS" }).click();
@@ -154,7 +154,7 @@ test("a spoken grocery addition waits for the transcript check, then adds once",
 	await expect(
 		dialog.getByRole("textbox", { name: "Command" }),
 		"The transcript should fill the command",
-	).toHaveValue("Add star fruit and rye flour to my grocery list");
+	).toHaveValue("Please add star fruit and rye flour to my grocery list");
 	await expect(
 		dialog.getByRole("status"),
 		"Spoken groceries wait for review",

@@ -60,14 +60,6 @@ export function parseReply(value: unknown): CommandReply {
 	return reply;
 }
 
-/** Spoken grocery additions wait for the family to check the transcript, as in the legacy dashboard. */
-export function needsTranscriptCheck(transcript: string) {
-	return (
-		/^(?:add|put) /i.test(transcript) &&
-		/\b(?:list|groceries)\b/i.test(transcript)
-	);
-}
-
 /** Reads saved timers and ignores storage that is missing or malformed. */
 export function loadTimers(saved: string | null): HouseholdTimer[] {
 	try {

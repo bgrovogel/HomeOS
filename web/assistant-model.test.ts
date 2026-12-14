@@ -3,7 +3,6 @@ import {
 	canPause,
 	formatRemaining,
 	loadTimers,
-	needsTranscriptCheck,
 	nextTimer,
 	ownerChoices,
 	parseReply,
@@ -80,27 +79,6 @@ test("a move review keeps its appointment and version", () => {
 		id: "a1",
 		tag: '"7"',
 	});
-});
-
-test("only spoken grocery additions wait for a transcript check", () => {
-	// Arrange
-	const phrases = [
-		"Add milk to my grocery list",
-		"put eggs on groceries",
-		"Schedule soccer tomorrow at 5 PM",
-		"add soccer tomorrow",
-		"shopping list add milk",
-	];
-	// Act
-	const checks = phrases.map(needsTranscriptCheck);
-	// Assert
-	expect(checks, "Only add or put phrases naming a list should wait").toEqual([
-		true,
-		true,
-		false,
-		false,
-		false,
-	]);
 });
 
 test("saved timers survive reloads and malformed storage is ignored", () => {

@@ -15,7 +15,6 @@ import {
 	formatRemaining,
 	type HouseholdTimer,
 	loadTimers,
-	needsTranscriptCheck,
 	nextTimer,
 	ownerChoices,
 	parseReply,
@@ -122,7 +121,11 @@ export class Assistant {
 		field.focus();
 	}
 
-	protected async run(field: HTMLInputElement) {
+	protected run(field: HTMLInputElement) {
+		return this.interpret(field, false);
+	}
+
+	private async interpret(field: HTMLInputElement, spoken: boolean) {
 		this.audioReady();
 		const text = field.value.trim();
 		if (!text || this.busy()) return;
@@ -139,7 +142,12 @@ export class Assistant {
 				signal: this.deadline(),
 			});
 			if (!response.ok) throw new Error();
-			await this.act(parseReply(await response.json()), field);
+			const reply = parseReply(await response.json());
+			if (spoken && reply.kind === "groceries") {
+				this.status.set("Check the transcript, then tap Run to add groceries.");
+				return;
+			}
+			await this.act(reply, field);
 		} catch {
 			if (!this.lifecycle.signal.aborted)
 				this.status.set("Could not reach HomeOS. Try again.");
@@ -240,11 +248,7 @@ export class Assistant {
 			return;
 		}
 		field.value = outcome.transcript;
-		if (needsTranscriptCheck(outcome.transcript)) {
-			this.status.set("Check the transcript, then tap Run to add groceries.");
-			return;
-		}
-		await this.run(field);
+		await this.interpret(field, true);
 	}
 
 	private async act(reply: CommandReply, field: HTMLInputElement) {
