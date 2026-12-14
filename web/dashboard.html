@@ -92,6 +92,9 @@
    }@else{
     <section class="connection-panel" aria-label="Device connections">
      <homeos-home-assistant/>
+     @if(host?.profile === 'Local' && host?.cameraPilot) {
+      <homeos-camera-pilot-pairing/>
+     }
      @if(host?.profile === 'Development'){
       <p>Use the Local pilot to connect your home. This preview uses simulated devices.</p>
      }@else{

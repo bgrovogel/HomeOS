@@ -109,3 +109,41 @@ test("dashboard controls stay available without crowding the header", async ({
 		"Expanding Panel order should reveal the existing layout controls",
 	).toBeVisible();
 });
+
+test("local camera viewer pairing stays in Settings", async ({ page }) => {
+	// Arrange
+	let paired = false;
+	await page.route("**/api/v1/capabilities", (route) =>
+		route.fulfill({
+			json: { profile: "Local", calendar: true, cameraPilot: true },
+		}),
+	);
+	await page.route("**/api/v1/camera-pilot/session", (route) => {
+		const method = route.request().method();
+		if (method === "POST") paired = true;
+		if (method === "DELETE") paired = false;
+		return route.fulfill({ status: method === "DELETE" || paired ? 204 : 401 });
+	});
+	await page.goto("/#settings/home-assistant");
+	const panel = page.getByRole("region", { name: "Camera pilot access" });
+
+	// Act
+	await panel.getByLabel("One-time code").fill("0123456789abcdef".repeat(3));
+	await panel.getByRole("button", { name: "Pair this browser" }).click();
+
+	// Assert
+	await expect(
+		panel.getByRole("status"),
+		"Pairing should be confirmed in Settings",
+	).toHaveText("This browser is paired.");
+	await page.reload();
+	await expect(
+		panel.getByRole("status"),
+		"A reload should preserve the active browser session",
+	).toHaveText("This browser is paired.");
+	await panel.getByRole("button", { name: "Remove camera access" }).click();
+	await expect(
+		panel.getByRole("status"),
+		"Revoking should return the browser to its unpaired state",
+	).toHaveText("This browser is unpaired.");
+});

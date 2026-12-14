@@ -5,6 +5,7 @@ const capabilities = v.pipe(
 	v.strictObject({
 		profile: v.picklist(["Development", "Local", "Hybrid", "Cloud"]),
 		calendar: v.boolean(),
+		cameraPilot: v.optional(v.boolean(), false),
 		owners: v.optional(v.array(v.pipe(v.string(), v.nonEmpty())), []),
 	}),
 	v.check((value) => value.calendar === (value.profile !== "Cloud")),
