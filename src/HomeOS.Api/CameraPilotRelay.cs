@@ -1,12 +1,14 @@
 using HomeOS.Core;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
+using System.Text;
 
 namespace HomeOS.Api;
 
-/// <summary>Relays one operator-selected camera through the paired Local pilot.</summary>
+/// <summary>Relays up to two approved cameras through the paired Local pilot.</summary>
 internal sealed partial class CameraPilotRelay(
     IConfiguration configuration,
+    HostingProfile profile,
     HomeAssistantLinkStore store,
     HomeAssistantMonitor monitor,
     HomeAssistantAccount account,
@@ -14,57 +16,112 @@ internal sealed partial class CameraPilotRelay(
     HomeAssistantTransport transport,
     TimeProvider clock, ILogger<CameraPilotRelay> logger) : IDisposable
 {
-    private const string MediaPath = "/api/v1/camera-pilot/media/";
-    private readonly string? entityId = configuration["HomeOS:CameraPilot:AllowedEntity"];
+    private const int StreamLimit = 2;
+    private readonly string[] approved = (configuration["HomeOS:CameraPilot:AllowedEntities"]
+        ?? configuration["HomeOS:CameraPilot:AllowedEntity"] ?? "")
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .Where(id => id.StartsWith("camera.", StringComparison.Ordinal)).Distinct(StringComparer.Ordinal).Take(16).ToArray();
     private readonly HttpClient client = new(transport.Handler, disposeHandler: false)
     {
         Timeout = TimeSpan.FromSeconds(22),
         MaxResponseContentBufferSize = 16 * 1024 * 1024
     };
     private readonly Lock sync = new();
-    private readonly Dictionary<string, Uri> resources = [];
-    private HomeAssistantLink? activeLink;
-    private string? prefix;
-    private DateTimeOffset expires;
-    private long generation;
 
-    private EntitySummary? Camera => monitor.Current.Entities.FirstOrDefault(item =>
-        item.Camera == entityId && item.Camera?.StartsWith("camera.", StringComparison.Ordinal) == true);
+    private readonly Dictionary<string, CameraPilotStreamLease> active = new(StringComparer.Ordinal);
 
-    internal IResult Describe() => Camera is { } camera
+    private IEnumerable<EntitySummary> Cameras() => monitor.Current.Entities.Where(item =>
+        item.Camera is { } entity && approved.Contains(entity, StringComparer.Ordinal));
+
+    private string Key(string entity) => Convert.ToHexStringLower(
+        HMACSHA256.HashData(profile.Household.ToByteArray(), Encoding.UTF8.GetBytes("camera-pilot:" + entity)));
+
+    private EntitySummary? Camera(string? key) => key is null ? Cameras().FirstOrDefault(item => item.Camera == approved.FirstOrDefault()) :
+        Cameras().FirstOrDefault(camera => Key(camera.Camera!) == key);
+
+    internal IResult Describe() => Camera(null) is { } camera
         ? Results.Ok(new { camera.Name, live = camera.Native })
         : Results.NotFound();
 
-    internal async Task<IResult> OpenAsync(CancellationToken token)
+    internal IResult DescribeAll() =>
+        Results.Ok(Cameras().Select(camera => new { key = Key(camera.Camera!), camera.Name, live = camera.Native }));
+
+    internal Task<IResult> OpenAsync(CancellationToken token) => OpenAsync(null, token);
+
+    internal async Task<IResult> OpenAsync(string? key, CancellationToken token)
     {
-        if (Camera is not { Native: true, Camera: { } entity } || store.Read() is not { } link) return Results.NotFound();
-        long operation = Stop();
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
-        deadline.CancelAfter(TimeSpan.FromSeconds(18));
-        Uri playlist = await streams.OpenAsync(link, entity, await account.BearerAsync(link, deadline.Token), deadline.Token);
+        if (Camera(key) is not { Native: true, Camera: { } entity } || store.Read() is not { } link) return Results.NotFound();
+        string cameraKey = Key(entity);
+        var session = new CameraPilotStreamLease(link, clock.GetUtcNow().AddSeconds(25));
+        if (!Reserve(cameraKey, session)) return Results.Conflict();
+        bool completed = false;
+        try
+        {
+
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+            deadline.CancelAfter(TimeSpan.FromSeconds(18));
+            Uri playlist = await streams.OpenAsync(link, entity, await account.BearerAsync(link, deadline.Token), deadline.Token);
+            string prefix = playlist.AbsolutePath[..(playlist.AbsolutePath.LastIndexOf('/') + 1)];
+            if (prefix == "/api/hls/") return Results.StatusCode(502);
+            lock (sync)
+            {
+                if (!IsCurrent(cameraKey, session) || token.IsCancellationRequested || store.Read() != link)
+                    return Results.Conflict();
+                session.Prefix = prefix;
+                session.Expires = clock.GetUtcNow().AddSeconds(90);
+                completed = true;
+                return Results.Ok(new { playlist = session.Remember(playlist) });
+            }
+        }
+        finally
+        {
+            if (!completed) Release(cameraKey, session);
+
+        }
+    }
+
+    private bool Reserve(string key, CameraPilotStreamLease session)
+    {
         lock (sync)
         {
-            if (generation != operation || token.IsCancellationRequested || store.Read() != link) return Results.StatusCode(409);
-            prefix = playlist.AbsolutePath[..(playlist.AbsolutePath.LastIndexOf('/') + 1)];
-            if (prefix == "/api/hls/") return Results.StatusCode(502);
-            activeLink = link;
-            expires = clock.GetUtcNow().AddSeconds(90);
-            return Results.Ok(new { playlist = Remember(playlist) });
+            Prune(session.Link);
+            if (active.TryGetValue(key, out CameraPilotStreamLease? existing))
+            {
+                if (existing.Prefix is null) return false;
+            }
+            else if (active.Count >= StreamLimit) return false;
+            active[key] = session;
+            return true;
         }
+    }
+
+    private void Prune(HomeAssistantLink? link)
+    {
+        DateTimeOffset now = clock.GetUtcNow();
+        foreach (string key in active.Where(entry => entry.Value.Prefix is not null && (entry.Value.Expires <= now || entry.Value.Link != link)).Select(entry => entry.Key).ToArray())
+            active.Remove(key);
+    }
+
+    private bool IsCurrent(string key, CameraPilotStreamLease session) => !session.Revoked && active.GetValueOrDefault(key) == session;
+
+    private void Release(string key, CameraPilotStreamLease session)
+    {
+        lock (sync) { if (active.GetValueOrDefault(key) == session) active.Remove(key); }
     }
 
     internal async Task<IResult> MediaAsync(string id, CancellationToken token)
     {
         HomeAssistantLink? current = store.Read();
-        Uri? resource;
-        string? streamPrefix;
-        long operation;
+        Uri resource;
+        string key;
+        CameraPilotStreamLease session;
         lock (sync)
         {
-            if (current is null || current != activeLink || clock.GetUtcNow() >= expires ||
-                !resources.TryGetValue(id, out resource)) return Results.NotFound();
-            streamPrefix = prefix;
-            operation = generation;
+            Prune(current);
+            KeyValuePair<string, CameraPilotStreamLease> found = active.FirstOrDefault(entry => entry.Value.Resources.ContainsKey(id));
+            if (found.Value is null) return Results.NotFound();
+            (key, session) = found;
+            resource = session.Resources[id];
         }
 
         using HttpResponseMessage response = await client.GetAsync(resource, token);
@@ -79,18 +136,18 @@ internal sealed partial class CameraPilotRelay(
 
         lock (sync)
         {
-            if (generation != operation || store.Read() != current) return Results.NotFound();
-            expires = clock.GetUtcNow().AddSeconds(90);
-            return text is null ? Segment(resource, bytes!) : Manifest(resource, streamPrefix!, text);
+            if (!IsCurrent(key, session) || store.Read() != current) return Results.NotFound();
+            session.Expires = clock.GetUtcNow().AddSeconds(90);
+            return text is null ? Segment(resource, bytes!) : Manifest(session, resource, text);
         }
     }
 
-    private IResult Manifest(Uri resource, string streamPrefix, string text)
+    private IResult Manifest(CameraPilotStreamLease session, Uri resource, string text)
     {
         if (text.Length > 128 * 1024) return Results.StatusCode(502);
         try
         {
-            string rewritten = CameraPlaylist.Rewrite(text, resource, streamPrefix, Remember);
+            string rewritten = CameraPlaylist.Rewrite(text, resource, session.Prefix!, session.Remember);
             return Results.Text(rewritten, "application/vnd.apple.mpegurl");
         }
         catch (InvalidDataException)
@@ -111,9 +168,11 @@ internal sealed partial class CameraPilotRelay(
         return Results.Bytes(bytes, type);
     }
 
-    internal async Task<IResult> SnapshotAsync(CancellationToken token)
+    internal Task<IResult> SnapshotAsync(CancellationToken token) => SnapshotAsync(null, token);
+
+    internal async Task<IResult> SnapshotAsync(string? key, CancellationToken token)
     {
-        if (Camera is not { Camera: { } entity } || store.Read() is not { } link) return Results.NotFound();
+        if (Camera(key) is not { Camera: { } entity } || store.Read() is not { } link) return Results.NotFound();
         using var request = new HttpRequestMessage(HttpMethod.Get,
             new Uri(link.Url + "/api/camera_proxy/" + Uri.EscapeDataString(entity)));
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await account.BearerAsync(link, token));
@@ -125,27 +184,29 @@ internal sealed partial class CameraPilotRelay(
         return image.Length <= 4 * 1024 * 1024 ? Results.Bytes(image, response.Content.Headers.ContentType.MediaType) : Results.StatusCode(502);
     }
 
-    internal long Stop()
+    internal void Stop(string? key)
     {
-        lock (sync)
+        if (key is null && approved.FirstOrDefault() is { } entity) key = Key(entity);
+        if (key is not null)
         {
-            resources.Clear();
-            activeLink = null;
-            prefix = null;
-            return ++generation;
+            lock (sync) StopLease(key);
         }
     }
 
-    private string Remember(Uri resource)
+    internal void StopAll()
     {
-        foreach ((string key, Uri value) in resources)
+        lock (sync)
         {
-            if (value == resource) return MediaPath + key;
+            foreach (string key in active.Keys.ToArray()) StopLease(key);
         }
-        if (resources.Count >= 256) resources.Remove(resources.Keys.First());
-        string id = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(18));
-        resources.Add(id, resource);
-        return MediaPath + id;
+    }
+
+    private void StopLease(string key)
+    {
+        if (!active.TryGetValue(key, out CameraPilotStreamLease? session)) return;
+        // A closed reservation still occupies its slot until the upstream negotiation exits.
+        if (session.Prefix is null) session.Revoked = true;
+        else active.Remove(key);
     }
 
     [LoggerMessage(EventId = 3005, Level = LogLevel.Warning, Message = "Home Assistant camera media returned status {StatusCode}.")]

@@ -10,6 +10,7 @@ namespace HomeOS.Tests;
 internal sealed class CameraRelayProvider(string scenario) : IAsyncDisposable
 {
     private WebApplication? server;
+    internal Func<CancellationToken, Task>? PauseStreamRequests { get; set; }
     internal string Origin => server!.Urls.Single();
 
     internal async Task StartAsync()
@@ -21,7 +22,8 @@ internal sealed class CameraRelayProvider(string scenario) : IAsyncDisposable
         app.UseWebSockets();
         app.MapGet("/api/states", () => Results.Text("""
             [{"entity_id":"camera.sample_entry","state":"idle","attributes":{"friendly_name":"Sample entry","supported_features":2}},
-             {"entity_id":"camera.other","state":"idle","attributes":{"friendly_name":"Other","supported_features":2}}]
+             {"entity_id":"camera.other","state":"idle","attributes":{"friendly_name":"Other","supported_features":2}},
+             {"entity_id":"camera.third","state":"idle","attributes":{"friendly_name":"Third","supported_features":2}}]
             """, "application/json"));
         app.Map("/api/websocket", NegotiateAsync);
         app.MapGet("/api/hls/sample/manifest.m3u8", Manifest);
@@ -43,11 +45,12 @@ internal sealed class CameraRelayProvider(string scenario) : IAsyncDisposable
         }
         await SendAsync(socket, new { type = "auth_ok" }, token);
         using JsonDocument request = await ReadAsync(socket, token);
-        if (request.RootElement.GetProperty("entity_id").GetString() != "camera.sample_entry")
+        if (request.RootElement.GetProperty("entity_id").GetString() is not ("camera.sample_entry" or "camera.other" or "camera.third"))
         {
             await SendAsync(socket, new { id = 1, type = "result", success = false }, token);
             return;
         }
+        if (PauseStreamRequests is { } pause) await pause(token);
         string url = scenario == "foreign" ? "https://foreign.test/api/hls/sample/manifest.m3u8" : "/api/hls/sample/manifest.m3u8";
         await SendAsync(socket, new { id = 1, type = "result", success = true, result = new { url } }, token);
     }

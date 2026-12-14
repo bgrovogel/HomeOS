@@ -195,15 +195,17 @@ test("the paired camera wall offers a snapshot when the relay cannot start", asy
 			"1234567890abcdef".repeat(3),
 		),
 	);
-	await page.route("**/api/v1/camera-pilot/camera", (route) =>
-		route.fulfill({ json: { name: "Sample front entry", live: true } }),
+	await page.route("**/api/v1/camera-pilot/cameras", (route) =>
+		route.fulfill({
+			json: [{ key: "a".repeat(64), name: "Sample front entry", live: true }],
+		}),
 	);
-	await page.route("**/api/v1/camera-pilot/stream", (route) =>
+	await page.route("**/api/v1/camera-pilot/cameras/*/stream", (route) =>
 		route.fulfill({
 			status: route.request().method() === "DELETE" ? 204 : 502,
 		}),
 	);
-	await page.route("**/api/v1/camera-pilot/snapshot", (route) =>
+	await page.route("**/api/v1/camera-pilot/cameras/*/snapshot", (route) =>
 		route.fulfill({
 			path: "src/features/cameras/demo/entrance.png",
 			contentType: "image/png",
@@ -255,10 +257,12 @@ test("returning to Cameras waits for the previous route to release its relay", a
 			"abcdef0123456789".repeat(3),
 		),
 	);
-	await page.route("**/api/v1/camera-pilot/camera", (route) =>
-		route.fulfill({ json: { name: "Sample front entry", live: true } }),
+	await page.route("**/api/v1/camera-pilot/cameras", (route) =>
+		route.fulfill({
+			json: [{ key: "a".repeat(64), name: "Sample front entry", live: true }],
+		}),
 	);
-	await page.route("**/api/v1/camera-pilot/stream", async (route) => {
+	await page.route("**/api/v1/camera-pilot/cameras/*/stream", async (route) => {
 		if (route.request().method() === "POST") {
 			opens += 1;
 			if (opens === 1) await oldRequest;
@@ -269,7 +273,7 @@ test("returning to Cameras waits for the previous route to release its relay", a
 			await route.fulfill({ status: 204 });
 		}
 	});
-	await page.route("**/api/v1/camera-pilot/snapshot", (route) =>
+	await page.route("**/api/v1/camera-pilot/cameras/*/snapshot", (route) =>
 		route.fulfill({ status: 502 }),
 	);
 	await page.goto("/#cameras");
@@ -295,7 +299,7 @@ test("returning to Cameras waits for the previous route to release its relay", a
 	try {
 		await page.waitForFunction(() =>
 			document
-				.querySelector(".wall-heading [role=status]")
+				.querySelector("article [role=status]")
 				?.textContent?.includes("Connecting"),
 		);
 		await new Promise<void>((resolve) => setTimeout(resolve, 200));
@@ -306,4 +310,73 @@ test("returning to Cameras waits for the previous route to release its relay", a
 	await expect
 		.poll(() => opens, { message: "The new stream can start after release" })
 		.toBe(2);
+});
+
+test("closing one approved camera keeps the neighboring tile open", async ({
+	page,
+}) => {
+	// Arrange
+	const first = "a".repeat(64);
+	const second = "b".repeat(64);
+	const closed: string[] = [];
+	await page.route("**/api/v1/capabilities", (route) =>
+		route.fulfill({
+			json: { profile: "Local", calendar: true, cameraPilot: true },
+		}),
+	);
+	await page.addInitScript(() =>
+		sessionStorage.setItem(
+			"homeos.cameraPilot.proof",
+			"abcdef0123456789".repeat(3),
+		),
+	);
+	await page.route("**/api/v1/camera-pilot/cameras", (route) =>
+		route.fulfill({
+			json: [
+				{ key: first, name: "Entry", live: false },
+				{ key: second, name: "Yard", live: false },
+			],
+		}),
+	);
+	await page.route("**/api/v1/camera-pilot/cameras/*/stream", (route) => {
+		if (route.request().method() === "DELETE")
+			closed.push(new URL(route.request().url()).pathname);
+		return route.fulfill({ status: 204 });
+	});
+	await page.route("**/api/v1/camera-pilot/cameras/*/snapshot", (route) =>
+		route.fulfill({
+			path: "src/features/cameras/demo/entrance.png",
+			contentType: "image/png",
+		}),
+	);
+	await page.goto("/#cameras");
+	const entry = page.getByRole("article", { name: "Entry" });
+	const yard = page.getByRole("article", { name: "Yard" });
+	await entry.getByRole("button", { name: "View snapshot" }).click();
+	await yard.getByRole("button", { name: "View snapshot" }).click();
+	await expect(
+		entry.getByRole("img"),
+		"The first tile loads independently",
+	).toBeVisible();
+	await expect(
+		yard.getByRole("img"),
+		"The second tile loads independently",
+	).toBeVisible();
+	closed.length = 0;
+
+	// Act
+	await entry.getByRole("button", { name: "Close camera" }).click();
+
+	// Assert
+	await expect(
+		entry.getByRole("img"),
+		"The closed tile releases its snapshot",
+	).toHaveCount(0);
+	await expect(
+		yard.getByRole("img"),
+		"The neighboring tile remains open",
+	).toBeVisible();
+	await expect
+		.poll(() => closed, { message: "Only the selected relay should close" })
+		.toEqual([`/api/v1/camera-pilot/cameras/${first}/stream`]);
 });
