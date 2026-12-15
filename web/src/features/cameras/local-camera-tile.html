@@ -14,4 +14,7 @@
 		@if (camera().live) { <button type="button" (click)="retry(player)">Retry live</button> }
 		<img [src]="snapshot()" alt="{{camera().name}} snapshot" width="640" height="360" />
 	}
+@if (!watching()) {
+	<homeos-local-camera-thumbnail [cameraKey]="camera().key" [cameraName]="camera().name"/>
+}
 </article>

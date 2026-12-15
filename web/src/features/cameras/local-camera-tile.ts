@@ -3,7 +3,9 @@ import type Hls from "hls.js";
 import * as v from "valibot";
 import { readCameraProof } from "./camera-pilot-proof";
 
-const endpoint = "/api/v1/camera-pilot";
+import { cameraPilotEndpoint, requestCamera } from "./camera-pilot-request";
+import { LocalCameraThumbnail } from "./local-camera-thumbnail";
+
 let loadingPlayer: Promise<typeof Hls> | undefined;
 // The shared relay must finish closing even if route navigation recreated the component.
 const closingStreams = new Map<string, Promise<unknown>>();
@@ -33,6 +35,7 @@ type Camera = Readonly<{ key: string; name: string; live: boolean }>;
 /** Displays one approved household camera tile using same-origin, paired media requests. */
 @Component({
 	selector: "homeos-local-camera-tile",
+	imports: [LocalCameraThumbnail],
 	templateUrl: "./local-camera-tile.html",
 	styleUrl: "./camera-wall.css",
 })
@@ -84,7 +87,7 @@ export class LocalCameraTile {
 					const url = new URL(address, location.origin);
 					if (
 						url.origin !== location.origin ||
-						!url.pathname.startsWith(endpoint + "/media/")
+						!url.pathname.startsWith(cameraPilotEndpoint + "/media/")
 					)
 						throw new Error("Unapproved camera media path.");
 					xhr.open("GET", url.href);
@@ -170,12 +173,6 @@ export class LocalCameraTile {
 	}
 
 	private fetch(path: string, method: string, signal: AbortSignal) {
-		return fetch(`${endpoint}/cameras/${this.camera().key}${path}`, {
-			method,
-			signal,
-			cache: "no-store",
-			redirect: "error",
-			headers: { "X-HomeOS-Camera-Proof": this.proof ?? "" },
-		});
+		return requestCamera(this.camera().key, path, method, signal, this.proof);
 	}
 }
