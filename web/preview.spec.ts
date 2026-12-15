@@ -1331,7 +1331,7 @@ test("recipes, favorites, portions and shopping review stay together", async ({
 	await meals.getByRole("button", { name: "Add a recipe" }).click();
 	await meals.getByLabel("Recipe name").fill("Rice");
 	await meals
-		.getByLabel("Ingredients")
+		.getByRole("textbox", { name: "Ingredients", exact: true })
 		.fill("2 cups rice\n½ cup beans\n1 1/2 cups stock\nsalt");
 	await meals.getByLabel("Instructions").fill("Simmer");
 	await meals.getByLabel("Photo").setInputFiles({
@@ -1409,6 +1409,65 @@ test("recipes, favorites, portions and shopping review stay together", async ({
 		meals.locator("img"),
 		"Removing the photo should clear it from the cookbook",
 	).toHaveCount(0);
+});
+
+test("a new serving count cancels the previous dinner preview", async ({
+	page,
+}) => {
+	// Arrange
+	await page.route("**/api/v1/household/cookbook", (route) =>
+		route.fulfill({
+			headers: { etag: '"fixture"' },
+			json: {
+				recipes: [
+					{
+						name: "Beans",
+						serves: 4,
+						ingredients: "½ cup beans",
+						method: "",
+						photo: null,
+						favorite: false,
+					},
+				],
+				meals: [{ day: "2028-02-29", name: "Beans", portions: 4 }],
+			},
+		}),
+	);
+	const initialScale = (request: {
+		postDataJSON(): { portions?: number };
+		url(): string;
+	}) =>
+		request.url().endsWith("/household/cookbook/scale") &&
+		request.postDataJSON().portions === 4;
+	await page.route("**/api/v1/household/cookbook/scale", (route) => {
+		// Hold the first preview so that the next edit supersedes it in flight.
+		if (!initialScale(route.request())) return route.continue();
+	});
+	await page.goto("/#meals");
+	const meals = page.getByRole("region", { name: "Meals" });
+	await Promise.all([
+		page.waitForRequest(initialScale),
+		meals.getByRole("button", { name: /Feb 29/ }).click(),
+	]);
+
+	// Act
+	const [cancelled] = await Promise.all([
+		page.waitForEvent("requestfailed", {
+			predicate: initialScale,
+			timeout: 3000,
+		}),
+		meals.getByLabel("Planned servings").fill("6"),
+	]);
+
+	// Assert
+	expect(
+		cancelled.failure()?.errorText,
+		"Editing servings cancels the older scale request",
+	).toContain("ERR_ABORTED");
+	await expect(
+		meals.getByText("0.75 cup beans"),
+		"The preview reflects the newest serving count",
+	).toBeVisible();
 });
 
 test("a stale recipe editor keeps the unsaved draft", async ({

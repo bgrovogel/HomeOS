@@ -78,6 +78,7 @@ export class Meals {
 	private readonly revision = signal("");
 	private readonly groceryRevision = signal("");
 	private readonly lifecycle = new AbortController();
+	private previewRequest: AbortController | undefined;
 
 	constructor() {
 		inject(DestroyRef).onDestroy(() => this.lifecycle.abort());
@@ -128,7 +129,7 @@ export class Meals {
 		const next = shiftDay(this.start(), amount);
 		this.start.set(next);
 		this.selected.set(next);
-		this.planning.set(null);
+		this.closePlan();
 		this.review.set(null);
 	}
 
@@ -252,15 +253,27 @@ export class Meals {
 	}
 
 	protected preview(name: string, portions: string) {
+		this.cancelPreview();
 		const recipe = this.cookbook()?.recipes.find(
 			(item) => item.name === name.trim(),
 		);
 		const count = Number(portions);
-		if (!recipe || count < 1 || count > 100) {
-			this.scaled.set("");
-			return;
-		}
-		return this.loadPreview(recipe, count);
+		if (!recipe || !Number.isInteger(count) || count < 1 || count > 100) return;
+
+		const request = new AbortController();
+		this.previewRequest = request;
+		return this.loadPreview(recipe, count, request.signal);
+	}
+
+	protected closePlan() {
+		this.cancelPreview();
+		this.planning.set(null);
+	}
+
+	private cancelPreview() {
+		this.previewRequest?.abort();
+		this.previewRequest = undefined;
+		this.scaled.set("");
 	}
 
 	protected async savePlan(
@@ -282,11 +295,11 @@ export class Meals {
 			next,
 			shop && recipe ? { recipe: recipe.name, day } : undefined,
 		);
-		if (saved) this.planning.set(null);
+		if (saved) this.closePlan();
 	}
 
 	protected async removeDinner(day: string) {
-		if (await this.storeMeal(day, "", null)) this.planning.set(null);
+		if (await this.storeMeal(day, "", null)) this.closePlan();
 	}
 
 	protected async openReview() {
@@ -352,7 +365,11 @@ export class Meals {
 		});
 	}
 
-	private async loadPreview(recipe: Recipe, portions: number) {
+	private async loadPreview(
+		recipe: Recipe,
+		portions: number,
+		signal: AbortSignal,
+	) {
 		try {
 			const response = await fetch(`${endpoint}/scale`, {
 				method: "POST",
@@ -362,16 +379,17 @@ export class Meals {
 					serves: recipe.serves,
 					portions,
 				}),
-				signal: this.deadline(),
+				signal: AbortSignal.any([signal, this.deadline()]),
 			});
 			if (!response.ok) throw new Error();
 			const body = v.parse(
 				v.object({ lines: v.array(v.string()) }),
 				await response.json(),
 			);
-			this.scaled.set(body.lines.join("\n"));
+			if (!signal.aborted && !this.lifecycle.signal.aborted)
+				this.scaled.set(body.lines.join("\n"));
 		} catch {
-			if (!this.lifecycle.signal.aborted) this.scaled.set("");
+			// Keep the preview empty if the latest scale request fails.
 		}
 	}
 
