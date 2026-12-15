@@ -5,6 +5,7 @@ import { readCameraImages } from "./camera-image-frames";
 import { readCameraProof } from "./camera-pilot-proof";
 
 import { cameraPilotEndpoint, requestCamera } from "./camera-pilot-request";
+import { CameraWallPlayback } from "./camera-wall-playback";
 import { LocalCameraThumbnail } from "./local-camera-thumbnail";
 
 let loadingPlayer: Promise<typeof Hls> | undefined;
@@ -48,6 +49,7 @@ export class LocalCameraTile {
 	protected readonly snapshot = signal("");
 	protected readonly showingImages = signal(false);
 	private readonly proof = readCameraProof();
+	private readonly playback = inject(CameraWallPlayback);
 	private stream: Hls | undefined;
 	private request: AbortController | undefined;
 
@@ -65,15 +67,22 @@ export class LocalCameraTile {
 		this.status.set("Connecting to live camera…");
 		this.deadline = setTimeout(() => void this.fallback(attempt), 30_000);
 		try {
-			await closingStreams.get(this.camera().key);
-			if (attempt.signal.aborted) return;
-			const response = await this.fetch(
-				this.camera().live ? "/stream" : "/images",
-				"POST",
-				attempt.signal,
+			await this.playback.open(attempt.signal, () =>
+				this.request === attempt
+					? this.closeStream("Replaced by another camera.")
+					: Promise.resolve(),
 			);
+			await Promise.all(closingStreams.values());
+			if (attempt.signal.aborted) return;
+			const response = await this.openRelay(attempt.signal);
+			if (this.request !== attempt || attempt.signal.aborted) {
+				await response.body?.cancel().catch(() => undefined);
+				return;
+			}
 			if (response.status === 409) {
 				this.disposePlayback();
+				this.playback.release(attempt.signal);
+				this.request = undefined;
 				this.watching.set(false);
 				this.status.set("Two cameras are already playing.");
 				return;
@@ -126,15 +135,37 @@ export class LocalCameraTile {
 	}
 
 	protected close() {
+		void this.closeStream("Ready");
+	}
+
+	private async closeStream(status: string) {
 		if (!this.watching()) return;
 		this.watching.set(false);
 		this.disposePlayback();
-		this.request?.abort();
+		if (this.request) {
+			this.playback.release(this.request.signal);
+			this.request.abort();
+		}
 		this.request = undefined;
 		this.showingImages.set(false);
 		this.setStill();
-		this.status.set("Ready");
-		void this.stopRelay();
+		this.status.set(status);
+		await this.stopRelay();
+	}
+
+	private async openRelay(signal: AbortSignal) {
+		const path = this.camera().live ? "/stream" : "/images";
+		let response = await this.fetch(path, "POST", signal);
+		if (signal.aborted) return response;
+		if (response.status === 409) this.status.set("Waiting for a camera slot…");
+		// A cancelled HLS negotiation can briefly retain its slot after DELETE.
+		for (const delay of [250, 500, 1000, 2000, 4000, 6000, 6000]) {
+			if (response.status !== 409) break;
+			await new Promise<void>((resolve) => setTimeout(resolve, delay));
+			signal.throwIfAborted();
+			response = await this.fetch(path, "POST", signal);
+		}
+		return response;
 	}
 
 	private stopRelay() {
@@ -172,6 +203,7 @@ export class LocalCameraTile {
 	private async fallback(attempt: AbortController) {
 		if (this.request !== attempt || attempt.signal.aborted) return;
 		this.disposePlayback();
+		this.playback.release(attempt.signal);
 		attempt.abort();
 		const still = new AbortController();
 		this.request = still;
