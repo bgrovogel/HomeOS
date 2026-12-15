@@ -11,6 +11,7 @@ internal sealed class CameraRelayProvider(string scenario) : IAsyncDisposable
 {
     private WebApplication? server;
     internal Func<CancellationToken, Task>? PauseStreamRequests { get; set; }
+    internal TaskCompletionSource ImageProviderStopped { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     internal string Origin => server!.Urls.Single();
 
     internal async Task StartAsync()
@@ -23,12 +24,14 @@ internal sealed class CameraRelayProvider(string scenario) : IAsyncDisposable
         app.MapGet("/api/states", () => Results.Text("""
             [{"entity_id":"camera.sample_entry","state":"idle","attributes":{"friendly_name":"Sample entry","supported_features":2}},
              {"entity_id":"camera.other","state":"idle","attributes":{"friendly_name":"Other","supported_features":2}},
-             {"entity_id":"camera.third","state":"idle","attributes":{"friendly_name":"Third","supported_features":2}}]
+             {"entity_id":"camera.third","state":"idle","attributes":{"friendly_name":"Third","supported_features":2}},
+             {"entity_id":"camera.images","state":"idle","attributes":{"friendly_name":"Sample image camera","supported_features":0}}]
             """, "application/json"));
         app.Map("/api/websocket", NegotiateAsync);
         app.MapGet("/api/hls/sample/manifest.m3u8", Manifest);
         app.MapGet("/api/hls/sample/segment/1.m4s", () => Results.Bytes([1, 2, 3], "video/mp4"));
         app.MapGet("/api/camera_proxy/camera.sample_entry", Snapshot);
+        app.MapGet("/api/camera_proxy_stream/camera.images", ImagesAsync);
         await app.StartAsync();
     }
 
@@ -66,6 +69,31 @@ internal sealed class CameraRelayProvider(string scenario) : IAsyncDisposable
     {
         if (request.Headers.Authorization != "Bearer " + HomeAssistantFixtures.LongLivedToken) return Results.Unauthorized();
         return scenario == "unsafe" ? Results.Text("untrusted") : Results.Bytes([1, 2, 3], "image/jpeg");
+    }
+
+    private async Task ImagesAsync(HttpContext context)
+    {
+        if (context.Request.Headers.Authorization != "Bearer " + HomeAssistantFixtures.LongLivedToken)
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return;
+        }
+        context.Response.ContentType = scenario == "invalid-images" ? "text/html" : "multipart/x-mixed-replace; boundary=--frameboundary";
+        if (scenario == "empty-images")
+        {
+            await context.Response.WriteAsync("--frameboundary--\r\n", context.RequestAborted);
+            return;
+        }
+        if (scenario == "held-images")
+        {
+            await context.Response.WriteAsync("--frameboundary\r\nContent-Type: image/jpeg\r\n\r\nabc\r\n--frameboundary\r\n", context.RequestAborted);
+            await context.Response.Body.FlushAsync(context.RequestAborted);
+            try { await Task.Delay(Timeout.InfiniteTimeSpan, context.RequestAborted); }
+            catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested) { ImageProviderStopped.TrySetResult(); }
+            return;
+        }
+        await context.Response.WriteAsync("--frameboundary\r\nContent-Type: image/jpeg\r\n\r\nabc\r\n" +
+            "--frameboundary\r\nContent-Type: image/png\r\n\r\ndefg\r\n--frameboundary--\r\n", context.RequestAborted);
     }
 
     private static Task SendAsync(WebSocket socket, object value, CancellationToken token) =>

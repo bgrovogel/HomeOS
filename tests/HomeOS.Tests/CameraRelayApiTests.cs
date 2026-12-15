@@ -88,6 +88,95 @@ public sealed class CameraRelayApiTests
         }
     }
 
+    [TestCase("working", HttpStatusCode.OK)]
+    [TestCase("invalid-images", HttpStatusCode.BadGateway)]
+    [TestCase("empty-images", HttpStatusCode.BadGateway)]
+    [TestCase("held-images", HttpStatusCode.OK)]
+    public async Task StreamsFramedImagesOnlyInThePairedBrowser(string scenario, HttpStatusCode expected)
+    {
+        // Arrange
+        await using var upstream = new CameraRelayProvider(scenario);
+        await upstream.StartAsync();
+        DirectoryInfo folder = Directory.CreateTempSubdirectory("homeos-image-relay-");
+        try
+        {
+            await using var root = new IsolatedHost("Local", Path.Combine(folder.FullName, "pilot.db"), Guid.NewGuid().ToString());
+            await using WebApplicationFactory<Program> app = root.WithWebHostBuilder(builder =>
+            {
+                builder.UseSetting("HomeOS:CameraPilot:PairingCode", Code);
+                builder.UseSetting("HomeOS:CameraPilot:AllowedEntities", "camera.images,camera.sample_entry");
+            });
+            using HttpClient browser = app.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri(BrowserOrigin) });
+            browser.DefaultRequestHeaders.Add("Origin", BrowserOrigin);
+            browser.DefaultRequestHeaders.Add("Sec-Fetch-Site", "same-origin");
+            browser.DefaultRequestHeaders.Add("X-HomeOS-Camera-Proof", Proof);
+            using HttpResponseMessage link = await browser.PutAsJsonAsync(new Uri("/api/v1/devices/connection", UriKind.Relative),
+                new { url = upstream.Origin, token = HomeAssistantFixtures.LongLivedToken });
+            link.EnsureSuccessStatusCode();
+            using HttpResponseMessage pair = await browser.PostAsJsonAsync(Route("session"), new { code = Code, proof = Proof });
+            pair.EnsureSuccessStatusCode();
+            using JsonDocument inventory = await browser.GetFromJsonAsync<JsonDocument>(Route("cameras")) ?? throw new InvalidOperationException();
+            string key = inventory.RootElement.EnumerateArray().Single(camera => !camera.GetProperty("live").GetBoolean()).GetProperty("key").GetString()!;
+            Uri path = Route($"cameras/{key}/images");
+
+            // Act
+            browser.DefaultRequestHeaders.Remove("X-HomeOS-Camera-Proof");
+            using HttpResponseMessage denied = await browser.PostAsync(path, null);
+            browser.DefaultRequestHeaders.Add("X-HomeOS-Camera-Proof", Proof);
+            if (scenario == "held-images")
+            {
+                string neighbor = inventory.RootElement.EnumerateArray().Single(camera => camera.GetProperty("live").GetBoolean()).GetProperty("key").GetString()!;
+                await AssertHeldImageStreamAsync(browser, path, key, neighbor, upstream);
+                return;
+            }
+            using HttpResponseMessage accepted = await browser.PostAsync(path, null);
+
+            // Assert
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(denied.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), "A cookie alone must not authorize image media.");
+                Assert.That(accepted.StatusCode, Is.EqualTo(expected), "The paired relay only opens a valid upstream image stream.");
+                if (expected != HttpStatusCode.OK) return;
+                Assert.That(accepted.Content.Headers.ContentType?.MediaType, Is.EqualTo("application/octet-stream"), "The relay rewrites multipart input to framed images.");
+                Assert.That(await accepted.Content.ReadAsByteArrayAsync(), Is.EqualTo(new byte[] { 1, 0, 0, 0, 3, 97, 98, 99, 2, 0, 0, 0, 4, 100, 101, 102, 103 }),
+                    "Both trusted image frames arrive with format and size prefixes.");
+            }
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            folder.Delete(true);
+        }
+    }
+
+    private static async Task AssertHeldImageStreamAsync(HttpClient browser, Uri path, string key, string neighbor, CameraRelayProvider provider)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using HttpResponseMessage hls = await browser.PostAsync(Route($"cameras/{neighbor}/stream"), null, timeout.Token);
+        Uri manifest = await ManifestAsync(hls);
+        using var open = new HttpRequestMessage(HttpMethod.Post, path);
+        using HttpResponseMessage images = await browser.SendAsync(open, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+        await using Stream frames = await images.Content.ReadAsStreamAsync(timeout.Token);
+        byte[] first = new byte[8];
+        await frames.ReadExactlyAsync(first, timeout.Token);
+
+        using HttpResponseMessage closed = await browser.DeleteAsync(Route($"cameras/{key}/stream"), timeout.Token);
+        await provider.ImageProviderStopped.Task.WaitAsync(timeout.Token);
+        using HttpResponseMessage stillPlaying = await browser.GetAsync(manifest, timeout.Token);
+        using var reopen = new HttpRequestMessage(HttpMethod.Post, path);
+        using HttpResponseMessage reopened = await browser.SendAsync(reopen, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+        using HttpResponseMessage finished = await browser.DeleteAsync(Route($"cameras/{key}/stream"), timeout.Token);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(first, Is.EqualTo(new byte[] { 1, 0, 0, 0, 3, 97, 98, 99 }), "A frame arrives before the upstream body completes.");
+            Assert.That(closed.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), "Close waits for the upstream reader to release.");
+            Assert.That(stillPlaying.StatusCode, Is.EqualTo(HttpStatusCode.OK), "Closing the image stream leaves HLS running.");
+            Assert.That(reopened.StatusCode, Is.EqualTo(HttpStatusCode.OK), "An immediate reopen can use the released slot.");
+            Assert.That(finished.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), "The new stream can also be released.");
+        }
+    }
+
     [TestCase(false)]
     [TestCase(true)]
     public async Task TwoCameraStreamsAreIndependentAndCapped(bool holdNegotiations)
@@ -102,7 +191,7 @@ public sealed class CameraRelayApiTests
             await using WebApplicationFactory<Program> app = root.WithWebHostBuilder(builder =>
             {
                 builder.UseSetting("HomeOS:CameraPilot:PairingCode", Code);
-                builder.UseSetting("HomeOS:CameraPilot:AllowedEntities", "camera.sample_entry,camera.other,camera.third");
+                builder.UseSetting("HomeOS:CameraPilot:AllowedEntities", "camera.sample_entry,camera.other,camera.third,camera.images");
             });
             using HttpClient browser = app.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri(BrowserOrigin) });
             browser.DefaultRequestHeaders.Add("Origin", BrowserOrigin);
@@ -116,7 +205,8 @@ public sealed class CameraRelayApiTests
 
             // Act
             JsonElement entries = await browser.GetFromJsonAsync<JsonElement>(Route("cameras"));
-            string[] keys = [.. entries.EnumerateArray().Select(camera => camera.GetProperty("key").GetString()!)];
+            string[] keys = [.. entries.EnumerateArray().Where(camera => camera.GetProperty("live").GetBoolean()).Select(camera => camera.GetProperty("key").GetString()!)];
+            string imageKey = entries.EnumerateArray().Single(camera => !camera.GetProperty("live").GetBoolean()).GetProperty("key").GetString()!;
             if (holdNegotiations)
             {
                 await CheckPendingLimitAsync(browser, keys, upstream);
@@ -125,6 +215,7 @@ public sealed class CameraRelayApiTests
             using HttpResponseMessage first = await browser.PostAsync(Route($"cameras/{keys[0]}/stream"), null);
             using HttpResponseMessage second = await browser.PostAsync(Route($"cameras/{keys[1]}/stream"), null);
             using HttpResponseMessage third = await browser.PostAsync(Route($"cameras/{keys[2]}/stream"), null);
+            using HttpResponseMessage imageWhileFull = await browser.PostAsync(Route($"cameras/{imageKey}/images"), null);
             Uri firstManifest = await ManifestAsync(first);
             Uri secondManifest = await ManifestAsync(second);
             using HttpResponseMessage close = await browser.DeleteAsync(Route($"cameras/{keys[0]}/stream"));
@@ -135,11 +226,12 @@ public sealed class CameraRelayApiTests
             // Assert
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(keys, Has.Length.EqualTo(3), "The wall lists all approved cameras.");
+                Assert.That(entries.GetArrayLength(), Is.EqualTo(4), "The wall lists all approved cameras.");
                 Assert.That(entries.ToString(), Does.Not.Contain("camera."), "Selection uses opaque keys.");
                 Assert.That(first.StatusCode, Is.EqualTo(HttpStatusCode.OK), "The first stream starts.");
                 Assert.That(second.StatusCode, Is.EqualTo(HttpStatusCode.OK), "The second stream starts independently.");
                 Assert.That(third.StatusCode, Is.EqualTo(HttpStatusCode.Conflict), "A third stream cannot exceed the pilot limit.");
+                Assert.That(imageWhileFull.StatusCode, Is.EqualTo(HttpStatusCode.Conflict), "Images and HLS share the playback limit.");
                 Assert.That(close.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), "A camera can release its own stream.");
                 Assert.That(stopped.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), "Closed resources are unavailable.");
                 Assert.That(surviving.StatusCode, Is.EqualTo(HttpStatusCode.OK), "The other camera continues serving video.");

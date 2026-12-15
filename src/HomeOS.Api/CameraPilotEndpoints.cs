@@ -17,26 +17,46 @@ internal static class CameraPilotEndpoints
             RelayAsync(context, access, relay.SnapshotAsync));
         routes.MapPost("/stream", (HttpContext context, CameraPilotAccess access, CameraPilotRelay relay) =>
             RelayAsync(context, access, relay.OpenAsync, write: true));
-        routes.MapDelete("/stream", (HttpContext context, CameraPilotAccess access, CameraPilotRelay relay) =>
+        routes.MapDelete("/stream", async (HttpContext context, CameraPilotAccess access, CameraPilotRelay relay) =>
         {
             if (!MediaAllowed(context, access, write: true)) return Results.Unauthorized();
-            relay.Stop(null);
+            await relay.StopAsync(null).WaitAsync(context.RequestAborted);
             return Results.NoContent();
         });
         routes.MapGet("/cameras", (HttpContext context, CameraPilotAccess access, CameraPilotRelay relay) =>
             MediaAllowed(context, access) ? relay.DescribeAll() : Results.Unauthorized());
+        routes.MapPost("/cameras/{key}/images", ImageStreamAsync);
         routes.MapGet("/cameras/{key}/snapshot", (HttpContext context, string key, CameraPilotAccess access, CameraPilotRelay relay) =>
             RelayAsync(context, access, token => relay.SnapshotAsync(key, token)));
         routes.MapPost("/cameras/{key}/stream", (HttpContext context, string key, CameraPilotAccess access, CameraPilotRelay relay) =>
             RelayAsync(context, access, token => relay.OpenAsync(key, token), write: true));
-        routes.MapDelete("/cameras/{key}/stream", (HttpContext context, string key, CameraPilotAccess access, CameraPilotRelay relay) =>
+        routes.MapDelete("/cameras/{key}/stream", async (HttpContext context, string key, CameraPilotAccess access, CameraPilotRelay relay) =>
         {
             if (!MediaAllowed(context, access, write: true)) return Results.Unauthorized();
-            relay.Stop(key);
+            await relay.StopAsync(key).WaitAsync(context.RequestAborted);
             return Results.NoContent();
         });
         routes.MapGet("/media/{id}", (HttpContext context, string id, CameraPilotAccess access, CameraPilotRelay relay) =>
             RelayAsync(context, access, token => relay.MediaAsync(id, token)));
+    }
+
+    private static async Task ImageStreamAsync(HttpContext context, string key, CameraPilotAccess access, CameraPilotRelay relay)
+    {
+        if (BrowserOrigin(context, write: true) is not { } origin)
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return;
+        }
+        string? cookie = context.Request.Cookies[CookieName(context)];
+        string proof = context.Request.Headers["X-HomeOS-Camera-Proof"].ToString();
+        bool Authorized() => access.AllowsMedia(cookie, origin, proof);
+        if (!Authorized())
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return;
+        }
+        context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+        await relay.ImagesAsync(context, key, Authorized);
     }
 
     private static IResult Pair(CameraPilotPairRequest body, HttpContext context, CameraPilotAccess access)
