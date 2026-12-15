@@ -380,3 +380,156 @@ test("closing one approved camera keeps the neighboring tile open", async ({
 		.poll(() => closed, { message: "Only the selected relay should close" })
 		.toEqual([`/api/v1/camera-pilot/cameras/${first}/stream`]);
 });
+
+test("camera tile order and width persist without releasing the open tile", async ({
+	page,
+}) => {
+	// Arrange
+	await page.route("**/api/v1/capabilities", (route) =>
+		route.fulfill({
+			json: { profile: "Local", calendar: true, cameraPilot: true },
+		}),
+	);
+	await page.addInitScript(() =>
+		sessionStorage.setItem(
+			"homeos.cameraPilot.proof",
+			"abcdef0123456789".repeat(3),
+		),
+	);
+	await page.route("**/api/v1/camera-pilot/cameras", (route) =>
+		route.fulfill({
+			json: [
+				{ key: "a".repeat(64), name: "Entry", live: true },
+				{ key: "b".repeat(64), name: "Yard", live: true },
+			],
+		}),
+	);
+	await page.route("**/api/v1/camera-pilot/cameras/*/stream", (route) =>
+		route.fulfill({
+			json: { playlist: "/api/v1/camera-pilot/media/sample/index.m3u8" },
+		}),
+	);
+	await page.route("**/camera-player/hls.light.min.js", (route) =>
+		route.fulfill({
+			contentType: "text/javascript",
+			body: `window.Hls = class {
+				static isSupported() { return true; }
+				static Events = { ERROR: "error" };
+				on() {}
+				loadSource() {}
+				attachMedia(player) {
+					player.loop = true;
+					player.src = "/camera-demo/entrance.webm";
+				}
+				destroy() {}
+			};`,
+		}),
+	);
+	await page.goto("/#cameras");
+	const feeds = page.getByRole("region", { name: "Camera feeds" });
+	const yard = feeds.getByRole("article", { name: "Yard" });
+	const players = feeds.locator("video");
+	await expect(
+		feeds.getByRole("button", { name: "Watch live" }),
+		"Both approved cameras offer playback",
+	).toHaveCount(2);
+	for (const open of await feeds
+		.getByRole("button", { name: "Watch live" })
+		.all()) {
+		await open.click();
+	}
+	await expect
+		.poll(
+			() =>
+				players.evaluateAll(
+					(videos) =>
+						videos.filter((video) => !(video as HTMLVideoElement).paused)
+							.length,
+				),
+			{ message: "Both clips start before rearranging" },
+		)
+		.toBe(2);
+
+	// Act
+	await page.getByRole("button", { name: "Arrange cameras" }).click();
+	await page.getByRole("button", { name: "Move Yard earlier" }).press("Enter");
+	await expect(
+		page.getByRole("button", { name: "Move Yard later" }),
+		"Focus moves to the enabled control for the same tile",
+	).toBeFocused();
+	await expect(
+		page.getByText("Yard moved to position 1 of 2."),
+		"The new tile position is announced",
+	).toBeVisible();
+	await page.getByLabel("Yard tile width").selectOption("wide");
+
+	// Assert
+	await expect(
+		feeds.getByRole("article").first(),
+		"Keyboard movement puts the yard first",
+	).toHaveAccessibleName("Yard");
+
+	const clocks = await players.evaluateAll((videos) =>
+		videos.map((video) => (video as HTMLVideoElement).currentTime),
+	);
+	await expect
+		.poll(
+			() =>
+				players.evaluateAll(
+					(videos, previous) =>
+						videos.every((node, index) => {
+							const video = node as HTMLVideoElement;
+							return (
+								!video.paused &&
+								Math.abs(
+									video.currentTime - (previous[index] ?? video.currentTime),
+								) > 0.05
+							);
+						}),
+					clocks,
+				),
+			{
+				message:
+					"Both active videos continue advancing after the move and resize",
+			},
+		)
+		.toBe(true);
+	const wide = await yard.boundingBox();
+	const compact = await feeds
+		.getByRole("article", { name: "Entry" })
+		.boundingBox();
+	expect(
+		wide?.width ?? 0,
+		"Full width occupies more space than compact",
+	).toBeGreaterThan(compact?.width ?? 0);
+	await page.reload();
+	await expect(
+		feeds.getByRole("article").first(),
+		"Tile order survives reload",
+	).toHaveAccessibleName("Yard");
+	await page.getByRole("button", { name: "Arrange cameras" }).click();
+	await expect(
+		page.getByLabel("Yard tile width"),
+		"Tile width survives reload",
+	).toHaveValue("wide");
+	const entryTile = feeds
+		.locator(".layout-tile")
+		.filter({ has: page.getByRole("article", { name: "Entry" }) });
+	const yardTile = feeds
+		.locator(".layout-tile")
+		.filter({ has: page.getByRole("article", { name: "Yard" }) });
+	await entryTile.locator(".drag-handle").dragTo(yardTile);
+	await expect(
+		feeds.getByRole("article").first(),
+		"Dragging changes the tile order",
+	).toHaveAccessibleName("Entry");
+	await page.getByRole("button", { name: "Reset camera layout" }).click();
+	await expect(
+		feeds.getByRole("article").first(),
+		"Reset restores the original tile order",
+	).toHaveAccessibleName("Entry");
+	await expect(
+		page.getByLabel("Yard tile width"),
+		"Reset restores compact sizing",
+	).toHaveValue("compact");
+});
