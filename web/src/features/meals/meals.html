@@ -36,7 +36,7 @@
  <pre aria-live="polite">{{scaled()}}</pre>
  <button type="submit" [disabled]="busy()">Save dinner</button>
  <button type="button" [disabled]="busy()" (click)="removeDinner(day)">Remove dinner</button>
- <button type="button" (click)="planning.set(null)">Close</button>
+ <button type="button" (click)="closePlan()">Close</button>
  </form>
  }
  @if(review(); as list){
