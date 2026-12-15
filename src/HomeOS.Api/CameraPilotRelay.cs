@@ -106,7 +106,11 @@ internal sealed partial class CameraPilotRelay(
 
     private void Release(string key, CameraPilotStreamLease session)
     {
-        lock (sync) { if (active.GetValueOrDefault(key) == session) active.Remove(key); }
+        lock (sync)
+        {
+            if (active.GetValueOrDefault(key) == session) active.Remove(key);
+            session.ImageClosed?.TrySetResult();
+        }
     }
 
     internal async Task<IResult> MediaAsync(string id, CancellationToken token)
@@ -168,6 +172,58 @@ internal sealed partial class CameraPilotRelay(
         return Results.Bytes(bytes, type);
     }
 
+    internal async Task ImagesAsync(HttpContext context, string key, Func<bool> authorized)
+    {
+        if (Camera(key) is not { Native: false, Camera: { } entity } || store.Read() is not { } link)
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
+        var lease = new CameraPilotStreamLease(link, clock.GetUtcNow(), stop);
+        if (!Reserve(key, lease))
+        {
+            context.Response.StatusCode = StatusCodes.Status409Conflict;
+            return;
+        }
+        try
+        {
+            await CopyImageStreamAsync(context.Response, link, entity, authorized, stop);
+        }
+        catch (Exception error) when (error is HttpRequestException or IOException or InvalidDataException or OperationCanceledException or InvalidOperationException or System.Security.Cryptography.CryptographicException)
+        {
+            FailImageStream(context, stop);
+        }
+        finally
+        {
+            Release(key, lease);
+        }
+    }
+
+    private async Task CopyImageStreamAsync(HttpResponse output, HomeAssistantLink link, string entity,
+        Func<bool> authorized, CancellationTokenSource stop)
+    {
+        stop.CancelAfter(CameraImageFrames.IdleTimeout);
+        using var request = new HttpRequestMessage(HttpMethod.Get,
+            new Uri(link.Url + "/api/camera_proxy_stream/" + Uri.EscapeDataString(entity)));
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await account.BearerAsync(link, stop.Token));
+        using HttpResponseMessage upstream = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, stop.Token);
+        if (!upstream.IsSuccessStatusCode) LogMediaRejected(logger, (int)upstream.StatusCode);
+        upstream.EnsureSuccessStatusCode();
+        await CameraImageFrames.CopyAsync(output, upstream.Content, () => authorized() && store.Read() == link, stop);
+        if (!output.HasStarted) output.StatusCode = StatusCodes.Status502BadGateway;
+    }
+
+    private void FailImageStream(HttpContext context, CancellationTokenSource stop)
+    {
+        if (!stop.IsCancellationRequested) LogImageStreamFailed(logger);
+        if (!context.Response.HasStarted && !context.RequestAborted.IsCancellationRequested)
+            context.Response.StatusCode = StatusCodes.Status502BadGateway;
+    }
+
+    [LoggerMessage(EventId = 3009, Level = LogLevel.Warning, Message = "Home Assistant image relay could not continue.")]
+    private static partial void LogImageStreamFailed(ILogger logger);
+
     internal Task<IResult> SnapshotAsync(CancellationToken token) => SnapshotAsync(null, token);
 
     internal async Task<IResult> SnapshotAsync(string? key, CancellationToken token)
@@ -184,13 +240,19 @@ internal sealed partial class CameraPilotRelay(
         return image.Length <= 4 * 1024 * 1024 ? Results.Bytes(image, response.Content.Headers.ContentType.MediaType) : Results.StatusCode(502);
     }
 
-    internal void Stop(string? key)
+    internal Task StopAsync(string? key)
     {
         if (key is null && approved.FirstOrDefault() is { } entity) key = Key(entity);
         if (key is not null)
         {
-            lock (sync) StopLease(key);
+            lock (sync)
+            {
+                Task? closed = active.GetValueOrDefault(key)?.ImageClosed?.Task;
+                StopLease(key);
+                return closed ?? Task.CompletedTask;
+            }
         }
+        return Task.CompletedTask;
     }
 
     internal void StopAll()
@@ -205,7 +267,11 @@ internal sealed partial class CameraPilotRelay(
     {
         if (!active.TryGetValue(key, out CameraPilotStreamLease? session)) return;
         // A closed reservation still occupies its slot until the upstream negotiation exits.
-        if (session.Prefix is null) session.Revoked = true;
+        if (session.Prefix is null)
+        {
+            session.Revoked = true;
+            session.ImageStop?.Cancel();
+        }
         else active.Remove(key);
     }
 

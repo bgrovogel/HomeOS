@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "./fixtures";
 
 test("the demo camera wall opens a live preview and releases it on close", async ({
@@ -343,6 +344,9 @@ test("closing one approved camera keeps the neighboring tile open", async ({
 			closed.push(new URL(route.request().url()).pathname);
 		return route.fulfill({ status: 204 });
 	});
+	await page.route("**/api/v1/camera-pilot/cameras/*/images", (route) =>
+		route.fulfill({ status: 502 }),
+	);
 	await page.route("**/api/v1/camera-pilot/cameras/*/snapshot", (route) =>
 		route.fulfill({
 			path: "src/features/cameras/demo/entrance.png",
@@ -352,8 +356,8 @@ test("closing one approved camera keeps the neighboring tile open", async ({
 	await page.goto("/#cameras");
 	const entry = page.getByRole("article", { name: "Entry" });
 	const yard = page.getByRole("article", { name: "Yard" });
-	await entry.getByRole("button", { name: "View snapshot" }).click();
-	await yard.getByRole("button", { name: "View snapshot" }).click();
+	await entry.getByRole("button", { name: "Watch image stream" }).click();
+	await yard.getByRole("button", { name: "Watch image stream" }).click();
 	await expect(
 		entry.getByRole("img", { name: "Entry snapshot" }),
 		"The first tile loads independently",
@@ -602,4 +606,94 @@ test("paired camera tiles show thumbnails that refresh automatically", async ({
 	await page.getByRole("link", { name: "Devices", exact: true }).click();
 	await page.clock.fastForward(30_000);
 	expect(reads.length, "Leaving the camera wall stops polling").toBe(4);
+});
+
+test("the paired wall plays successive frames from an image camera", async ({
+	page,
+}) => {
+	// Arrange
+	const png = await readFile("src/features/cameras/demo/entrance.png");
+	const header = Buffer.alloc(5);
+	header[0] = 2;
+	header.writeUInt32BE(png.length, 1);
+	const bytes = [...header, ...png];
+	await page.addInitScript((frame) => {
+		sessionStorage.setItem(
+			"homeos.cameraPilot.proof",
+			"abcdef0123456789".repeat(3),
+		);
+		const fetchNormally = window.fetch;
+		window.fetch = (input, init) => {
+			if (typeof input !== "string" || !input.endsWith("/images"))
+				return fetchNormally(input, init);
+			const source = new ReadableStream<Uint8Array>({
+				start(controller) {
+					controller.enqueue(Uint8Array.from(frame.slice(0, 3)));
+					controller.enqueue(Uint8Array.from(frame.slice(3)));
+					const next = setInterval(
+						() => controller.enqueue(Uint8Array.from(frame)),
+						300,
+					);
+					init?.signal?.addEventListener(
+						"abort",
+						() => {
+							clearInterval(next);
+							controller.close();
+						},
+						{ once: true },
+					);
+				},
+			});
+			return Promise.resolve(
+				new Response(source, {
+					headers: { "Content-Type": "application/octet-stream" },
+				}),
+			);
+		};
+	}, bytes);
+	await page.route("**/api/v1/capabilities", (route) =>
+		route.fulfill({
+			json: { profile: "Local", calendar: true, cameraPilot: true },
+		}),
+	);
+	await page.route("**/api/v1/camera-pilot/cameras", (route) =>
+		route.fulfill({
+			json: [{ key: "a".repeat(64), name: "Entry", live: false }],
+		}),
+	);
+	await page.route("**/api/v1/camera-pilot/cameras/*/snapshot", (route) =>
+		route.fulfill({
+			body: png,
+			contentType: "image/png",
+		}),
+	);
+	await page.route("**/api/v1/camera-pilot/cameras/*/stream", (route) =>
+		route.fulfill({ status: 204 }),
+	);
+	await page.goto("/#cameras");
+
+	// Act
+	await page.getByRole("button", { name: "Watch image stream" }).click();
+
+	// Assert
+	await expect(
+		page.getByText("Live images", { exact: true }),
+		"The tile labels continuous images",
+	).toBeVisible();
+	const image = page.getByRole("img", { name: "Entry live image" });
+	await expect(
+		image,
+		"The first binary frame appears as an image",
+	).toBeVisible();
+	const first = await image.getAttribute("src");
+	await expect(
+		image,
+		"A later frame replaces the first image",
+	).not.toHaveAttribute("src", first ?? "");
+	await page.getByRole("button", { name: "Close camera" }).click();
+	await expect(image, "Closing stops continuous images").toHaveCount(0);
+	await expect(
+		page.getByRole("img", { name: "Entry preview" }),
+		"Closing returns to the idle thumbnail",
+	).toBeVisible();
 });

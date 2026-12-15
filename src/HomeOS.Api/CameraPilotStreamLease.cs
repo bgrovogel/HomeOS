@@ -3,13 +3,16 @@ using System.Security.Cryptography;
 namespace HomeOS.Api;
 
 /// <summary>Owns the opaque media references and idle deadline of one camera relay.</summary>
-internal sealed class CameraPilotStreamLease(HomeAssistantLink link, DateTimeOffset expires)
+internal sealed class CameraPilotStreamLease(HomeAssistantLink link, DateTimeOffset expires, CancellationTokenSource? imageStop = null)
 {
     private const string MediaPath = "/api/v1/camera-pilot/media/";
     internal HomeAssistantLink Link { get; } = link;
     internal DateTimeOffset Expires { get; set; } = expires;
     internal string? Prefix { get; set; }
     internal bool Revoked { get; set; }
+    internal CancellationTokenSource? ImageStop { get; } = imageStop;
+    internal TaskCompletionSource? ImageClosed { get; } =
+        imageStop is null ? null : new(TaskCreationOptions.RunContinuationsAsynchronously);
     internal Dictionary<string, Uri> Resources { get; } = [];
 
     internal string Remember(Uri resource)
