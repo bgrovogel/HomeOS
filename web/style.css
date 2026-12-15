@@ -142,7 +142,8 @@ body:has(main[data-theme="light"]) {
 	gap: 0.5rem;
 	margin: 0 0.75rem 0.5rem 0;
 }
-.display-settings select {
+.display-settings select,
+#camera-position {
 	min-height: 44px;
 	font: inherit;
 }

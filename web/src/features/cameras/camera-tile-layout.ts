@@ -1,10 +1,11 @@
 import * as v from "valibot";
+import { cameraKeyShape } from "./paired-camera-catalog";
 
 const storageKey = "homeos.cameraPilot.layout";
 const layoutShape = v.pipe(
 	v.array(
 		v.strictObject({
-			key: v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/)),
+			key: cameraKeyShape,
 			wide: v.boolean(),
 		}),
 	),

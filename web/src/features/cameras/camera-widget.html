@@ -1,0 +1,49 @@
+<header>
+	<h2>Cameras</h2>
+	<a href="#cameras">All cameras</a>
+</header>
+@switch (status()) {
+	@case ("loading") { <p role="status">Checking camera access…</p> }
+	@case ("unpaired") {
+		<p role="status">Pair this browser to view camera previews.</p>
+		<a href="#settings/home-assistant">Open Home Assistant Settings</a>
+	}
+	@case ("expired") {
+		<p role="status">Camera access expired. Pair this browser again.</p>
+		<a href="#settings/home-assistant">Open Home Assistant Settings</a>
+	}
+	@case ("unavailable") {
+		<p role="status">Could not load cameras.</p>
+		<button type="button" (click)="load()">Retry camera list</button>
+	}
+	@case ("ready") {
+		@if (cameras().length) {
+			<details>
+				<summary>Choose cameras</summary>
+				<fieldset>
+					<legend>Pin to Overview</legend>
+					@for (camera of cameras(); track camera.key) {
+						<label>
+							<input type="checkbox" #pin [checked]="pins().has(camera.key)" (change)="togglePin(camera.key, pin.checked)"/>
+							{{camera.name}}
+						</label>
+					}
+				</fieldset>
+				<button type="button" (click)="resetPins()">Clear camera pins</button>
+			</details>
+			@if (temporary()) { <p role="status">Browser storage is unavailable. Camera pins apply while this widget is open.</p> }
+			@if (pinned().length) {
+				<ul>
+					@for (camera of pinned(); track camera.key) {
+						<li>
+							<a href="#cameras" [attr.aria-label]="'Open ' + camera.name" (click)="openCamera($event, camera.key)">
+								<homeos-local-camera-thumbnail [cameraKey]="camera.key" [cameraName]="camera.name"/>
+								<span>{{camera.name}}</span>
+							</a>
+						</li>
+					}
+				</ul>
+			} @else { <p>Choose which cameras to pin here.</p> }
+		} @else { <p>No configured cameras are available.</p> }
+	}
+}

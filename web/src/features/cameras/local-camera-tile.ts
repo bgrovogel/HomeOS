@@ -1,4 +1,13 @@
-import { Component, DestroyRef, inject, input, signal } from "@angular/core";
+import {
+	afterNextRender,
+	Component,
+	DestroyRef,
+	type ElementRef,
+	inject,
+	input,
+	signal,
+	viewChild,
+} from "@angular/core";
 import type Hls from "hls.js";
 import * as v from "valibot";
 import { readCameraImages } from "./camera-image-frames";
@@ -7,6 +16,7 @@ import { readCameraProof } from "./camera-pilot-proof";
 import { cameraPilotEndpoint, requestCamera } from "./camera-pilot-request";
 import { CameraWallPlayback } from "./camera-wall-playback";
 import { LocalCameraThumbnail } from "./local-camera-thumbnail";
+import type { PairedCamera } from "./paired-camera-catalog";
 
 let loadingPlayer: Promise<typeof Hls> | undefined;
 // The shared relay must finish closing even if route navigation recreated the component.
@@ -32,7 +42,6 @@ function loadPlayer() {
 }
 
 const streamShape = v.strictObject({ playlist: v.string() });
-type Camera = Readonly<{ key: string; name: string; live: boolean }>;
 
 /** Displays one approved household camera tile using same-origin, paired media requests. */
 @Component({
@@ -43,7 +52,13 @@ type Camera = Readonly<{ key: string; name: string; live: boolean }>;
 })
 export class LocalCameraTile {
 	/** The approved camera to display in this tile. */
-	readonly camera = input.required<Camera>();
+	readonly camera = input.required<PairedCamera>();
+	/** Whether navigation from Overview should start this tile on arrival. */
+	readonly openOnArrival = input(false);
+	private readonly heading =
+		viewChild.required<ElementRef<HTMLHeadingElement>>("heading");
+	private readonly player =
+		viewChild.required<ElementRef<HTMLVideoElement>>("player");
 	protected readonly status = signal("Ready");
 	protected readonly watching = signal(false);
 	protected readonly snapshot = signal("");
@@ -57,6 +72,13 @@ export class LocalCameraTile {
 
 	constructor() {
 		inject(DestroyRef).onDestroy(() => this.close());
+		afterNextRender({
+			write: () => {
+				if (!this.openOnArrival()) return;
+				this.heading().nativeElement.focus();
+				void this.open(this.player().nativeElement);
+			},
+		});
 	}
 
 	protected async open(player: HTMLVideoElement) {
@@ -105,7 +127,7 @@ export class LocalCameraTile {
 					const url = new URL(address, location.origin);
 					if (
 						url.origin !== location.origin ||
-						!url.pathname.startsWith(cameraPilotEndpoint + "/media/")
+						!url.pathname.startsWith(`${cameraPilotEndpoint}/media/`)
 					)
 						throw new Error("Unapproved camera media path.");
 					xhr.open("GET", url.href);

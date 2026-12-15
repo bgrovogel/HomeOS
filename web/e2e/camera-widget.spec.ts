@@ -1,0 +1,157 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "./fixtures";
+
+const entryKey = "a".repeat(64);
+const yardKey = "b".repeat(64);
+const tabProof = "c".repeat(48);
+
+test("Overview saves camera pins and layout and opens the selected camera", async ({
+	page,
+}) => {
+	// Arrange
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.addInitScript((proof) => {
+		sessionStorage.setItem("homeos.cameraPilot.proof", proof);
+	}, tabProof);
+	await page.route("**/api/v1/capabilities", (route) =>
+		route.fulfill({
+			json: { profile: "Local", calendar: true, cameraPilot: true },
+		}),
+	);
+	await page.route("**/api/v1/camera-pilot/cameras", (route) =>
+		route.fulfill({
+			json: [
+				{ key: entryKey, name: "Entry", live: true },
+				{ key: yardKey, name: "Yard", live: false },
+			],
+		}),
+	);
+	const previewRequests: string[] = [];
+	await page.route("**/api/v1/camera-pilot/cameras/*/snapshot", (route) => {
+		previewRequests.push(new URL(route.request().url()).pathname);
+		return route.fulfill({
+			path: "src/features/cameras/demo/entrance.png",
+			contentType: "image/png",
+		});
+	});
+	await page.route("**/api/v1/camera-pilot/cameras/*/images", (route) =>
+		route.fulfill({ status: 503 }),
+	);
+	await page.goto("/");
+	const widget = page.getByRole("article", { name: "Cameras", exact: true });
+
+	// Act and assert
+	await widget.getByText("Choose cameras", { exact: true }).click();
+	await widget.getByRole("checkbox", { name: "Yard" }).check();
+	await expect(
+		widget.getByRole("img", { name: "Yard preview" }),
+		"The pinned camera displays its thumbnail",
+	).toBeVisible();
+	expect(
+		previewRequests,
+		"Only the pinned camera should request a preview on Overview",
+	).toEqual([`/api/v1/camera-pilot/cameras/${yardKey}/snapshot`]);
+	await page.getByText("Panel order", { exact: true }).click();
+	await page.getByLabel("Cameras widget position").selectOption("2");
+	await page.getByText("Display settings", { exact: true }).click();
+	const fullWidth = (await widget.boundingBox())?.width ?? 0;
+	await page.getByLabel("Cameras width").selectOption("compact");
+	await page.reload();
+	await expect(
+		page.locator("main > article:visible").nth(0),
+		"Position two is preserved, with the first panel hidden by default in Local",
+	).toHaveAccessibleName("Cameras");
+	await expect(widget, "Compact widget width survives reload").toHaveClass(
+		"compact",
+	);
+	expect(
+		(await widget.boundingBox())?.width ?? 0,
+		"Compact makes the widget visibly narrower on desktop",
+	).toBeLessThan(fullWidth);
+	await expect(
+		widget.getByRole("link", { name: "Open Yard" }),
+		"The saved pin survives reload",
+	).toBeVisible();
+	await expect(
+		widget.getByRole("link", { name: "Open Entry" }),
+		"An unpinned camera does not appear in the widget",
+	).toHaveCount(0);
+	const results = await new AxeBuilder({ page })
+		.include('article[aria-label="Cameras"]')
+		.analyze();
+	expect(
+		results.violations,
+		"The camera widget has no automated accessibility violations",
+	).toEqual([]);
+	const request = page.waitForRequest((request) =>
+		request.url().includes(`/${yardKey}/images`),
+	);
+	await widget.getByRole("link", { name: "Open Yard" }).press("Enter");
+	expect(
+		(await request).headers()["x-homeos-camera-proof"],
+		"The selected camera opens through the protected relay",
+	).toBe(tabProof);
+	await expect(
+		page,
+		"The widget opens the Cameras page without putting an identifier in the URL",
+	).toHaveURL(/#cameras$/);
+	await expect(
+		page.getByRole("heading", { name: "Yard" }),
+		"Keyboard focus lands on the selected camera",
+	).toBeFocused();
+	await expect(
+		page.getByRole("article", { name: "Entry" }),
+		"Other cameras remain available in the full wall",
+	).toBeVisible();
+
+	await page.goBack();
+	await page.getByText("Display settings", { exact: true }).click();
+	const showCameras = page.getByRole("checkbox", {
+		name: "Show Cameras on Overview",
+	});
+	await showCameras.uncheck();
+	await expect(
+		widget,
+		"Hiding the widget removes it from Overview",
+	).toBeHidden();
+	await showCameras.check();
+	await widget.getByText("Choose cameras", { exact: true }).click();
+	await widget.getByRole("checkbox", { name: "Yard" }).uncheck();
+	await page.reload();
+	await expect(
+		widget.getByRole("link", { name: "Open Yard" }),
+		"Unpinning persists across a reload",
+	).toHaveCount(0);
+});
+
+test("an unpaired Overview never loads saved camera media", async ({
+	page,
+}) => {
+	// Arrange
+	await page.addInitScript((key) => {
+		localStorage.setItem("homeos.cameraPilot.pins", JSON.stringify([key]));
+	}, yardKey);
+	await page.route("**/api/v1/capabilities", (route) =>
+		route.fulfill({
+			json: { profile: "Local", calendar: true, cameraPilot: true },
+		}),
+	);
+	const requests: string[] = [];
+	page.on("request", (request) => {
+		if (request.url().includes("/camera-pilot/")) requests.push(request.url());
+	});
+
+	// Act
+	await page.goto("/");
+
+	// Assert
+	const widget = page.getByRole("article", { name: "Cameras", exact: true });
+	await expect(
+		widget.getByRole("link", { name: "Open Home Assistant Settings" }),
+		"The widget leads an unpaired browser to setup",
+	).toBeVisible();
+	expect(
+		requests,
+		"Saved pins must not trigger protected requests without tab pairing",
+	).toEqual([]);
+});

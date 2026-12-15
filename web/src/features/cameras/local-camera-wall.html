@@ -41,7 +41,7 @@
 						</label>
 					</fieldset>
 				}
-				<homeos-local-camera-tile [camera]="tile.camera"/>
+				<homeos-local-camera-tile [camera]="tile.camera" [openOnArrival]="selectedCamera() === tile.camera.key"/>
 			</div>
 		}
 	</section>

@@ -2,13 +2,13 @@ import {
 	afterNextRender,
 	Component,
 	computed,
+	DestroyRef,
 	ElementRef,
 	Injector,
 	inject,
+	input,
 	signal,
 } from "@angular/core";
-import * as v from "valibot";
-import { readCameraProof } from "./camera-pilot-proof";
 import {
 	applyCameraLayout,
 	type CameraTileLayout,
@@ -18,14 +18,9 @@ import {
 import { CameraWallPlayback } from "./camera-wall-playback";
 import { LocalCameraTile } from "./local-camera-tile";
 
+import { type PairedCamera, readPairedCameras } from "./paired-camera-catalog";
+
 const cameraDragType = "application/x-homeos-camera";
-const camerasShape = v.array(
-	v.strictObject({
-		key: v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/)),
-		name: v.string(),
-		live: v.boolean(),
-	}),
-);
 
 /** Lists only the approved cameras and gives each its own player. */
 @Component({
@@ -36,7 +31,9 @@ const camerasShape = v.array(
 	styleUrls: ["./camera-wall.css", "./local-camera-layout.css"],
 })
 export class LocalCameraWall {
-	protected readonly cameras = signal<v.InferOutput<typeof camerasShape>>([]);
+	/** Camera explicitly opened from Overview when entering this view. */
+	readonly selectedCamera = input<string>();
+	protected readonly cameras = signal<PairedCamera[]>([]);
 	protected readonly status = signal("Checking camera access…");
 
 	protected readonly arranging = signal(false);
@@ -170,40 +167,44 @@ export class LocalCameraWall {
 	}
 
 	constructor() {
-		void this.load();
+		const lifecycle = new AbortController();
+		inject(DestroyRef).onDestroy(() => lifecycle.abort());
+		void this.load(lifecycle.signal);
 	}
 
-	private async load() {
-		const proof = readCameraProof();
-		if (!proof) {
-			this.status.set(
-				"Pair this browser in Home Assistant Settings to view cameras.",
-			);
-			return;
-		}
-		try {
-			const response = await fetch("/api/v1/camera-pilot/cameras", {
-				cache: "no-store",
-				redirect: "error",
-				signal: AbortSignal.timeout(5000),
-				headers: { "X-HomeOS-Camera-Proof": proof },
-			});
-			if (response.status === 401) {
+	private async load(signal: AbortSignal) {
+		const catalog = await readPairedCameras(signal);
+		if (signal.aborted) return;
+		switch (catalog.status) {
+			case "unpaired":
+				this.status.set(
+					"Pair this browser in Home Assistant Settings to view cameras.",
+				);
+				break;
+			case "expired":
 				this.status.set(
 					"Camera access expired. Pair this browser again in Settings.",
 				);
-				return;
-			}
-			if (!response.ok) throw new Error();
-			const cameras = v.parse(camerasShape, await response.json());
-			this.cameras.set(cameras);
-			this.status.set(
-				cameras.length
-					? "Opening a third stream replaces the oldest."
-					: "The configured cameras are unavailable.",
-			);
-		} catch {
-			this.status.set("The configured cameras are unavailable.");
+				break;
+			case "ready":
+				this.cameras.set(catalog.cameras);
+				if (
+					this.selectedCamera() &&
+					!catalog.cameras.some(
+						(camera) => camera.key === this.selectedCamera(),
+					)
+				) {
+					this.status.set("That camera is no longer available.");
+				} else {
+					this.status.set(
+						catalog.cameras.length
+							? "Opening a third stream replaces the oldest."
+							: "The configured cameras are unavailable.",
+					);
+				}
+				break;
+			default:
+				this.status.set("The configured cameras are unavailable.");
 		}
 	}
 }

@@ -1,0 +1,60 @@
+:host {
+	display: block;
+}
+
+header {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	justify-content: space-between;
+}
+
+h2 {
+	margin: 0;
+}
+
+a,
+summary,
+label {
+	align-content: center;
+	box-sizing: border-box;
+	min-height: 44px;
+}
+
+a {
+	display: inline-block;
+}
+
+ul {
+	display: grid;
+	gap: 0.75rem;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+	list-style: none;
+	margin: 0.5rem 0 0;
+	padding: 0;
+}
+
+li a {
+	border: 1px solid var(--border);
+	border-radius: 0.55rem;
+	display: block;
+	overflow: hidden;
+}
+
+li span {
+	display: block;
+	overflow-wrap: anywhere;
+	padding: 0.65rem;
+}
+
+label {
+	align-items: center;
+	display: flex;
+	gap: 0.55rem;
+	overflow-wrap: anywhere;
+}
+
+fieldset {
+	margin-block-end: 0.5rem;
+}
