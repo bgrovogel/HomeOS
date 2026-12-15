@@ -267,7 +267,9 @@ test("returning to Cameras waits for the previous route to release its relay", a
 		if (route.request().method() === "POST") {
 			opens += 1;
 			if (opens === 1) await oldRequest;
-			await route.fulfill({ status: 502 }).catch(() => undefined);
+			await route
+				.fulfill({ status: opens === 2 ? 409 : 502 })
+				.catch(() => undefined);
 		} else {
 			closes += 1;
 			if (closes === 1) await oldClose;
@@ -309,8 +311,11 @@ test("returning to Cameras waits for the previous route to release its relay", a
 		releaseClose();
 	}
 	await expect
-		.poll(() => opens, { message: "The new stream can start after release" })
-		.toBe(2);
+		.poll(() => opens, {
+			message:
+				"The new stream retries while the departed relay releases its slot",
+		})
+		.toBe(3);
 });
 
 test("closing one approved camera keeps the neighboring tile open", async ({
@@ -695,5 +700,128 @@ test("the paired wall plays successive frames from an image camera", async ({
 	await expect(
 		page.getByRole("img", { name: "Entry preview" }),
 		"Closing returns to the idle thumbnail",
+	).toBeVisible();
+});
+
+test("opening a third camera closes the oldest stream before starting it", async ({
+	page,
+}) => {
+	// Arrange
+	const proof = "abcdef0123456789".repeat(3);
+	const first = "a".repeat(64);
+	const second = "b".repeat(64);
+	const third = "c".repeat(64);
+	const actions: string[] = [];
+	let thirdStarts = 0;
+	await page.addInitScript(
+		(token) => sessionStorage.setItem("homeos.cameraPilot.proof", token),
+		proof,
+	);
+	await page.route("**/api/v1/capabilities", (route) =>
+		route.fulfill({
+			json: { profile: "Local", calendar: true, cameraPilot: true },
+		}),
+	);
+	await page.route("**/api/v1/camera-pilot/cameras", (route) =>
+		route.fulfill({
+			json: [
+				{ key: first, name: "Entry", live: true },
+				{ key: second, name: "Yard", live: true },
+				{ key: third, name: "Driveway", live: true },
+			],
+		}),
+	);
+	await page.route("**/api/v1/camera-pilot/cameras/*/snapshot", (route) =>
+		route.fulfill({
+			path: "src/features/cameras/demo/entrance.png",
+			contentType: "image/png",
+		}),
+	);
+	await page.route("**/camera-player/hls.light.min.js", (route) =>
+		route.fulfill({
+			contentType: "text/javascript",
+			body: "window.Hls = class { static isSupported(){return true;} static Events={ERROR:'error'}; on(){} loadSource(){} attachMedia(v){v.loop=true;v.src='/camera-demo/entrance.webm';} destroy(){} };",
+		}),
+	);
+	let allowClose: () => void = () => undefined;
+	const holdClose = new Promise<void>((resolve) => {
+		allowClose = resolve;
+	});
+	await page.route("**/api/v1/camera-pilot/cameras/*/stream", async (route) => {
+		const key = new URL(route.request().url()).pathname.split("/").at(-2);
+		if (route.request().method() === "DELETE") {
+			actions.push("close:" + key);
+			if (key === first) await holdClose;
+			await route.fulfill({ status: 204 }).catch(() => undefined);
+			return;
+		}
+		actions.push("start:" + key);
+		if (key === third && ++thirdStarts === 1) {
+			await route.fulfill({ status: 409 });
+			return;
+		}
+		await route.fulfill({
+			json: { playlist: "/api/v1/camera-pilot/media/fake/index.m3u8" },
+		});
+	});
+	await page.goto("/#cameras");
+	const tile = (name: string) =>
+		page.getByRole("article", { name, exact: true });
+	await tile("Entry").getByRole("button", { name: "Watch live" }).click();
+	await expect
+		.poll(() => actions.length, { message: "The entry starts first" })
+		.toBe(1);
+	await tile("Yard").getByRole("button", { name: "Watch live" }).click();
+	await expect
+		.poll(() => actions.length, { message: "The yard starts second" })
+		.toBe(2);
+
+	await expect(
+		tile("Entry").getByText("Live video", { exact: true }),
+		"The first video is playing before replacement",
+	).toBeVisible();
+	await expect(
+		tile("Yard").getByText("Live video", { exact: true }),
+		"The second video is playing before replacement",
+	).toBeVisible();
+
+	// Act
+	await tile("Driveway").getByRole("button", { name: "Watch live" }).click();
+
+	// Assert
+	try {
+		await expect
+			.poll(() => actions.at(-1), {
+				message: "HomeOS closes the oldest stream first",
+			})
+			.toBe("close:" + first);
+		expect(
+			actions,
+			"The new request waits until the old relay has closed",
+		).toEqual(["start:" + first, "start:" + second, "close:" + first]);
+		await expect(
+			tile("Entry").getByRole("img", { name: "Entry preview" }),
+			"The replaced stream returns to a thumbnail",
+		).toBeVisible();
+		await expect(
+			tile("Yard").getByRole("button", { name: "Close camera" }),
+			"The newer stream stays selected",
+		).toBeVisible();
+	} finally {
+		allowClose();
+	}
+	await expect
+		.poll(() => thirdStarts, {
+			message:
+				"The new request can retry while the old negotiation releases its slot",
+		})
+		.toBe(2);
+	await expect(
+		tile("Driveway").getByText("Live video", { exact: true }),
+		"The replacement video plays",
+	).toBeVisible();
+	await expect(
+		tile("Yard").getByText("Live video", { exact: true }),
+		"The surviving video stays live during the handoff",
 	).toBeVisible();
 });

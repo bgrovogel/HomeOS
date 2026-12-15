@@ -15,6 +15,7 @@ import {
 	readCameraLayout,
 	writeCameraLayout,
 } from "./camera-tile-layout";
+import { CameraWallPlayback } from "./camera-wall-playback";
 import { LocalCameraTile } from "./local-camera-tile";
 
 const cameraDragType = "application/x-homeos-camera";
@@ -30,6 +31,7 @@ const camerasShape = v.array(
 @Component({
 	selector: "homeos-local-camera-wall",
 	imports: [LocalCameraTile],
+	providers: [CameraWallPlayback],
 	templateUrl: "./local-camera-wall.html",
 	styleUrls: ["./camera-wall.css", "./local-camera-layout.css"],
 })
@@ -197,7 +199,7 @@ export class LocalCameraWall {
 			this.cameras.set(cameras);
 			this.status.set(
 				cameras.length
-					? "Up to two cameras can play live."
+					? "Opening a third stream replaces the oldest."
 					: "The configured cameras are unavailable.",
 			);
 		} catch {
