@@ -355,11 +355,11 @@ test("closing one approved camera keeps the neighboring tile open", async ({
 	await entry.getByRole("button", { name: "View snapshot" }).click();
 	await yard.getByRole("button", { name: "View snapshot" }).click();
 	await expect(
-		entry.getByRole("img"),
+		entry.getByRole("img", { name: "Entry snapshot" }),
 		"The first tile loads independently",
 	).toBeVisible();
 	await expect(
-		yard.getByRole("img"),
+		yard.getByRole("img", { name: "Yard snapshot" }),
 		"The second tile loads independently",
 	).toBeVisible();
 	closed.length = 0;
@@ -369,11 +369,11 @@ test("closing one approved camera keeps the neighboring tile open", async ({
 
 	// Assert
 	await expect(
-		entry.getByRole("img"),
+		entry.getByRole("img", { name: "Entry snapshot" }),
 		"The closed tile releases its snapshot",
 	).toHaveCount(0);
 	await expect(
-		yard.getByRole("img"),
+		yard.getByRole("img", { name: "Yard snapshot" }),
 		"The neighboring tile remains open",
 	).toBeVisible();
 	await expect
@@ -532,4 +532,74 @@ test("camera tile order and width persist without releasing the open tile", asyn
 		page.getByLabel("Yard tile width"),
 		"Reset restores compact sizing",
 	).toHaveValue("compact");
+});
+
+test("paired camera tiles show thumbnails that refresh automatically", async ({
+	page,
+}) => {
+	// Arrange
+	await page.clock.install();
+	await page.addInitScript(() =>
+		sessionStorage.setItem(
+			"homeos.cameraPilot.proof",
+			"abcdef0123456789".repeat(3),
+		),
+	);
+	await page.route("**/api/v1/capabilities", (route) =>
+		route.fulfill({
+			json: { profile: "Local", calendar: true, cameraPilot: true },
+		}),
+	);
+	await page.route("**/api/v1/camera-pilot/cameras", (route) =>
+		route.fulfill({
+			json: [
+				{ key: "a".repeat(64), name: "Entry", live: true },
+				{ key: "b".repeat(64), name: "Yard", live: false },
+			],
+		}),
+	);
+	const reads: string[] = [];
+	const proofs: string[] = [];
+	await page.route("**/api/v1/camera-pilot/cameras/*/snapshot", (route) => {
+		reads.push(new URL(route.request().url()).pathname);
+		proofs.push(route.request().headers()["x-homeos-camera-proof"] ?? "");
+		return route.fulfill({
+			path: "src/features/cameras/demo/entrance.png",
+			contentType: "image/png",
+		});
+	});
+	await page.goto("/#cameras");
+	const entry = page.getByRole("img", { name: "Entry preview" });
+	const yard = page.getByRole("img", { name: "Yard preview" });
+	await expect(
+		entry,
+		"The live-capable camera has an idle preview",
+	).toBeVisible();
+	await expect(yard, "The image camera has an idle preview").toBeVisible();
+	const source = await entry.getAttribute("src");
+
+	// Act
+	await page.clock.fastForward(15_000);
+
+	// Assert
+	await expect
+		.poll(() => new Set(reads).size, {
+			message: "Both snapshot routes are served",
+		})
+		.toBe(2);
+	await expect
+		.poll(() => reads.length, {
+			message: "Both cameras refresh after 15 seconds",
+		})
+		.toBe(4);
+	await expect(
+		entry,
+		"The entry preview uses the latest frame",
+	).not.toHaveAttribute("src", source ?? "");
+	expect(proofs, "Each preview request presents the current tab proof").toEqual(
+		Array(4).fill("abcdef0123456789".repeat(3)),
+	);
+	await page.getByRole("link", { name: "Devices", exact: true }).click();
+	await page.clock.fastForward(30_000);
+	expect(reads.length, "Leaving the camera wall stops polling").toBe(4);
 });

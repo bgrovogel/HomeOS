@@ -21,8 +21,8 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 
 | Status | Rows |
 | --- | ---: |
-| Migrated | 26 |
-| Partial | 26 |
+| Migrated | 27 |
+| Partial | 25 |
 | Not started | 2 |
 | Unassigned | 2 |
 | Unknown | 2 |
@@ -40,7 +40,7 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 | A5 | `POST /connect` for calendar links: Google, Apple and Outlook ICS, owner, remove, refresh every ten minutes | `server.mjs`, `calendar-feed.mjs` | `/api/v1/calendar/feeds` (GET, POST, DELETE) and Calendar subscriptions in Angular | MIG-08a, MIG-08b | Migrated | Verified with simulated providers only. Live providers are unverified (MIGRATION.md) |
 | A6 | `POST /connect` for Home Assistant, `/ha/login`, `/ha/callback` OAuth redirect, `private/ha-url.json` | `server.mjs`, `ha-auth.mjs` | Home Assistant Settings, `/api/v1/devices/account` and the OAuth callback. | MIG-15 | Partial | Synthetic sign-in and disconnect are verified on the baseline. Entering an account-link address without host configuration is still needed. |
 | A7 | `POST /listen`: up to 480 000 bytes of PCM to Windows System.Speech through `powershell.exe` | `server.mjs`, `listen.ps1`, `mic.js` | On-device browser speech in `web/src/features/assistant/speech.ts`. | MIG-14 | Partial | Typing remains available when on-device speech is unavailable. Test microphone and language pack behavior on a physical Pi. |
-| A8 | Camera routes `/camera/snapshot\|stream/<entity>`, `/watch/<entity>` and `/media/...` HLS playlist proxy | `server.mjs`, `live.mjs` | Paired loopback routes serve HLS and snapshots for approved cameras. | MIG-16 | Partial | Two live feeds were verified. Periodic snapshot refresh remains open. |
+| A8 | Camera routes `/camera/snapshot\|stream/<entity>`, `/watch/<entity>` and `/media/...` HLS playlist proxy | `server.mjs`, `live.mjs` | Paired loopback routes serve HLS and snapshots for approved cameras. | MIG-16 | Partial | Two live feeds and periodic thumbnail refresh were verified. |
 | A9 | Data files `private/house.json` (+ `previous.json`), `connections.json`, `ha-url.json` | `server.mjs`, README | SQLite pilot database plus Data Protection key ring. `stage-household` and `restore-copy` commands | MIG-09, MIG-19 | Partial | `connections.json` holds plaintext links and tokens and must never be imported (ENGINEERING.md). Conversion of live data is not done and needs approval |
 | A10 | Windows DPAPI protection of Home Assistant refresh tokens | `ha-auth.mjs`, `ha-auth.test.mjs` | ASP.NET Data Protection protects the saved Home Assistant credential and the current access token is cached in memory. | MIG-15 | Partial | Protection and key-ring configuration are in the new API. The final transport and manual token policy are still pending. |
 | A11 | Home Assistant state summary into groups, refreshed every 30 seconds | `entities.mjs`, `server.mjs` | The Home Assistant monitor groups and formats entities and refreshes every 30 seconds. | MIG-15 | Partial | Verified on a synthetic provider. Household verification waits for pilot authorization. |
@@ -108,7 +108,7 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 | G2 | Device states grouped by category with refresh every 30 seconds | `Household.html` (`drawDevices`), `entities.mjs` | Grouped and searchable device states, refreshed every 30 seconds by the server. | MIG-15 | Partial | Provider and browser fixtures verify the summary. A real Home Assistant connection is still to be verified in an approved pilot. |
 | G3 | Star a state as a favorite and show it in Overview favorites | `shell.js` (`toggleStar`, `starKey`) | Device stars, favorites filter, and the Overview Device favorites card. | MIG-15 | Partial | Stars use the legacy group/name key. Stable identity and a migration for stored favorites remain open. |
 | G4 | Sync failed and stale device data warnings | `server.mjs` | Disconnected, connecting, updated and stale states in device views. | MIG-15 | Partial | Synthetic tests exercise errors and retained state. Real outage and recovery need an approved HA test. |
-| G5 | Camera snapshot tiles refresh every 15 seconds while visible | `shell.js` (`renderCameras`) | Snapshot tiles in the Development-only wall in PR #67. | MIG-16 | Partial | The preview uses bundled stills. Periodic updates from authorized cameras still need implementation. |
+| G5 | Camera snapshot tiles refresh every 15 seconds while visible | `shell.js` (`renderCameras`) | The paired Local wall shows an initial thumbnail and refreshes it every 15 seconds while the browser tab is visible and a tile is idle. | MIG-16 | Migrated | Requests stop on navigation and while watching a tile. |
 | G6 | Live viewer: HLS for native streams, multipart image stream otherwise. Close releases the stream | `shell.js` (`openCam`, `stopVideo`), `live.mjs` | The Local pilot plays real HLS with authenticated snapshot fallback, retry and stream teardown. | MIG-16 | Partial | Continuous multipart image streaming still needs implementation. |
 | G7 | Watch here: up to two inline streams, a third replaces the oldest | `shell.js` (`stopWall`, `addWallControl`) | Two inline live streams with independent controls. Moving or resizing a tile keeps its stream open. | MIG-16 | Partial | The paired pilot returns a limit message for a third live request. Legacy replaced the oldest stream. |
 | G8 | Camera shortcuts added to the overview | `shell.js` | None yet | MIG-16 | Not started |  |

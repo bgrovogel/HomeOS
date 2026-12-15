@@ -1,0 +1,6 @@
+@if (thumbnail()) {
+	<img [src]="thumbnail()" alt="{{cameraName()}} preview" width="640" height="360" />
+}
+@if (failure()) {
+	<p class="card-details">{{failure()}}</p>
+}
