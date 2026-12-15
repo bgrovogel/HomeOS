@@ -8,6 +8,7 @@ import { formatDay, parseRange } from "./src/features/calendar/contract";
 import { SetupCalendars } from "./src/features/calendar/setup-calendars";
 import { CameraPilotPairing } from "./src/features/cameras/camera-pilot-pairing";
 import { CameraWall } from "./src/features/cameras/camera-wall";
+import { CameraWidget } from "./src/features/cameras/camera-widget";
 import { LocalCameraWall } from "./src/features/cameras/local-camera-wall";
 import { Chores } from "./src/features/chores/chores";
 import { DeviceSummary } from "./src/features/devices/device-summary";
@@ -30,6 +31,7 @@ const dashboardPanels = [
 	"Device states",
 	"Device favorites",
 	"House & weather",
+	"Cameras",
 ] as const;
 type Panel = (typeof dashboardPanels)[number];
 type PanelWidth = "full" | "compact";
@@ -56,6 +58,7 @@ const panelRoutes: Partial<Record<Panel, string>> = {
 		Devices,
 		CameraWall,
 		LocalCameraWall,
+		CameraWidget,
 		CameraPilotPairing,
 		DeviceSummary,
 		HomeAssistant,
@@ -70,12 +73,11 @@ class CalendarPreview {
 	protected readonly temporary = signal(false);
 	protected readonly calendarVersion = signal(0);
 	protected readonly refreshCalendar = (version: number) => version + 1;
+	private readonly localCameras =
+		this.host?.profile === "Local" && this.host.cameraPilot;
 	protected readonly availableRoutes = routes.filter((item) => {
 		if (item.id === "cameras")
-			return (
-				this.host?.profile === "Development" ||
-				(this.host?.profile === "Local" && this.host.cameraPilot)
-			);
+			return this.host?.profile === "Development" || this.localCameras;
 		return (
 			(item.id !== "calendar" &&
 				item.id !== "profiles" &&
@@ -140,10 +142,15 @@ class CalendarPreview {
 			: "connections";
 	});
 
+	protected readonly selectedCamera = signal<string | undefined>(undefined);
+
 	protected updateRoute() {
 		this.fragment.set(location.hash.slice(1));
+		if (this.route() !== "cameras") this.selectedCamera.set(undefined);
 	}
-	protected readonly choices = dashboardPanels;
+	protected readonly choices = dashboardPanels.filter(
+		(panel) => panel !== "Cameras" || this.localCameras,
+	);
 	protected readonly panels = signal(this.initialOrder());
 	protected readonly theme = signal(
 		this.readSetting("theme") === "light" ? "light" : "dark",
@@ -158,6 +165,7 @@ class CalendarPreview {
 		"Device states": this.readWidth("Device states"),
 		"Device favorites": this.readWidth("Device favorites"),
 		"House & weather": this.readWidth("House & weather"),
+		Cameras: this.readWidth("Cameras"),
 	});
 
 	protected readonly scales = scaleOptions;
@@ -200,6 +208,7 @@ class CalendarPreview {
 		"Device favorites":
 			this.readSetting("visible.Device favorites") !== "false",
 		"House & weather": this.readSetting("visible.House & weather") !== "false",
+		Cameras: this.readSetting("visible.Cameras") !== "false",
 	});
 	protected readonly overviewIsEmpty = computed(
 		() => !this.panels().some((panel) => this.visible()[panel]),
@@ -299,12 +308,24 @@ class CalendarPreview {
 	}
 
 	protected placeFirst(name: Panel) {
-		if (this.panels()[0] === name) return;
-		this.panels.update((order) => [
-			name,
-			...order.filter((panel) => panel !== name),
-		]);
-		this.saveSetting("panelOrder", this.panels().join(","));
+		this.movePanel(name, 1);
+	}
+
+	protected movePanel(panel: Panel, position: number) {
+		const order = this.panels();
+		const index = order.indexOf(panel);
+		if (
+			index < 0 ||
+			!Number.isInteger(position) ||
+			position < 1 ||
+			position > order.length ||
+			index === position - 1
+		)
+			return;
+		const next = order.filter((item) => item !== panel);
+		next.splice(position - 1, 0, panel);
+		this.panels.set(next);
+		this.saveSetting("panelOrder", next.join(","));
 	}
 	protected readonly message = signal("Choose a date to see the import range.");
 	protected readonly busy = signal(false);

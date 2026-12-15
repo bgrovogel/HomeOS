@@ -21,9 +21,9 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 
 | Status | Rows |
 | --- | ---: |
-| Migrated | 29 |
+| Migrated | 30 |
 | Partial | 23 |
-| Not started | 2 |
+| Not started | 1 |
 | Unassigned | 2 |
 | Unknown | 2 |
 | Not applicable | 2 |
@@ -111,7 +111,7 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 | G5 | Camera snapshot tiles refresh every 15 seconds while visible | `shell.js` (`renderCameras`) | The paired Local wall shows an initial thumbnail and refreshes it every 15 seconds while the browser tab is visible and a tile is idle. | MIG-16 | Migrated | Requests stop on navigation and while watching a tile. |
 | G6 | Live viewer: HLS for native streams, multipart image stream otherwise. Close releases the stream | `shell.js` (`openCam`, `stopVideo`), `live.mjs` | The Local pilot plays protected HLS and continuous images with snapshot fallback, retry and stream teardown. | MIG-16 | Migrated | The browser and the upstream image reader release their stream on close. Both modes share the two-stream limit. |
 | G7 | Watch here: up to two inline streams, a third replaces the oldest | `shell.js` (`stopWall`, `addWallControl`) | Two inline streams with independent controls. Opening a third closes the oldest and leaves the other playing. | MIG-16 | Migrated | Moving or resizing a tile keeps it open. The server retains its two-stream admission limit. |
-| G8 | Camera shortcuts added to the overview | `shell.js` | None yet | MIG-16 | Not started |  |
+| G8 | Camera shortcuts added to the overview | `shell.js` | Overview Cameras widget | MIG-16 | Migrated | Pin approved cameras, set panel position and width, and open the selected camera on the paired wall. |
 
 ## Assistant, speech and timers
 

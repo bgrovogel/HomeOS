@@ -55,7 +55,7 @@
 @if(route() === 'devices'){<homeos-devices/>}
 @if(route() === 'cameras'){
  @defer (on immediate) {
-  @if(host?.profile === 'Local') { <homeos-local-camera-wall/> }
+  @if(host?.profile === 'Local') { <homeos-local-camera-wall [selectedCamera]="selectedCamera()"/> }
   @else { <homeos-camera-wall/> }
  } @placeholder {
   <p>Loading cameras…</p>
@@ -123,6 +123,14 @@
      <button type="button" [attr.aria-pressed]="panels()[0] === name" (click)="placeFirst(name)">{{name}} first</button>
     }
    </fieldset>
+   @if(choices.includes('Cameras')){
+    <label for="camera-position">Cameras widget position</label>
+    <select id="camera-position" #cameraPosition (change)="movePanel('Cameras', cameraPosition.selectedIndex + 1)">
+     @for(panel of panels(); track $index; let rank = $index){
+      <option [value]="rank + 1" [selected]="panel === 'Cameras'">{{rank + 1}}</option>
+     }
+    </select>
+   }
   </details>
  }
  <details class="display-settings" [hidden]="route() !== 'overview' && route() !== 'settings'">
@@ -182,6 +190,13 @@
  @for(panel of panels(); track panel){
  <article [hidden]="!showsPanel(panel)" [attr.aria-label]="panel" [class.compact]="widths()[panel] === 'compact'">
  @if(panel === 'Calendar'){<homeos-calendar [primaryHeading]="route() === 'calendar'" [refresh]="calendarVersion()"/>}
+ @else if(panel === 'Cameras'){
+ @if(showsPanel(panel)){
+ @defer (on immediate) {
+ <homeos-camera-widget (cameraSelected)="selectedCamera.set($event)"/>
+ } @placeholder { <h2>Cameras</h2> }
+ }
+ }
  @else if(cardKind(panel); as kind){
  @if(showsPanel(panel)){
  <homeos-overview-card [kind]="kind" />

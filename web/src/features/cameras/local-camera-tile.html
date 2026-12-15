@@ -1,6 +1,6 @@
 <article [attr.aria-label]="camera().name">
 	<div class="card-details">
-		<h2>{{camera().name}}</h2>
+		<h2 #heading tabindex="-1">{{camera().name}}</h2>
 		<p role="status">{{status()}}</p>
 		<button type="button" (click)="open(player)" [disabled]="watching()">{{camera().live ? 'Watch live' : 'Watch image stream'}}</button>
 		@if (watching()) {
