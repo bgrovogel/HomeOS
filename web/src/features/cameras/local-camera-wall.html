@@ -1,11 +1,48 @@
 <header class="wall-heading">
-	<h1>Cameras</h1>
-	<p role="status">{{status()}}</p>
+	<div class="wall-title">
+		<h1>Cameras</h1>
+		@if (tiles().length) {
+			<button type="button" [attr.aria-pressed]="arranging()" (click)="toggleArrangement()">
+				Arrange cameras
+			</button>
+		}
+	</div>
+	<p role="status">{{arranging() && layoutAnnouncement() ? layoutAnnouncement() : status()}}</p>
 </header>
-@if (cameras().length) {
-	<section class="camera-grid" aria-label="Camera feeds">
-		@for (camera of cameras(); track camera.key) {
-			<homeos-local-camera-tile [camera]="camera"/>
+@if (tiles().length) {
+	@if (arranging()) {
+		<div class="layout-tools">
+			<p>Drag a tile by its handle or use the move buttons. Changes save on this screen.</p>
+			<button type="button" (click)="resetLayout()">Reset camera layout</button>
+		</div>
+	}
+	<section class="local-camera-grid" aria-label="Camera feeds">
+		@for (tile of tiles(); track tile.camera.key; let index = $index) {
+			<div class="layout-tile" [class.layout-wide]="tile.wide"
+				(dragover)="allowDrop($event)" (drop)="dropCamera($event, index)">
+				@if (arranging()) {
+					<fieldset class="tile-tools" [attr.aria-label]="tile.camera.name + ' layout'">
+						<span class="drag-handle" draggable="true" aria-hidden="true"
+							(dragstart)="dragCamera($event, tile.camera.key)">⠿</span>
+						<button type="button" [disabled]="$first"
+							[attr.aria-label]="'Move ' + tile.camera.name + ' earlier'"
+							(click)="moveFromButton(tile.camera.key, index - 1, $event)">Earlier</button>
+						<button type="button" [disabled]="$last"
+							[attr.aria-label]="'Move ' + tile.camera.name + ' later'"
+							(click)="moveFromButton(tile.camera.key, index + 1, $event)">Later</button>
+						<label>
+							Width
+							<select [attr.aria-label]="tile.camera.name + ' tile width'"
+								[value]="tile.wide ? 'wide' : 'compact'"
+								(change)="resizeCamera(tile.camera.key, $event)">
+								<option value="compact">Compact</option>
+								<option value="wide">Full width</option>
+							</select>
+						</label>
+					</fieldset>
+				}
+				<homeos-local-camera-tile [camera]="tile.camera"/>
+			</div>
 		}
 	</section>
 } @else {
