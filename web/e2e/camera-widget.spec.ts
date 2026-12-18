@@ -105,6 +105,39 @@ test("Overview saves camera pins and layout and opens the selected camera", asyn
 	).toBeVisible();
 
 	await page.goBack();
+	await widget.getByText("Choose cameras", { exact: true }).click();
+	await widget.getByLabel("Open pinned cameras with").selectOption("snapshot");
+	await page.reload();
+	await widget.getByText("Choose cameras", { exact: true }).click();
+	await expect(
+		widget.getByLabel("Open pinned cameras with"),
+		"This screen remembers that shortcuts should show snapshots first",
+	).toHaveValue("snapshot");
+	const imageStarts: string[] = [];
+	page.on("request", (request) => {
+		if (
+			request.method() === "POST" &&
+			request.url().endsWith(`/${yardKey}/images`)
+		)
+			imageStarts.push(request.url());
+	});
+	await widget.getByRole("link", { name: "Open Yard" }).click();
+	await expect(
+		page.getByRole("heading", { name: "Yard" }),
+		"Snapshot mode focuses the selected tile",
+	).toBeFocused();
+	const selectedTile = page.getByRole("article", { name: "Yard" });
+	await expect(
+		selectedTile.getByRole("img", { name: "Yard preview" }),
+		"Snapshot mode shows the current thumbnail",
+	).toBeVisible();
+	expect(imageStarts, "Snapshot mode leaves the stream stopped").toEqual([]);
+	await expect(
+		selectedTile.getByRole("button", { name: "Watch image stream" }),
+		"Live playback is still available by choice",
+	).toBeEnabled();
+
+	await page.goBack();
 	await page.getByText("Display settings", { exact: true }).click();
 	const showCameras = page.getByRole("checkbox", {
 		name: "Show Cameras on Overview",

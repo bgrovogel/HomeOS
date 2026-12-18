@@ -222,7 +222,7 @@ After connection visibility in MIG-15, verify one authorized live Protect feed i
 ## Protect and camera wall
 
 - [ ] CAM-01 Verify all seven listed camera and entry devices and label their actual locations
-- [ ] CAM-02 Add selectable live versus snapshot defaults per station. The Local camera wall already saves tile order and compact/full-width sizing on each screen.
+- [x] CAM-02 Let each screen select Snapshot or Live feed when opening pinned Overview cameras. Preferences are saved in the browser, alongside camera layout and pins.
 - [ ] CAM-03 Measure live startup time, stream limits and Pi performance before raising the two-stream cap
 - [ ] CAM-04 Recover frozen feeds and clearly label stale images and fallback modes
 - [ ] CAM-05 Show doorbell calls on chosen displays with quiet hours

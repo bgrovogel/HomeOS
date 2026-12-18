@@ -14,6 +14,7 @@ import { readCameraImages } from "./camera-image-frames";
 import { readCameraProof } from "./camera-pilot-proof";
 
 import { cameraPilotEndpoint, requestCamera } from "./camera-pilot-request";
+import type { CameraOpenMode } from "./camera-shortcut";
 import { CameraWallPlayback } from "./camera-wall-playback";
 import { LocalCameraThumbnail } from "./local-camera-thumbnail";
 import type { PairedCamera } from "./paired-camera-catalog";
@@ -53,8 +54,8 @@ const streamShape = v.strictObject({ playlist: v.string() });
 export class LocalCameraTile {
 	/** The approved camera to display in this tile. */
 	readonly camera = input.required<PairedCamera>();
-	/** Whether navigation from Overview should start this tile on arrival. */
-	readonly openOnArrival = input(false);
+	/** How the selected camera should open when arriving from Overview. */
+	readonly arrivalMode = input<CameraOpenMode>();
 	private readonly heading =
 		viewChild.required<ElementRef<HTMLHeadingElement>>("heading");
 	private readonly player =
@@ -74,9 +75,10 @@ export class LocalCameraTile {
 		inject(DestroyRef).onDestroy(() => this.close());
 		afterNextRender({
 			write: () => {
-				if (!this.openOnArrival()) return;
+				const mode = this.arrivalMode();
+				if (!mode) return;
 				this.heading().nativeElement.focus();
-				void this.open(this.player().nativeElement);
+				if (mode === "live") void this.open(this.player().nativeElement);
 			},
 		});
 	}

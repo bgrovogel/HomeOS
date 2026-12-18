@@ -29,9 +29,16 @@
 						</label>
 					}
 				</fieldset>
+				<label class="camera-open-mode">
+					Open pinned cameras with
+					<select #mode [value]="openMode()" (change)="setOpenMode(mode.value)">
+						<option value="live">Live feed</option>
+						<option value="snapshot">Snapshot</option>
+					</select>
+				</label>
 				<button type="button" (click)="resetPins()">Clear camera pins</button>
 			</details>
-			@if (temporary()) { <p role="status">Browser storage is unavailable. Camera pins apply while this widget is open.</p> }
+			@if (temporary()) { <p role="status">Browser storage is unavailable. Changes apply while this widget is open.</p> }
 			@if (pinned().length) {
 				<ul>
 					@for (camera of pinned(); track camera.key) {
