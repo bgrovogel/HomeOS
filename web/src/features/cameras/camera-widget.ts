@@ -7,6 +7,11 @@ import {
 	signal,
 } from "@angular/core";
 import * as v from "valibot";
+import {
+	type CameraShortcut,
+	openModeKey,
+	readCameraOpenMode,
+} from "./camera-shortcut";
 import { LocalCameraThumbnail } from "./local-camera-thumbnail";
 import {
 	cameraKeyShape,
@@ -36,7 +41,8 @@ function loadPins() {
 })
 export class CameraWidget {
 	/** Requests that the Cameras view open this approved camera. */
-	readonly cameraSelected = output<string>();
+	readonly cameraSelected = output<CameraShortcut>();
+	protected readonly openMode = signal(readCameraOpenMode());
 	protected readonly pins = signal(loadPins());
 	protected readonly cameras = signal<PairedCamera[]>([]);
 	protected readonly pinned = computed(() =>
@@ -72,7 +78,17 @@ export class CameraWidget {
 
 	protected openCamera(event: MouseEvent, key: string) {
 		if (!event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey)
-			this.cameraSelected.emit(key);
+			this.cameraSelected.emit({ key, mode: this.openMode() });
+	}
+
+	protected setOpenMode(mode: string) {
+		if (mode !== "live" && mode !== "snapshot") return;
+		this.openMode.set(mode);
+		try {
+			localStorage.setItem(openModeKey, mode);
+		} catch {
+			this.temporary.set(true);
+		}
 	}
 
 	private savePins(pins: Set<string>) {

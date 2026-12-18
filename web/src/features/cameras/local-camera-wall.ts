@@ -9,6 +9,7 @@ import {
 	input,
 	signal,
 } from "@angular/core";
+import type { CameraShortcut } from "./camera-shortcut";
 import {
 	applyCameraLayout,
 	type CameraTileLayout,
@@ -32,7 +33,7 @@ const cameraDragType = "application/x-homeos-camera";
 })
 export class LocalCameraWall {
 	/** Camera explicitly opened from Overview when entering this view. */
-	readonly selectedCamera = input<string>();
+	readonly selectedCamera = input<CameraShortcut>();
 	protected readonly cameras = signal<PairedCamera[]>([]);
 	protected readonly status = signal("Checking camera access…");
 
@@ -191,7 +192,7 @@ export class LocalCameraWall {
 				if (
 					this.selectedCamera() &&
 					!catalog.cameras.some(
-						(camera) => camera.key === this.selectedCamera(),
+						(camera) => camera.key === this.selectedCamera()?.key,
 					)
 				) {
 					this.status.set("That camera is no longer available.");

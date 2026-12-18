@@ -7,6 +7,7 @@ import { Agenda } from "./src/features/calendar/agenda";
 import { formatDay, parseRange } from "./src/features/calendar/contract";
 import { SetupCalendars } from "./src/features/calendar/setup-calendars";
 import { CameraPilotPairing } from "./src/features/cameras/camera-pilot-pairing";
+import type { CameraShortcut } from "./src/features/cameras/camera-shortcut";
 import { CameraWall } from "./src/features/cameras/camera-wall";
 import { CameraWidget } from "./src/features/cameras/camera-widget";
 import { LocalCameraWall } from "./src/features/cameras/local-camera-wall";
@@ -142,7 +143,9 @@ class CalendarPreview {
 			: "connections";
 	});
 
-	protected readonly selectedCamera = signal<string | undefined>(undefined);
+	protected readonly selectedCamera = signal<CameraShortcut | undefined>(
+		undefined,
+	);
 
 	protected updateRoute() {
 		this.fragment.set(location.hash.slice(1));
