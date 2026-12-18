@@ -4,23 +4,35 @@
 
 [Project guide](README.md) · [Station budget](Shopping.md) · [Local references](docs/LOCAL-REFERENCES.md)
 
-**After migration — Google Calendar two-way sync.** Start with GGL-01 through GGL-04. Keep published ICS subscriptions read-only. Finish one project at a time. Run the relevant QA work alongside each change.
+## Delivery order
 
-**Before connecting a second screen** complete OPS-01 through OPS-05 and verify access restrictions. The current server is local to one computer. Hiding a widget does not restrict access.
+The checklist below is the work inventory. Use the [migration tracker](MIGRATION.md) for parity and cutover sign-off, the [feature comparison](docs/FEATURE-COMPARISON.md) for legacy acceptance checks, and [GitHub issues](https://github.com/bgrovogel/HomeOS/issues) for individual defects and decisions. Verify the current code before reopening or closing an item. Record the PR and test evidence with the owning item.
+
+| Order | Work | Done when |
+| --- | --- | --- |
+| 1 | Stabilize the Angular pilot. Finish the pinned-camera open mode (CAM-02), then check the actual camera inventory and reconnect flow (CAM-01, CAM-04, HA-07). Reproduce any recurring CI failure as a separate fix (QA-16). | A paired browser shows the expected camera list, opens the selected camera and recovers when access or media expires. Record live checks separately from synthetic playback. |
+| 2 | Close MIG-15 and finish software verification for MIG-18 in small changes. Verify Home Assistant sign-in, connection health and entity inventory from Settings. Refresh the feature comparison and test startup, recovery and the remaining parity gaps. | Record the software parity and recovery results and keep required provider, physical Pi and rehearsal checks open until verified. |
+| 3 | Prepare rollout and cutover. Complete applicable OPS-01 through OPS-05 gates before connecting a second screen to the live household. Test the physical Pi with an isolated pilot and rehearse conversion and rollback on an isolated copy to close MIG-18 before owner-approved live cutover (MIG-19). Tidy docs and legacy files in QA-15 once retirement is approved. | The approved cutover has verified backup, recovery and rollback. One wired Pi 5 passes touch, kiosk, camera, microphone, speaker and timer checks before wider rollout or further purchases. |
+| 4 | Improve daily family use. Start Google Calendar with account linking and calendar selection for one family member (GGL-01 through GGL-04), then add two-way edits. Keep published ICS subscriptions read-only. Add Apple and Outlook and work through the shared calendar, groceries, recipes, meal planning, profiles, chores and rewards checklists. | Connections are set up in HomeOS and assigned to family members. Provider writes, conflict handling, editable shared lists and daily family workflows have test evidence. |
+| 5 | Expand dashboard customization and smart-home controls. Apply UI-01 through UI-12 across the existing widgets. Start with a permitted light or switch (HA-03 through HA-05), then expand to the device brands in the inventory, camera features and voice. | A family member can customize their screen in the UI. Commands show confirmed outcomes and specific errors. High-impact device access is scoped by account and screen. |
+| 6 | Refine the house model and add automations. Use the survey for the exterior and local measurements and photos for the interior (MAP-01 through MAP-09). Add editable scenes, routines, alerts and opt-in improvement suggestions (AUTO-01 through AUTO-09). | The private model matches the measured layout, performs acceptably on a Pi and shows mapped device states. Rule changes are reviewable and reversible. |
+| 7 | Prepare for other households and optional hosting (PROD-01 through PROD-09). | A clean install works with different hardware. Distribution, updates, export, privacy, licenses and hosting isolation have acceptance evidence. |
+
+Within each stage, take one user-visible improvement or defect at a time. Keep build and regression checks running alongside feature work. When hardware, a provider account or a live rollout decision blocks an item, record the dependency and continue with the next independent item. Keep household configuration, floor-plan imagery and account details in local storage. See the [local references guide](docs/LOCAL-REFERENCES.md).
 
 ## How to track work
 
 - Each unchecked item is open work or a verification step. Some features already exist in part. Check the remaining outcome before rebuilding anything.
 - Keep IDs stable. Append new IDs within a section. Mark the active item in bold and record blockers beside it. On completion check the box and append the commit or PR and test evidence.
 - For each feature provide applicable no-code editing, accessible touch controls, persistence, error recovery and regression tests. Run npm test and verify GitHub checks. Record hardware or provider checks separately.
-- The first group is the immediate priority. The rest combine discussed goals with suggested implementation tasks. The IDEA section is optional brainstorming. Priorities are proposed and do not authorize purchases, account changes or deployment.
+- Use the delivery order to choose the next item. The backlog combines agreed goals with proposed implementation tasks. The IDEA section is optional brainstorming. Priorities are proposed and do not authorize purchases, account changes or deployment.
 - Keep addresses, credentials, feed URLs, personal schedules and household photos out of this file.
 
 ## Index
 
 | Area | Priority | Scope |
 | --- | --- | --- |
-| [GGL](#ggl) | Next | Google Calendar · next project |
+| [GGL](#ggl) | First new integration | Google Calendar two-way sync |
 | [CAL](#cal) | Family essentials | Other providers and shared calendar |
 | [GRO](#gro) | Family essentials | Groceries and pantry |
 | [REC](#rec) | Family essentials | Recipe library and cooking |
@@ -39,7 +51,7 @@
 
 <a id="ggl"></a>
 
-## Google Calendar · next project
+## Google Calendar two-way sync
 
 - [ ] GGL-01 Register the local OAuth client and document consent setup and required scopes
 - [ ] GGL-02 Link a Google account to a chosen family member and verify callback state
@@ -294,6 +306,7 @@ After connection visibility in MIG-15, verify one authorized live Protect feed i
 - [ ] QA-13 Test authorization boundaries and add dependency and secret scanning
 - [ ] QA-14 Require passing checks before merge and document emergency rollback
 - [ ] QA-15 After migration, organize the repository by ownership. Group architecture, migration, setup, and verification docs under `docs/`; put legacy runtime files and tests in dedicated folders. Keep required root-level configuration and supported entry points discoverable, regenerate `MAP.md`, and verify links, CI, and startup.
+- [ ] QA-16 Reproduce recurring CI failures by job and platform, add targeted regression coverage where applicable, and record the verified fix or transient rerun in the owning PR.
 
 <a id="idea"></a>
 
@@ -322,3 +335,4 @@ After connection visibility in MIG-15, verify one authorized live Protect feed i
 - [ ] PROD-06 Review privacy, licenses, branding and distribution before external release.
 - [ ] PROD-07 Complete physical Pi 5 acceptance in STANDARDS.md and record results.
 - [ ] PROD-08 Require a separate isolation review before offering shared hosting.
+- [ ] PROD-09 Before offering optional hosting, validate stateless service boundaries, storage and background jobs, and how a household host connects to LAN-only devices.
