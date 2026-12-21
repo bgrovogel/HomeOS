@@ -14,6 +14,15 @@
     "test:unit": "node --test calendar-feed.test.mjs ha-auth.test.mjs server-access.test.mjs launch-token.test.mjs",
     "test:e2e": "node calendar.test.mjs && node meals.test.mjs",
     "test:mutation": "node mutate.mjs",
-    "test": "npm run lint && npm run test:unit && npm run test:mutation && npm run test:e2e"
+    "test": "npm run lint && npm run test:unit && npm run test:mutation && npm run test:e2e",
+    "web:build": "npm --prefix web run build",
+    "web:preview": "npm --prefix web run preview",
+    "web:start": "npm run web:build && node tools/run-preview.mjs",
+    "ui:rebuild": "npm run web:start",
+    "pilot:install": "node tools/run-pilot.mjs install",
+    "pilot:start": "node tools/run-pilot.mjs start",
+    "pilot:stop": "node tools/run-pilot.mjs stop",
+    "pilot:diagnostics": "node tools/run-pilot.mjs diagnostics",
+    "app:start": "node tools/run-preview.mjs"
   }
 }
