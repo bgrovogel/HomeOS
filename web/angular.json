@@ -16,12 +16,32 @@
 						"tsConfig": "tsconfig.app.json",
 						"outputPath": "dist",
 						"index": "index.html",
-						"styles": ["style.css"],
+						"styles": [
+							"src/core/theme/fonts.css",
+							"src/core/theme/tokens.css",
+							"src/core/theme/legacy-shim.css",
+							"style.css"
+						],
 						"assets": [
 							{
 								"glob": "{courtyard.png,entrance.png,entrance.webm}",
 								"input": "src/features/cameras/demo",
 								"output": "camera-demo"
+							},
+							{
+								"glob": "*.woff2",
+								"input": "src/core/theme/fonts",
+								"output": "fonts"
+							},
+							{
+								"glob": "theme-boot.js",
+								"input": "src/core/theme",
+								"output": "."
+							},
+							{
+								"glob": "*.svg",
+								"input": "src/core/theme/icons",
+								"output": "icons"
 							},
 							{
 								"glob": "hls.light.min.js",

@@ -1,1 +1,5 @@
 web/** text eol=lf
+web/**/*.woff2 binary
+web/**/*.woff binary
+web/**/*.ttf binary
+web/**/*.otf binary

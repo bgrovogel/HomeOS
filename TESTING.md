@@ -17,6 +17,7 @@ For behavior with a broad input space, add deterministic cases with a reproducib
 - The documentation gate checks relative Markdown links and anchors, project and folder guides, the generated repository map, pinned source citations and the pull request checklist.
 - Roslyn measures production methods and constructors against 50 lines and cyclomatic complexity 12. Existing overages have per-method limits that must fall when the code improves.
 - Browser accessibility tests scan every shared dashboard route and verify its primary heading at phone width.
+- Theme convention tests reject raw colours and theme selectors in component stylesheets, keep `--hos-ref-*` tokens inside the theme layer, and require the documented stylesheet order. Remaining legacy hex and variable use is recorded on a shrinking allowlist.
 - The Core project dependency check, coverage floors, mutation floor and Angular bundle budgets run in CI. The production build fails above 450 kB initially, 275 kB for any script or 8 kB for any component stylesheet.
 
 ## Conventions and pending automation

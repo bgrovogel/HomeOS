@@ -1,0 +1,616 @@
+{
+	"schemaVersion": 1,
+	"description": "Token catalog for HomeOS theme packs (format 1). Every key a pack may set; nothing else is accepted. Values are #rrggbb in stored packs.",
+	"valueKind": "color-hex",
+	"tokens": [
+		{
+			"key": "bg",
+			"cssVar": "--hos-bg",
+			"group": "surface",
+			"required": true,
+			"meaning": "Page canvas behind cards",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#f5f4fa",
+				"dark": "#0e0d14"
+			}
+		},
+		{
+			"key": "surface",
+			"cssVar": "--hos-surface",
+			"group": "surface",
+			"required": true,
+			"meaning": "Cards, dialogs, menus, nav",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#ffffff",
+				"dark": "#16151f"
+			}
+		},
+		{
+			"key": "surface-raised",
+			"cssVar": "--hos-surface-raised",
+			"group": "surface",
+			"required": true,
+			"meaning": "Tiles, buttons, inputs and chips that sit on cards",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#eceaf4",
+				"dark": "#1f1e2a"
+			}
+		},
+		{
+			"key": "border",
+			"cssVar": "--hos-border",
+			"group": "surface",
+			"required": true,
+			"meaning": "Hairlines, dividers, progress tracks (decorative)",
+			"inContrastPairs": false,
+			"default": {
+				"light": "#d8d5e6",
+				"dark": "#2e2d3d"
+			}
+		},
+		{
+			"key": "border-strong",
+			"cssVar": "--hos-border-strong",
+			"group": "surface",
+			"required": true,
+			"meaning": "Control boundaries that must be seen: switch tracks, checkbox and input outlines (3:1)",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#848297",
+				"dark": "#6b6a7a"
+			}
+		},
+		{
+			"key": "text",
+			"cssVar": "--hos-text",
+			"group": "text",
+			"required": true,
+			"meaning": "Primary text",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#16141f",
+				"dark": "#efeef6"
+			}
+		},
+		{
+			"key": "text-muted",
+			"cssVar": "--hos-text-muted",
+			"group": "text",
+			"required": true,
+			"meaning": "Secondary text, captions, rail labels",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#524f68",
+				"dark": "#a9a7bd"
+			}
+		},
+		{
+			"key": "accent",
+			"cssVar": "--hos-accent",
+			"group": "accent",
+			"required": true,
+			"meaning": "Primary action, links, selected state",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#6a3fd4",
+				"dark": "#a98bff"
+			}
+		},
+		{
+			"key": "on-accent",
+			"cssVar": "--hos-on-accent",
+			"group": "accent",
+			"required": true,
+			"meaning": "Text and icons on accent",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#ffffff",
+				"dark": "#17112a"
+			}
+		},
+		{
+			"key": "accent-soft",
+			"cssVar": "--hos-accent-soft",
+			"group": "accent",
+			"required": true,
+			"meaning": "Selected chip, current nav item, Planned badge background",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#eeecff",
+				"dark": "#30254f"
+			}
+		},
+		{
+			"key": "on-accent-soft",
+			"cssVar": "--hos-on-accent-soft",
+			"group": "accent",
+			"required": true,
+			"meaning": "Text on accent-soft",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#50349c",
+				"dark": "#d3c8ff"
+			}
+		},
+		{
+			"key": "glow",
+			"cssVar": "--hos-glow",
+			"group": "effect",
+			"required": true,
+			"meaning": "Lit or active glow colour (the box-shadow --hos-effect-glow is derived from it in CSS)",
+			"inContrastPairs": false,
+			"default": {
+				"light": "#b0a2ff",
+				"dark": "#866bd0"
+			}
+		},
+		{
+			"key": "glow-soft",
+			"cssVar": "--hos-glow-soft",
+			"group": "effect",
+			"required": true,
+			"meaning": "Lit room tile, active scene pill background",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#eceaff",
+				"dark": "#2a2341"
+			}
+		},
+		{
+			"key": "on-glow",
+			"cssVar": "--hos-on-glow",
+			"group": "effect",
+			"required": true,
+			"meaning": "Text on glow-soft",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#45288f",
+				"dark": "#d9d0ff"
+			}
+		},
+		{
+			"key": "success",
+			"cssVar": "--hos-success",
+			"group": "status",
+			"required": true,
+			"meaning": "Success and online status text",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#15803d",
+				"dark": "#5bd68a"
+			}
+		},
+		{
+			"key": "warning",
+			"cssVar": "--hos-warning",
+			"group": "status",
+			"required": true,
+			"meaning": "Warning text",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#a15a00",
+				"dark": "#f2b84b"
+			}
+		},
+		{
+			"key": "danger",
+			"cssVar": "--hos-danger",
+			"group": "status",
+			"required": true,
+			"meaning": "Destructive actions and errors",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#b42318",
+				"dark": "#ff8a80"
+			}
+		},
+		{
+			"key": "focus",
+			"cssVar": "--hos-focus",
+			"group": "focus",
+			"required": true,
+			"meaning": "Focus ring",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#6a3fd4",
+				"dark": "#a98bff"
+			}
+		},
+		{
+			"key": "person-1",
+			"cssVar": "--hos-person-1",
+			"group": "person",
+			"required": true,
+			"meaning": "Person slot 1: solid (bar, border, avatar, dot)",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#0e7490",
+				"dark": "#5ccfe6"
+			}
+		},
+		{
+			"key": "on-person-1",
+			"cssVar": "--hos-on-person-1",
+			"group": "person",
+			"required": true,
+			"meaning": "Slot 1: text on the solid",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#ffffff",
+				"dark": "#001a1f"
+			}
+		},
+		{
+			"key": "person-1-soft",
+			"cssVar": "--hos-person-1-soft",
+			"group": "person",
+			"required": true,
+			"meaning": "Slot 1: event tint",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#d7f4ff",
+				"dark": "#00343d"
+			}
+		},
+		{
+			"key": "on-person-1-soft",
+			"cssVar": "--hos-on-person-1-soft",
+			"group": "person",
+			"required": true,
+			"meaning": "Slot 1: text on the tint",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#00566c",
+				"dark": "#81e9ff"
+			}
+		},
+		{
+			"key": "person-2",
+			"cssVar": "--hos-person-2",
+			"group": "person",
+			"required": true,
+			"meaning": "Person slot 2: solid (bar, border, avatar, dot)",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#a16207",
+				"dark": "#f2c14e"
+			}
+		},
+		{
+			"key": "on-person-2",
+			"cssVar": "--hos-on-person-2",
+			"group": "person",
+			"required": true,
+			"meaning": "Slot 2: text on the solid",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#ffffff",
+				"dark": "#1e1400"
+			}
+		},
+		{
+			"key": "person-2-soft",
+			"cssVar": "--hos-person-2-soft",
+			"group": "person",
+			"required": true,
+			"meaning": "Slot 2: event tint",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#ffebd7",
+				"dark": "#3c2b00"
+			}
+		},
+		{
+			"key": "on-person-2-soft",
+			"cssVar": "--hos-on-person-2-soft",
+			"group": "person",
+			"required": true,
+			"meaning": "Slot 2: text on the tint",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#6e4100",
+				"dark": "#ffd168"
+			}
+		},
+		{
+			"key": "person-3",
+			"cssVar": "--hos-person-3",
+			"group": "person",
+			"required": true,
+			"meaning": "Person slot 3: solid (bar, border, avatar, dot)",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#15803d",
+				"dark": "#62d68e"
+			}
+		},
+		{
+			"key": "on-person-3",
+			"cssVar": "--hos-on-person-3",
+			"group": "person",
+			"required": true,
+			"meaning": "Slot 3: text on the solid",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#ffffff",
+				"dark": "#001c0b"
+			}
+		},
+		{
+			"key": "person-3-soft",
+			"cssVar": "--hos-person-3-soft",
+			"group": "person",
+			"required": true,
+			"meaning": "Slot 3: event tint",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#d8f9dd",
+				"dark": "#01381b"
+			}
+		},
+		{
+			"key": "on-person-3-soft",
+			"cssVar": "--hos-on-person-3-soft",
+			"group": "person",
+			"required": true,
+			"meaning": "Slot 3: text on the tint",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#005e28",
+				"dark": "#81f4aa"
+			}
+		},
+		{
+			"key": "person-4",
+			"cssVar": "--hos-person-4",
+			"group": "person",
+			"required": true,
+			"meaning": "Person slot 4: solid (bar, border, avatar, dot)",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#be185d",
+				"dark": "#ff8db5"
+			}
+		},
+		{
+			"key": "on-person-4",
+			"cssVar": "--hos-on-person-4",
+			"group": "person",
+			"required": true,
+			"meaning": "Slot 4: text on the solid",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#ffffff",
+				"dark": "#2a0716"
+			}
+		},
+		{
+			"key": "person-4-soft",
+			"cssVar": "--hos-person-4-soft",
+			"group": "person",
+			"required": true,
+			"meaning": "Slot 4: event tint",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#ffe8ec",
+				"dark": "#4a1b2d"
+			}
+		},
+		{
+			"key": "on-person-4-soft",
+			"cssVar": "--hos-on-person-4-soft",
+			"group": "person",
+			"required": true,
+			"meaning": "Slot 4: text on the tint",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#8d0e43",
+				"dark": "#ffc5d7"
+			}
+		},
+		{
+			"key": "person-5",
+			"cssVar": "--hos-person-5",
+			"group": "person",
+			"required": true,
+			"meaning": "Person slot 5: solid (bar, border, avatar, dot)",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#475569",
+				"dark": "#a9b6c7"
+			}
+		},
+		{
+			"key": "on-person-5",
+			"cssVar": "--hos-on-person-5",
+			"group": "person",
+			"required": true,
+			"meaning": "Slot 5: text on the solid",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#ffffff",
+				"dark": "#0d1723"
+			}
+		},
+		{
+			"key": "person-5-soft",
+			"cssVar": "--hos-person-5-soft",
+			"group": "person",
+			"required": true,
+			"meaning": "Slot 5: event tint",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#e5efff",
+				"dark": "#242f3c"
+			}
+		},
+		{
+			"key": "on-person-5-soft",
+			"cssVar": "--hos-on-person-5-soft",
+			"group": "person",
+			"required": true,
+			"meaning": "Slot 5: text on the tint",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#404e62",
+				"dark": "#cbd9ea"
+			}
+		},
+		{
+			"key": "person-6",
+			"cssVar": "--hos-person-6",
+			"group": "person",
+			"required": true,
+			"meaning": "Person slot 6: solid (bar, border, avatar, dot)",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#c2410c",
+				"dark": "#ff9a5c"
+			}
+		},
+		{
+			"key": "on-person-6",
+			"cssVar": "--hos-on-person-6",
+			"group": "person",
+			"required": true,
+			"meaning": "Slot 6: text on the solid",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#ffffff",
+				"dark": "#280d00"
+			}
+		},
+		{
+			"key": "person-6-soft",
+			"cssVar": "--hos-person-6-soft",
+			"group": "person",
+			"required": true,
+			"meaning": "Slot 6: event tint",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#ffe9e2",
+				"dark": "#4a2003"
+			}
+		},
+		{
+			"key": "on-person-6-soft",
+			"cssVar": "--hos-on-person-6-soft",
+			"group": "person",
+			"required": true,
+			"meaning": "Slot 6: text on the tint",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#872800",
+				"dark": "#ffcbad"
+			}
+		},
+		{
+			"key": "person-7",
+			"cssVar": "--hos-person-7",
+			"group": "person",
+			"required": true,
+			"meaning": "Person slot 7: solid (bar, border, avatar, dot)",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#1d5fd6",
+				"dark": "#80aaff"
+			}
+		},
+		{
+			"key": "on-person-7",
+			"cssVar": "--hos-on-person-7",
+			"group": "person",
+			"required": true,
+			"meaning": "Slot 7: text on the solid",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#ffffff",
+				"dark": "#071431"
+			}
+		},
+		{
+			"key": "person-7-soft",
+			"cssVar": "--hos-person-7-soft",
+			"group": "person",
+			"required": true,
+			"meaning": "Slot 7: event tint",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#e6efff",
+				"dark": "#192c53"
+			}
+		},
+		{
+			"key": "on-person-7-soft",
+			"cssVar": "--hos-on-person-7-soft",
+			"group": "person",
+			"required": true,
+			"meaning": "Slot 7: text on the tint",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#1245a2",
+				"dark": "#c4d8ff"
+			}
+		},
+		{
+			"key": "person-8",
+			"cssVar": "--hos-person-8",
+			"group": "person",
+			"required": true,
+			"meaning": "Person slot 8: solid (bar, border, avatar, dot)",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#0f766e",
+				"dark": "#4fd1c5"
+			}
+		},
+		{
+			"key": "on-person-8",
+			"cssVar": "--hos-on-person-8",
+			"group": "person",
+			"required": true,
+			"meaning": "Slot 8: text on the solid",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#ffffff",
+				"dark": "#001b19"
+			}
+		},
+		{
+			"key": "person-8-soft",
+			"cssVar": "--hos-person-8-soft",
+			"group": "person",
+			"required": true,
+			"meaning": "Slot 8: event tint",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#cafaf4",
+				"dark": "#003632"
+			}
+		},
+		{
+			"key": "on-person-8-soft",
+			"cssVar": "--hos-on-person-8-soft",
+			"group": "person",
+			"required": true,
+			"meaning": "Slot 8: text on the tint",
+			"inContrastPairs": true,
+			"default": {
+				"light": "#005a53",
+				"dark": "#72f0e3"
+			}
+		}
+	],
+	"notSettableInV1": [
+		"type scale",
+		"fonts",
+		"radius",
+		"spacing",
+		"touch target sizes",
+		"density",
+		"custom CSS"
+	]
+}

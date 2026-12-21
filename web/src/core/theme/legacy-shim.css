@@ -1,0 +1,16 @@
+/* Maps the preview's legacy colour variables onto Soft Violet semantic tokens.
+   Unmigrated screens keep reading --page, --text and the other legacy names. */
+@layer hos-tokens {
+	:root {
+		--page: var(--hos-bg);
+		--text: var(--hos-text);
+		--muted: var(--hos-text-muted);
+		--accent: var(--hos-accent);
+		--button: var(--hos-accent);
+		--button-text: var(--hos-on-accent);
+		--secondary: var(--hos-surface-raised);
+		--surface: var(--hos-surface);
+		--border: var(--hos-border);
+		--error: var(--hos-danger);
+	}
+}

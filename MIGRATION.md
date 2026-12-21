@@ -1,6 +1,10 @@
 # Migration tracker
 
-The working Node dashboard remains authoritative. Move one existing behavior at a time into the .NET and Angular application. Do not begin new feature work in [BACKLOG.md](BACKLOG.md) until the migration and cutover are verified. Follow [the engineering standard](STANDARDS.md).
+The working Node dashboard remains authoritative. Move one existing behavior at a time into the .NET and Angular application. Do not begin new feature work in [BACKLOG.md](BACKLOG.md) until the migration and cutover are verified. Follow [the engineering standard](STANDARDS.md). The owner directed the UI overhaul tracked as UI-13 onward; that work proceeds beside the remaining migration items.
+
+## UI overhaul
+
+- [ ] UI-13 Tokens foundation and ThemeService with built-in Soft Violet ([issue #88](https://github.com/bgrovogel/HomeOS/issues/88)). Soft Violet light and dark `--hos-*` tokens ship in the global stylesheet, with a legacy variable shim so unmigrated screens keep working. Theme mode is `system`, `light` or `dark` and defaults to the OS. The first-paint boot script is cache-only and ignores a stale local date. Plus Jakarta Sans, Figtree and a Lucide starter icon set are vendored with OFL-1.1 and ISC licenses. Red first: the resolver tests failed to load, and six convention tests failed against the previous hex palette and missing theme layer. Local Linux verification: Verify.ps1 passed with 636 NUnit, 171 Vitest and 100 Playwright tests. Core coverage was 98.47% line and 96.25% branch. API coverage was 97.98% line and 86.36% branch. Core mutation score was 89.26%. Initial bundle was 271.48 kB (main.js 248.68 kB, styles.css 22.81 kB). Global CSS grew from 6,494 bytes to 22,807 bytes. The Windows DPAPI check in ha-auth.test.mjs is pending on this Linux host.
 
 For each slice record the source behavior, write and run a failing test, implement the minimum behavior, refactor and run both suites. Use sanitized fixtures. Record evidence and check off completed outcomes. Verify the public changes contain synthetic fixtures and inspect CI. Preserve user edits and stop before any live data conversion, account link or cutover needing owner involvement.
 

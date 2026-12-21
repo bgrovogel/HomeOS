@@ -1,0 +1,16 @@
+/* Self-hosted Direction D faces. Licenses: fonts/plus-jakarta-sans-OFL.txt and fonts/figtree-OFL.txt (SIL OFL 1.1). */
+@font-face {
+	font-family: "Plus Jakarta Sans";
+	font-style: normal;
+	font-weight: 200 800;
+	font-display: swap;
+	src: url("/fonts/plus-jakarta-sans-latin-wght-normal.woff2") format("woff2");
+}
+
+@font-face {
+	font-family: "Figtree";
+	font-style: normal;
+	font-weight: 300 900;
+	font-display: swap;
+	src: url("/fonts/figtree-latin-wght-normal.woff2") format("woff2");
+}

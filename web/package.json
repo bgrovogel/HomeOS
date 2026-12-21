@@ -7,7 +7,8 @@
 		"test": "vitest run --coverage",
 		"e2e": "playwright test",
 		"preview": "vite preview --outDir dist/browser --host 127.0.0.1 --strictPort",
-		"check": "biome check . --error-on-warnings"
+		"check": "biome check . --error-on-warnings",
+		"theme-check": "vitest run theme-conventions.test.ts --coverage.enabled=false"
 	},
 	"dependencies": {
 		"@angular/common": "22.3.3",
