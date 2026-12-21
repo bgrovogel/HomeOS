@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -170,10 +170,14 @@ test("the preview runner stops before starting anything when a port is busy or t
 	await new Promise(resolve => freeServer.close(resolve));
 	await new Promise(resolve => freeServer2.close(resolve));
 	const empty = mkdtempSync(path.join(tmpdir(), "homeos-preview-test-"));
+	// Verify.ps1 runs this test before the web build, so give the busy-port run its own built UI.
+	const built = mkdtempSync(path.join(tmpdir(), "homeos-preview-built-"));
+	mkdirSync(path.join(built, "web", "dist", "browser"), { recursive: true });
+	writeFileSync(path.join(built, "web", "dist", "browser", "index.html"), "<!doctype html>");
 
 	try {
 		// Act
-		const busyRun = spawnSync(process.execPath, [runner], { encoding: "utf8", env: { ...process.env, HOMEOS_API_PORT: String(busy), HOMEOS_WEB_PORT: String(free) } });
+		const busyRun = spawnSync(process.execPath, [runner], { encoding: "utf8", env: { ...process.env, HOMEOS_API_PORT: String(busy), HOMEOS_WEB_PORT: String(free), HOMEOS_PREVIEW_ROOT: built } });
 		const unbuiltRun = spawnSync(process.execPath, [runner], { encoding: "utf8", cwd: root, env: { ...process.env, HOMEOS_API_PORT: String(free), HOMEOS_WEB_PORT: String(free2), HOMEOS_PREVIEW_ROOT: empty } });
 
 		// Assert
@@ -184,5 +188,6 @@ test("the preview runner stops before starting anything when a port is busy or t
 	} finally {
 		await new Promise(resolve => server.close(resolve));
 		rmSync(empty, { recursive: true, force: true });
+		rmSync(built, { recursive: true, force: true });
 	}
 });
