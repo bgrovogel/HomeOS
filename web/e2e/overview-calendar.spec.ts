@@ -196,6 +196,92 @@ for (const mode of ["light", "dark"] as const) {
 	});
 }
 
+test("phone Month view keeps a readable single-column list", async ({
+	page,
+}) => {
+	// Arrange
+	await page.setViewportSize({ width: 430, height: 932 });
+	await page.goto("/#calendar");
+	const calendar = page.getByRole("region", { name: "Family calendar" });
+	// Act
+	await calendar.getByRole("button", { name: "Month", exact: true }).click();
+	await expect(
+		calendar.locator(".month [data-date]"),
+		"Phone Month view should still render six full weeks",
+	).toHaveCount(42);
+	const dayCell = calendar.locator(".month [data-date]").first();
+	const lesson = calendar.getByRole("button", { name: /Edit Lesson/ });
+	await expect(
+		lesson,
+		"Phone Month view should keep event cards readable",
+	).toBeVisible();
+	const dayBox = await dayCell.boundingBox();
+	const lessonBox = await lesson.boundingBox();
+	const titleLines = await lesson.evaluate((entry) => {
+		const title = entry.querySelector("b");
+		return title ? title.getClientRects().length : 0;
+	});
+	const columns = await calendar.locator(".month").evaluate((month) => {
+		return getComputedStyle(month).gridTemplateColumns.split(" ").length;
+	});
+	// Assert
+	expect(
+		await page.evaluate(
+			() =>
+				document.documentElement.scrollWidth <=
+				document.documentElement.clientWidth,
+		),
+		"Phone Month view should not overflow horizontally",
+	).toBe(true);
+	expect(
+		columns,
+		"Phone Month view should render as a single-column list",
+	).toBe(1);
+	expect(
+		dayBox?.width ?? 0,
+		"Phone Month day cells should stay wide enough to read comfortably",
+	).toBeGreaterThanOrEqual(280);
+	expect(
+		lessonBox?.width ?? 0,
+		"Phone Month event cards should not be squeezed into narrow columns",
+	).toBeGreaterThanOrEqual(280);
+	expect(
+		titleLines,
+		"Phone Month event titles should not wrap into stacked fragments",
+	).toBe(1);
+});
+
+for (const viewport of [
+	{ name: "wall", width: 1280, height: 800 },
+	{ name: "desktop", width: 1600, height: 1000 },
+] as const) {
+	test(`${viewport.name} Month view keeps a seven-column grid`, async ({
+		page,
+	}) => {
+		// Arrange
+		await page.setViewportSize({
+			width: viewport.width,
+			height: viewport.height,
+		});
+		await page.goto("/#calendar");
+		const calendar = page.getByRole("region", { name: "Family calendar" });
+		// Act
+		await calendar.getByRole("button", { name: "Month", exact: true }).click();
+		const columns = await calendar.locator(".month").evaluate((month) => {
+			return getComputedStyle(month).gridTemplateColumns.split(" ").length;
+		});
+		// Assert
+		expect(
+			columns,
+			`${viewport.name} Month view should keep its seven-column grid`,
+		).toBe(7);
+		await expect(
+			calendar.locator(".month [data-date]"),
+			`${viewport.name} Month view should still render six full weeks`,
+		).toHaveCount(42);
+	});
+}
+
 test("Calendar dialog controls meet the 44 pixel touch target", async ({
 	page,
 }) => {

@@ -188,11 +188,4 @@ p {
 	.month {
 		grid-template-columns: 1fr;
 	}
-	.month {
-		grid-template-columns: repeat(7, minmax(0, 1fr));
-	}
-	.month .entry {
-		font-size: var(--hos-font-size-xs);
-		padding: var(--hos-space-1);
-	}
 }
