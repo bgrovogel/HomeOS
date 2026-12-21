@@ -14,3 +14,6 @@ Update this file with `node tools/check-docs.mjs --write-map`.
 - [web/e2e](web/e2e/README.md) — This directory contains shared Playwright fixtures for the Angular preview.
 - [web/src/core](web/src/core/README.md) — This directory owns client configuration and shared runtime services used by feature components.
 - [web/src/features](web/src/features/README.md) — This directory groups client views and browser behavior by feature ownership.
+- [web/src/shared](web/src/shared/README.md) — This directory owns the Direction D primitives and application shell used by every dashboard route.
+- [web/src/shared/shell](web/src/shared/shell/README.md) — This directory owns the Direction D AppShell: wall icon rail, desktop grouped sidebar, phone tab bar, home-control strip and quick add.
+- [web/src/shared/ui](web/src/shared/ui/README.md) — This directory contains the Direction D buttons, fields, cards, chips, switches, dialogs, avatars, status messages and icon helper.

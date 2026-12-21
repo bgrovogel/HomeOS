@@ -1,0 +1,41 @@
+:host {
+	display: inline-flex;
+}
+.hos-avatar {
+	display: inline-grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	border-radius: 50%;
+	font: 800 var(--hos-font-size-sm) / 1 var(--hos-font-body);
+	background: var(--hos-person-1);
+	color: var(--hos-on-person-1);
+}
+.hos-avatar[data-person="2"] {
+	background: var(--hos-person-2);
+	color: var(--hos-on-person-2);
+}
+.hos-avatar[data-person="3"] {
+	background: var(--hos-person-3);
+	color: var(--hos-on-person-3);
+}
+.hos-avatar[data-person="4"] {
+	background: var(--hos-person-4);
+	color: var(--hos-on-person-4);
+}
+.hos-avatar[data-person="5"] {
+	background: var(--hos-person-5);
+	color: var(--hos-on-person-5);
+}
+.hos-avatar[data-person="6"] {
+	background: var(--hos-person-6);
+	color: var(--hos-on-person-6);
+}
+.hos-avatar[data-person="7"] {
+	background: var(--hos-person-7);
+	color: var(--hos-on-person-7);
+}
+.hos-avatar[data-person="8"] {
+	background: var(--hos-person-8);
+	color: var(--hos-on-person-8);
+}

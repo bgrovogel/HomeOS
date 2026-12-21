@@ -22,6 +22,7 @@ import { Meals } from "./src/features/meals/meals";
 import { OverviewCard } from "./src/features/overview/overview-card";
 import { Profiles } from "./src/features/profiles/profiles";
 import { Rewards } from "./src/features/rewards/rewards";
+import { AppShell } from "./src/shared/shell/app-shell";
 
 const dashboardPanels = [
 	"Import preview",
@@ -65,6 +66,7 @@ const panelRoutes: Partial<Record<Panel, string>> = {
 		DeviceSummary,
 		HomeAssistant,
 		SetupCalendars,
+		AppShell,
 	],
 	selector: "homeos-preview",
 	host: { "(window:hashchange)": "updateRoute()" },

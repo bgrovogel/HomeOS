@@ -1,0 +1,20 @@
+:host {
+	display: inline-flex;
+}
+.hos-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--hos-space-2);
+	min-height: var(--hos-touch-dense);
+	padding: 0 var(--hos-space-3);
+	border-radius: var(--hos-radius-pill);
+	border: 1px solid var(--hos-border);
+	background: var(--hos-surface);
+	color: var(--hos-text);
+	font: 700 var(--hos-font-size-sm) / 1.2 var(--hos-font-body);
+}
+.hos-chip.on {
+	background: var(--hos-glow-soft);
+	color: var(--hos-on-glow);
+	border-color: transparent;
+}

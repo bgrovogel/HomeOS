@@ -142,6 +142,7 @@ export class LocalCameraTile {
 			});
 			stream.loadSource(playlist);
 			stream.attachMedia(player);
+			void player.play().catch(() => undefined);
 		} catch {
 			await this.fallback(attempt);
 		}

@@ -1,0 +1,24 @@
+:host {
+	display: block;
+}
+.hos-status {
+	margin: 0;
+	padding: var(--hos-space-3) var(--hos-space-4);
+	border-radius: var(--hos-radius-md);
+	border: 1px solid var(--hos-border);
+	background: var(--hos-surface-raised);
+	color: var(--hos-text);
+	font: 650 var(--hos-font-size-sm) / 1.4 var(--hos-font-body);
+}
+.hos-status[data-tone="success"] {
+	color: var(--hos-success);
+}
+.hos-status[data-tone="warning"] {
+	color: var(--hos-warning);
+}
+.hos-status[data-tone="danger"] {
+	color: var(--hos-danger);
+}
+.hos-status[data-tone="info"] {
+	color: var(--hos-text);
+}

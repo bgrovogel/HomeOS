@@ -1,0 +1,12 @@
+:host {
+	display: block;
+	min-width: 0;
+}
+.hos-card {
+	background: var(--hos-surface);
+	color: var(--hos-text);
+	border: 1px solid var(--hos-border);
+	border-radius: var(--hos-radius-lg);
+	box-shadow: var(--hos-elevation-1);
+	padding: var(--hos-space-4);
+}

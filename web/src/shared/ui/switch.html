@@ -1,0 +1,11 @@
+<button
+	type="button"
+	class="hos-switch"
+	role="switch"
+	aria-checked="false"
+	[attr.aria-checked]="checked()"
+	(click)="toggle()"
+>
+	<span class="track" aria-hidden="true"><span class="thumb"></span></span>
+	<span>{{ label() }}</span>
+</button>

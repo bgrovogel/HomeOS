@@ -1,0 +1,19 @@
+import { Component, input } from "@angular/core";
+
+/** Visual hierarchy for shared actions. */
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+
+/** Shared action button with a 44 px touch target and token focus ring. */
+@Component({
+	selector: "hos-button",
+	templateUrl: "./button.html",
+	styleUrl: "./button.css",
+})
+export class Button {
+	/** Primary Save, secondary Cancel, quiet ghost, or destructive danger. */
+	readonly variant = input<ButtonVariant>("secondary");
+	/** Native button type. */
+	readonly type = input<"button" | "submit">("button");
+	/** Disables the control when true. */
+	readonly disabled = input(false);
+}

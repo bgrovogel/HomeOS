@@ -1,16 +1,7 @@
-<main [attr.data-route]="route()" [attr.data-theme]="theme()" [style.zoom]="scale() + '%'" [attr.data-spacing]="spacing()">
-
- <header class="app-header">
-  <div class="app-bar">
-   <a class="app-brand" href="#overview" aria-label="HomeOS overview"><span class="brand-mark" aria-hidden="true"></span><span>HomeOS</span></a>
-   @if(host?.calendar){<homeos-assistant (calendarChanged)="calendarVersion.update(refreshCalendar)"/>}
-  </div>
-  <nav aria-label="Dashboard">
-   @for(item of navigation(); track item.id){
-   <a href="#{{item.id}}" [attr.aria-current]="route() === item.id ? 'page' : null">{{item.label}}</a>
-   }
-  </nav>
- </header>
+@defer (on immediate) {
+<homeos-app-shell [navigation]="navigation()" [route]="route()" [themePreference]="themePreference()" [themeMode]="theme()" (themeChange)="setTheme($event)">
+ @if(host?.calendar){<div shell-tools><homeos-assistant (calendarChanged)="calendarVersion.update(refreshCalendar)"/></div>}
+<main id="dashboard-main" [attr.data-route]="route()" [attr.data-theme]="theme()" [style.zoom]="scale() + '%'" [attr.data-spacing]="spacing()">
  @if(route() === 'overview'){
   <section class="overview-start" aria-labelledby="overview-heading">
    <div>
@@ -224,3 +215,7 @@
  </article>
  }
  </main>
+</homeos-app-shell>
+} @placeholder {
+ <p>Loading HomeOS…</p>
+}

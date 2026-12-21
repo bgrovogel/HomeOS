@@ -1,0 +1,43 @@
+.hos-dialog {
+	width: min(28rem, calc(100vw - 2rem));
+	padding: 0;
+	border: 1px solid var(--hos-border);
+	border-radius: var(--hos-radius-lg);
+	background: var(--hos-surface);
+	color: var(--hos-text);
+	box-shadow: var(--hos-elevation-2);
+}
+.hos-dialog::backdrop {
+	background: color-mix(in srgb, var(--hos-text) 45%, transparent);
+}
+header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--hos-space-3);
+	padding: var(--hos-space-4);
+	border-bottom: 1px solid var(--hos-border);
+}
+h2 {
+	margin: 0;
+	font: 700 var(--hos-font-size-lg) / 1.2 var(--hos-font-display);
+}
+.close {
+	min-width: var(--hos-touch-dense);
+	min-height: var(--hos-touch-dense);
+	border: 1px solid var(--hos-border);
+	border-radius: var(--hos-radius-pill);
+	background: var(--hos-surface-raised);
+	color: var(--hos-text);
+	font: 700 var(--hos-font-size-sm) / 1 var(--hos-font-body);
+	cursor: pointer;
+}
+.close:focus-visible {
+	outline: 3px solid var(--hos-focus);
+	outline-offset: 2px;
+}
+.body {
+	display: grid;
+	gap: var(--hos-space-3);
+	padding: var(--hos-space-4);
+}

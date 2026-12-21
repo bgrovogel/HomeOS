@@ -1,0 +1,14 @@
+<dialog
+	#panel
+	class="hos-dialog"
+	[attr.aria-labelledby]="headingId"
+	(cancel)="onCancel($event)"
+>
+	<header>
+		<h2 [id]="headingId">{{ heading() }}</h2>
+		<button type="button" class="close" (click)="close()">Close</button>
+	</header>
+	<div class="body">
+		<ng-content />
+	</div>
+</dialog>
