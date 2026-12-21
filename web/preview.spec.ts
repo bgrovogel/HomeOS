@@ -1353,7 +1353,7 @@ test("recipes, favorites, portions and shopping review stay together", async ({
 
 	// Assert
 	await expect(
-		meals.getByLabel("Dinner"),
+		meals.getByLabel("Dinner", { exact: true }),
 		"Suggest dinner should choose the favorite that is not already planned",
 	).toHaveValue("Rice");
 	await meals.getByLabel("Planned servings").fill("6");

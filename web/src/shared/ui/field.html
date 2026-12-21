@@ -1,0 +1,13 @@
+<div class="hos-field">
+	<!-- biome-ignore lint/a11y/noLabelWithoutControl: The projected control owns the matching id. -->
+	<label [attr.for]="controlId()">{{ label() }}</label>
+	<div class="control">
+		<ng-content />
+	</div>
+	@if (hint()) {
+		<p class="hint" [id]="controlId() + '-hint'">{{ hint() }}</p>
+	}
+	@if (error()) {
+		<p class="error" role="alert">{{ error() }}</p>
+	}
+</div>

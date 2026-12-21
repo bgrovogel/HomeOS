@@ -1,0 +1,8 @@
+<button
+	type="button"
+	[attr.type]="type()"
+	[disabled]="disabled()"
+	[class]="'hos-button hos-button-' + variant()"
+>
+	<ng-content />
+</button>

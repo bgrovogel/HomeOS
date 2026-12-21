@@ -1,0 +1,31 @@
+<section class="account" [class.compact]="compact()" aria-label="This display">
+	<hos-avatar [label]="active()" [person]="slot()" />
+	<div class="copy">
+		<strong>{{ active() }}</strong>
+		<span>{{ themeLabel() }}</span>
+	</div>
+	<div class="actions">
+		<button type="button" (click)="openSwitch()">Switch profile</button>
+		<button
+			type="button"
+			[attr.aria-label]="toggleLabel()"
+			(click)="toggleTheme()"
+		>
+			{{ toggleLabel() }}
+		</button>
+		<a href="#settings">Appearance settings</a>
+	</div>
+</section>
+
+<hos-dialog
+	heading="Switch profile"
+	[open]="switchOpen()"
+	(closed)="closeSwitch()"
+>
+	@for (name of choices(); track name) {
+		<button type="button" class="choice" (click)="choose(name)">
+			<hos-avatar [label]="name" [person]="slotFor(name)" />
+			<span>{{ name }}</span>
+		</button>
+	}
+</hos-dialog>

@@ -72,8 +72,8 @@
 {{recipe.method}}</pre>
  <div class="actions">
  <button type="button" [attr.aria-label]="(recipe.favorite ? 'Unfavorite ' : 'Favorite ') + recipe.name" [disabled]="busy()" (click)="toggleFavorite(recipe)">{{recipe.favorite ? '★ Unfavorite' : '☆ Favorite'}}</button>
- <button type="button" [attr.aria-label]="'Plan ' + recipe.name" [disabled]="busy()" (click)="planRecipe(recipe)">Plan dinner</button>
- <button type="button" [attr.aria-label]="'Add ' + recipe.name + ' ingredients'" [disabled]="busy()" (click)="shopRecipe(recipe)">Add ingredients</button>
+ <button type="button" [attr.aria-label]="'Plan dinner: ' + recipe.name" [disabled]="busy()" (click)="planRecipe(recipe)">Plan dinner</button>
+ <button type="button" [attr.aria-label]="'Add ingredients: ' + recipe.name" [disabled]="busy()" (click)="shopRecipe(recipe)">Add ingredients</button>
  <button type="button" [attr.aria-label]="'Edit ' + recipe.name" [disabled]="busy()" (click)="edit(recipe)">Edit</button>
  <button type="button" [attr.aria-label]="'Delete ' + recipe.name" [disabled]="busy()" (click)="removing.set(recipe.name)">Delete</button>
  </div>

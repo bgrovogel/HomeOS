@@ -4,10 +4,12 @@ import {
 	computed,
 	DestroyRef,
 	type ElementRef,
+	effect,
 	inject,
 	signal,
 	viewChild,
 } from "@angular/core";
+import { SimulatedHome } from "../../shared/shell/simulated-home";
 import {
 	adjustTemperature,
 	applyScene,
@@ -61,6 +63,8 @@ function supportsWebgl(): boolean {
 })
 export class House {
 	private readonly destroyRef = inject(DestroyRef);
+	private readonly sharedHome = inject(SimulatedHome);
+	private appliedSharedScene: "day" | "evening" | "off" | undefined;
 	private readonly stage = viewChild.required<ElementRef<HTMLElement>>("stage");
 	private readonly labelLayer =
 		viewChild.required<ElementRef<HTMLElement>>("labelLayer");
@@ -92,6 +96,16 @@ export class House {
 			void this.start();
 		});
 		this.destroyRef.onDestroy(() => this.stopScene());
+		effect(() => {
+			const scene = this.sharedHome.scene();
+			const temperature = this.sharedHome.temperature();
+			if (scene !== this.appliedSharedScene) {
+				this.appliedSharedScene = scene;
+				this.change(applyScene(this.state(), scene));
+			}
+			if (this.state().temperature !== temperature)
+				this.change({ ...this.state(), temperature });
+		});
 	}
 
 	private async start() {
@@ -244,6 +258,8 @@ export class House {
 	}
 
 	protected scenePreset(scene: HomeScene) {
+		this.appliedSharedScene = scene;
+		this.sharedHome.applyScene(scene);
 		this.change(applyScene(this.state(), scene));
 	}
 
@@ -262,7 +278,9 @@ export class House {
 	}
 
 	protected temperature(delta: number) {
-		this.change(adjustTemperature(this.state(), delta));
+		const next = adjustTemperature(this.state(), delta);
+		this.sharedHome.setTemperature(next.temperature);
+		this.change(next);
 	}
 
 	protected usePlan(plan: boolean) {

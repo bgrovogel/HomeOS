@@ -1,0 +1,178 @@
+<div class="shell" [attr.data-shell-layout]="layout()">
+	<a class="skip" href="#dashboard-main" (click)="skipToContent($event)"
+		>Skip to content</a
+	>
+	<div class="rail" [hidden]="layout() === 'phone'">
+		<nav aria-label="Dashboard">
+		@if (layout() === "desktop") {
+			@for (group of groups(); track group.id) {
+				<section class="group">
+					<h2>{{ group.label }}</h2>
+					@for (item of group.items; track item.id) {
+						<a
+							href="#{{ item.id }}"
+							[attr.aria-current]="route() === item.id ? 'page' : null"
+						>
+							<hos-icon [name]="iconName(item.id)" />
+							<span>{{ item.label }}</span>
+						</a>
+					}
+				</section>
+			}
+		} @else {
+			@for (item of navigation(); track item.id) {
+				<a
+					href="#{{ item.id }}"
+					[attr.aria-current]="route() === item.id ? 'page' : null"
+				>
+					<hos-icon [name]="iconName(item.id)" />
+					<span>{{ item.label }}</span>
+				</a>
+			}
+		}
+		</nav>
+		@defer (on immediate) {
+			<homeos-account-panel
+				[themePreference]="themePreference()"
+				[themeMode]="themeMode()"
+				[compact]="layout() === 'wall'"
+				(themeChange)="changeTheme($event)"
+			/>
+		}
+	</div>
+	<div class="workspace">
+		<header class="top">
+			<a class="brand" href="#overview" aria-label="HomeOS overview">
+				<hos-icon name="house" />
+				<span>HomeOS</span>
+			</a>
+			<fieldset class="home-strip">
+				<legend class="sr">Home control</legend>
+				<button type="button" class="pill" (click)="openScenes()">
+					<hos-icon name="sunset" />
+					<span>Scenes</span>
+				</button>
+				<button type="button" class="pill" (click)="openClimate()">
+					<hos-icon name="thermometer" />
+					<span>Climate {{ home.temperature() }}°F</span>
+				</button>
+				<button type="button" class="pill" (click)="openMedia()">
+					<hos-icon name="music" />
+					<span>{{ home.mediaPlaying() ? "Media playing" : "Media" }}</span>
+				</button>
+				<button type="button" class="pill" (click)="openSecurity()">
+					<hos-icon name="shield" />
+					<span>{{ home.armed() ? "Security armed" : "Security open" }}</span>
+				</button>
+			</fieldset>
+			<div class="tools">
+				<button type="button" class="add" (click)="openAdd()">
+					<hos-icon name="plus" />
+					<span>Add</span>
+				</button>
+				@if (layout() === "phone") {
+					<button type="button" class="account-trigger" (click)="openAccount()">
+						This display
+					</button>
+				}
+			</div>
+		</header>
+		<div class="assistant-slot">
+			<ng-content select="[shell-tools]" />
+		</div>
+		<div class="page" id="main">
+			<ng-content />
+		</div>
+	</div>
+	<nav
+		class="tabs"
+		aria-label="Dashboard tabs"
+		[hidden]="layout() !== 'phone'"
+	>
+		@for (item of tabs(); track item.id) {
+			<a
+				href="#{{ item.id }}"
+				[attr.aria-current]="route() === item.id ? 'page' : null"
+			>
+				<hos-icon [name]="iconName(item.id)" />
+				<span>{{ item.label }}</span>
+			</a>
+		}
+		<button type="button" class="more" (click)="openMore()">
+			<hos-icon name="ellipsis" />
+			<span>More</span>
+		</button>
+	</nav>
+</div>
+
+<hos-dialog heading="Quick add" [open]="addOpen()" (closed)="closeAdd()">
+	<a href="#calendar" (click)="closeAdd()">New event</a>
+	<a href="#chores" (click)="closeAdd()">Add a chore</a>
+	<a href="#meals" (click)="closeAdd()">Plan a dinner</a>
+	<a href="#groceries" (click)="closeAdd()">Add a grocery</a>
+	<a href="#house" (click)="closeAdd()">Run a scene</a>
+</hos-dialog>
+
+<hos-dialog heading="More" [open]="moreOpen()" (closed)="closeMore()">
+	@for (item of moreItems(); track item.id) {
+		<a href="#{{ item.id }}" (click)="closeMore()">{{ item.label }}</a>
+	}
+	<button type="button" class="choice" (click)="openAccountFromMore()">
+		This display
+	</button>
+</hos-dialog>
+
+<hos-dialog
+	heading="This display"
+	[open]="accountOpen()"
+	(closed)="closeAccount()"
+>
+	@defer (on immediate) {
+		<homeos-account-panel
+			[themePreference]="themePreference()"
+			[themeMode]="themeMode()"
+			(themeChange)="changeTheme($event)"
+		/>
+	}
+</hos-dialog>
+
+<hos-dialog heading="Scenes" [open]="sceneOpen()" (closed)="closeScenes()">
+	<hos-button variant="secondary" (click)="applyScene('day')"
+		>Apply day scene</hos-button
+	>
+	<hos-button variant="primary" (click)="applyScene('evening')"
+		>Apply evening scene</hos-button
+	>
+	<hos-button variant="danger" (click)="applyScene('off')"
+		>Apply all lights off</hos-button
+	>
+</hos-dialog>
+
+<hos-dialog heading="Climate" [open]="climateOpen()" (closed)="closeClimate()">
+	<p>Simulated target {{ home.temperature() }}°F</p>
+	<hos-button variant="secondary" (click)="nudgeClimate(-1)"
+		>Lower climate</hos-button
+	>
+	<hos-button variant="primary" (click)="nudgeClimate(1)"
+		>Raise climate</hos-button
+	>
+	<a href="#house" (click)="closeClimate()">Open 3D house</a>
+</hos-dialog>
+
+<hos-dialog heading="Media" [open]="mediaOpen()" (closed)="closeMedia()">
+	<hos-button variant="primary" (click)="toggleMedia()">{{
+		home.mediaPlaying() ? "Pause media" : "Play media"
+	}}</hos-button>
+	<a href="#devices" (click)="closeMedia()">Open devices</a>
+</hos-dialog>
+
+<hos-dialog
+	heading="Security"
+	[open]="securityOpen()"
+	(closed)="closeSecurity()"
+>
+	<hos-button variant="primary" (click)="toggleArmed()">{{
+		home.armed() ? "Disarm security" : "Arm security"
+	}}</hos-button>
+	<a href="#cameras" (click)="closeSecurity()">Open cameras</a>
+</hos-dialog>

@@ -281,16 +281,27 @@ test.describe("3D house with WebGL", () => {
 				page.locator("[data-renderer]"),
 				"The scene should start the WebGL renderer",
 			).toHaveAttribute("data-renderer", "webgl", { timeout: 15000 });
+			await expect(
+				page.getByRole("region", { name: "This display" }),
+				"The display account block should finish loading before the motion check",
+			).toBeVisible();
 			// Act
 			await page.emulateMedia({ reducedMotion: "reduce" });
-			await page.waitForTimeout(3000);
-			const settled = Number(await stage.getAttribute("data-frames"));
-			await page.waitForTimeout(1000);
 			// Assert
-			expect(
-				Number(await stage.getAttribute("data-frames")),
-				"A live reduced-motion setting should stop the fan animation",
-			).toBe(settled);
+			await expect
+				.poll(
+					async () => {
+						const first = Number(await stage.getAttribute("data-frames"));
+						await page.waitForTimeout(1000);
+						return Number(await stage.getAttribute("data-frames")) === first;
+					},
+					{
+						timeout: 10000,
+						message:
+							"A live reduced-motion setting should stop the fan animation",
+					},
+				)
+				.toBe(true);
 		});
 
 		test("keeps animating the running fan", async ({ page }) => {
