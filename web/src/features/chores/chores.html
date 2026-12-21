@@ -1,41 +1,176 @@
-<section aria-labelledby="chores-heading">
- <h1 id="chores-heading">Chores</h1>
- <button type="button" [attr.aria-expanded]="managing()" (click)="managing.set(!managing())">{{managing() ? 'Close chore library' : 'Manage chores'}}</button>
- <div class="chores-filters">
- <label for="chore-date">Chore date</label>
- <input id="chore-date" type="date" #date [value]="day()" [disabled]="saving() !== null" (change)="chooseDay(date.value)" />
- <label for="chore-owner">Chore profile</label>
- <select id="chore-owner" #profile [disabled]="saving() !== null" (change)="owner.set(profile.value)">
- @for(name of owners(); track name){
- <option [value]="name" [selected]="owner() === name">{{name}}</option>
- }
- </select>
- </div>
- @if(completionError()){<p role="alert">{{completionError()}}</p>}
- @if(loading()){<p aria-live="polite">Loading chores…</p>}
- @else if(error()){
- <p role="alert">Could not load chores.</p>
- <button type="button" (click)="retry()">Retry</button>
- }
- @else if(items().length){
- <ul>
- @for(item of items(); track item.id){
- <li><strong>{{item.name}}</strong> · {{item.person}} · {{item.points}} points · {{item.completed ? 'Done' : 'Open'}}
- @if(item.completed){
- <button type="button" [attr.aria-label]="'Undo ' + item.name" [disabled]="saving() !== null" (click)="undoTarget.set(item.id)">Undo</button>
- @if(undoTarget() === item.id){
- <p>Remove the points earned for this occurrence?</p>
- <button type="button" [disabled]="saving() !== null" (click)="undo(item.id)">Confirm undo</button>
- <button type="button" [disabled]="saving() !== null" (click)="undoTarget.set(null)">Keep completion</button>
- }
- }
- @if(!item.completed && canComplete()){
- <button type="button" [attr.aria-label]="'Complete ' + item.name" [disabled]="saving() !== null" (click)="complete(item.id)">Complete</button>
- }
- </li>
- }
- </ul>
- }
- @else{<p aria-live="polite">No chores scheduled for this day.</p>}
- @if(managing()){<homeos-chore-editor [selectedDay]="day()" (changed)="retry()" />}
+<section class="chores" aria-labelledby="chores-heading">
+	<header class="page-head">
+		<div>
+			<h1 id="chores-heading">Chores</h1>
+			<p class="summary">
+				{{ remaining() }} remaining · {{ earned() }}
+				{{ earned() === 1 ? "point" : "points" }} earned
+			</p>
+		</div>
+		<div class="head-actions">
+			<a class="rewards-link" href="#rewards">Rewards</a>
+			<button
+				type="button"
+				class="action"
+				[attr.aria-expanded]="managing()"
+				(click)="managing.set(!managing())"
+			>
+				{{ managing() ? "Close chore library" : "Manage chores" }}
+			</button>
+		</div>
+	</header>
+	<div class="toolbar">
+		<label class="date-field" for="chore-date"
+			>Chore date
+			<input
+				id="chore-date"
+				type="date"
+				#date
+				[value]="day()"
+				[disabled]="saving() !== null"
+				(change)="chooseDay(date.value)"
+		/></label>
+		<fieldset class="people" aria-label="Chore profile">
+			<legend class="sr-only">Chore profile</legend>
+			@for (name of owners(); track name) {
+				<button
+					type="button"
+					class="person-chip"
+					[attr.data-person]="name === 'Everyone' ? null : slotFor(name)"
+					[attr.aria-pressed]="owner() === name"
+					[disabled]="saving() !== null"
+					(click)="owner.set(name)"
+				>
+					@if (name !== "Everyone") {
+						<hos-avatar [label]="name" [person]="slotFor(name)" />
+					}
+					<hos-chip [pressed]="owner() === name">{{ name }}</hos-chip>
+				</button>
+			}
+		</fieldset>
+	</div>
+	@if (completionError()) {
+		<hos-status-message tone="danger">{{ completionError() }}</hos-status-message>
+	}
+	@if (loading()) {
+		<hos-status-message>Loading chores…</hos-status-message>
+	} @else if (error()) {
+		<hos-status-message tone="danger">Could not load chores.</hos-status-message>
+		<hos-button type="button" (click)="retry()">Retry</hos-button>
+	} @else if (items().length) {
+		<div class="person-grid" data-person-grid>
+			@for (group of groups(); track group.person) {
+				<hos-card>
+					<article
+						class="person-card"
+						[attr.data-person-card]="group.person"
+						[attr.data-person]="group.slot"
+					>
+						<header
+							class="person-header"
+							data-person-header
+							[attr.data-person]="group.slot"
+						>
+							<hos-avatar [label]="group.person" [person]="group.slot" />
+							<div>
+								<h2>{{ group.person }}</h2>
+								<p>
+									{{ group.balance }}
+									{{ group.balance === 1 ? "star" : "stars" }}
+								</p>
+							</div>
+						</header>
+						<p class="progress-label">
+							{{ group.done }} of {{ group.chores.length }} done
+						</p>
+						<div
+							class="progress"
+							role="progressbar"
+							[attr.aria-valuemin]="0"
+							[attr.aria-valuemax]="group.chores.length"
+							[attr.aria-valuenow]="group.done"
+							[attr.aria-label]="group.person + ' chore progress'"
+						>
+							<span
+								[attr.data-person]="group.slot"
+								[style.width.%]="
+									group.chores.length
+										? (group.done / group.chores.length) * 100
+										: 0
+								"
+							></span>
+						</div>
+						<ul class="chore-list">
+							@for (item of group.chores; track item.id) {
+								<li class="chore-row" [class.done]="item.completed">
+									@if (!item.completed && canComplete()) {
+										<button
+											type="button"
+											class="toggle"
+											[attr.aria-label]="'Complete ' + item.name"
+											[disabled]="saving() !== null"
+											(click)="complete(item.id)"
+										></button>
+									} @else {
+										<span class="toggle done" aria-hidden="true">
+											<hos-icon name="circle-check" />
+										</span>
+									}
+									<div class="chore-copy">
+										<strong>{{ item.name }}</strong>
+										<p>
+											{{ item.person }} ·
+											{{ item.completed ? "Done" : "Open" }}
+										</p>
+									</div>
+									<span class="points">{{ item.points }} pts</span>
+									@if (item.completed) {
+										<button
+											type="button"
+											class="action"
+											[attr.aria-label]="'Undo ' + item.name"
+											[disabled]="saving() !== null"
+											(click)="undoTarget.set(item.id)"
+										>
+											Undo
+										</button>
+									}
+								</li>
+							}
+						</ul>
+						<hos-button
+							type="button"
+							(click)="managing.set(true)"
+							>+ Add a chore</hos-button
+						>
+					</article>
+				</hos-card>
+			}
+		</div>
+	} @else {
+		<hos-status-message>No chores scheduled for this day.</hos-status-message>
+	}
+	@if (managing()) {
+		<homeos-chore-editor [selectedDay]="day()" (changed)="retry()" />
+	}
+	<hos-dialog
+		heading="Undo completion"
+		[open]="undoTarget() !== null"
+		(closed)="undoTarget.set(null)"
+	>
+		<p>Remove the points earned for this occurrence?</p>
+		<hos-button
+			variant="primary"
+			type="button"
+			[disabled]="saving() !== null"
+			(click)="undo(undoTarget()!)"
+			>Confirm undo</hos-button
+		>
+		<hos-button
+			type="button"
+			[disabled]="saving() !== null"
+			(click)="undoTarget.set(null)"
+			>Keep completion</hos-button
+		>
+	</hos-dialog>
 </section>

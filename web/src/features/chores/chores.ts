@@ -8,6 +8,14 @@ import {
 } from "@angular/core";
 import * as v from "valibot";
 import { hosting, profileOwners } from "../../core/hosting";
+import { Avatar } from "../../shared/ui/avatar";
+import { Button } from "../../shared/ui/button";
+import { Card } from "../../shared/ui/card";
+import { Chip } from "../../shared/ui/chip";
+import { Dialog } from "../../shared/ui/dialog";
+import { Icon } from "../../shared/ui/icon";
+import { personSlotFor } from "../../shared/ui/person";
+import { StatusMessage } from "../../shared/ui/status-message";
 import { ChoreEditor } from "./chore-editor";
 
 const occurrences = v.array(
@@ -19,10 +27,21 @@ const occurrences = v.array(
 		completed: v.boolean(),
 	}),
 );
+const balanceShape = v.object({ balance: v.number() });
+type Occurrence = v.InferOutput<typeof occurrences>[number];
 
 @Component({
 	selector: "homeos-chores",
-	imports: [ChoreEditor],
+	imports: [
+		Avatar,
+		Button,
+		Card,
+		Chip,
+		ChoreEditor,
+		Dialog,
+		Icon,
+		StatusMessage,
+	],
 	templateUrl: "./chores.html",
 	styleUrl: "./chores.css",
 })
@@ -40,13 +59,47 @@ export class Chores {
 		...this.profileNames(),
 	]);
 	protected readonly owner = signal("Everyone");
-	protected readonly items = signal<v.InferOutput<typeof occurrences>>([]);
+	protected readonly items = signal<Occurrence[]>([]);
+	protected readonly balances = signal<ReadonlyMap<string, number>>(new Map());
 	protected readonly loading = signal(true);
 	protected readonly error = signal(false);
 	protected readonly managing = signal(false);
 	protected readonly saving = signal<string | null>(null);
 	protected readonly undoTarget = signal<string | null>(null);
 	protected readonly completionError = signal("");
+	protected readonly remaining = computed(
+		() => this.items().filter((item) => !item.completed).length,
+	);
+	protected readonly earned = computed(() =>
+		this.items()
+			.filter((item) => item.completed)
+			.reduce((total, item) => total + item.points, 0),
+	);
+	protected readonly groups = computed(() => {
+		const order = ["Family", ...this.profileNames()];
+		const grouped = new Map<string, Occurrence[]>();
+		for (const item of this.items()) {
+			const list = grouped.get(item.person) ?? [];
+			list.push(item);
+			grouped.set(item.person, list);
+		}
+		return [...grouped.entries()]
+			.sort((left, right) => {
+				const leftRank = order.indexOf(left[0]);
+				const rightRank = order.indexOf(right[0]);
+				return (
+					(leftRank < 0 ? order.length : leftRank) -
+					(rightRank < 0 ? order.length : rightRank)
+				);
+			})
+			.map(([person, chores]) => ({
+				person,
+				chores,
+				done: chores.filter((chore) => chore.completed).length,
+				slot: personSlotFor(person, this.profileNames()),
+				balance: this.balances().get(person) ?? 0,
+			}));
+	});
 	private readonly lifecycle = new AbortController();
 	private readonly version = signal(0);
 
@@ -62,6 +115,11 @@ export class Chores {
 			cleanup(() => controller.abort());
 			void this.load(query, controller.signal);
 		});
+	}
+
+	/** Person colour slot for a household profile, independent of the display name. */
+	protected slotFor(person: string) {
+		return personSlotFor(person, this.profileNames());
 	}
 
 	protected chooseDay(value: string) {
@@ -137,10 +195,34 @@ export class Chores {
 			if (!response.ok) throw new Error();
 			const items = v.parse(occurrences, await response.json());
 			if (!signal.aborted) this.items.set(items);
+			await this.loadBalances(signal);
 		} catch {
 			if (!signal.aborted) this.error.set(true);
 		} finally {
 			if (!signal.aborted) this.loading.set(false);
 		}
+	}
+
+	private async loadBalances(signal: AbortSignal) {
+		const owners = ["Family", ...this.profileNames()];
+		const next = new Map<string, number>();
+		await Promise.all(
+			owners.map(async (owner) => {
+				try {
+					const response = await fetch(
+						`/api/v1/household/rewards?${new URLSearchParams({ owner })}`,
+						{
+							cache: "no-store",
+							signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
+						},
+					);
+					if (!response.ok) return;
+					next.set(owner, v.parse(balanceShape, await response.json()).balance);
+				} catch {
+					/* Keep the last known balance when a profile total cannot load. */
+				}
+			}),
+		);
+		if (!signal.aborted) this.balances.set(next);
 	}
 }

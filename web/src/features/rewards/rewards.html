@@ -1,58 +1,211 @@
-<section aria-labelledby="rewards-heading">
- <h1 id="rewards-heading">Rewards</h1>
- <label for="points-owner">Points for</label>
- <select id="points-owner" #person [disabled]="busy()" (change)="switchOwner(person.value)">
- @for(name of owners(); track name){
- <option [value]="name" [selected]="name === owner()">{{name}}</option>
- }
- </select>
- @if(board(); as rewards){
- <p aria-live="polite">{{rewards.balance}} {{rewards.balance === 1 ? 'point' : 'points'}}</p>
- <h2>Reward catalog</h2>
- <button type="button" [disabled]="busy()" (click)="edit()">Add reward</button>
- @if(rewards.rewards.length){
- <ul>
- @for(offer of rewards.rewards; track offer.id){
- <li>
- <strong>{{offer.name}}</strong> · {{offer.points}} points
- <button type="button" [attr.aria-label]="'Redeem ' + offer.name" [disabled]="busy() || offer.points > rewards.balance" (click)="choose(offer, 'redeem')">Redeem</button>
- <button type="button" [attr.aria-label]="'Edit ' + offer.name" [disabled]="busy()" (click)="edit(offer)">Edit</button>
- <button type="button" [attr.aria-label]="'Remove ' + offer.name" [disabled]="busy()" (click)="choose(offer, 'remove')">Remove</button>
- </li>
- }
- </ul>
- } @else {<p>No rewards yet.</p>}
- @if(draft(); as offer){
- <form #form (submit)="$event.preventDefault(); save(form, offer.id)">
- <label for="reward-name">Reward name</label>
- <input id="reward-name" name="name" type="text" [value]="offer.name" maxlength="120" required />
- <label for="reward-cost">Reward cost</label>
- <input id="reward-cost" name="points" type="number" [value]="offer.points" min="1" max="10000" required />
- <button type="submit" [disabled]="busy()">Save reward</button>
- <button type="button" [disabled]="busy()" (click)="cancel()">Cancel</button>
- </form>
- }
- @if(action(); as pending){
- <p>{{pending.kind === 'redeem' ? 'Redeem' : pending.kind === 'undo' ? 'Undo' : 'Remove'}} {{pending.name}}?</p>
- <button type="button" [disabled]="busy()" (click)="confirm(pending)">{{pending.kind === 'redeem' ? 'Confirm redemption' : pending.kind === 'undo' ? 'Confirm undo' : 'Confirm removal'}}</button>
- <button type="button" [disabled]="busy()" (click)="cancel()">Cancel</button>
- }
- <h2>Points history</h2>
- @if(rewards.history.length){
- <ul>
- @for(entry of rewards.history; track $index){
- <li>{{entry.name}} · {{entry.day}} · {{entry.points > 0 ? '+' : ''}}{{entry.points}} points
- @if(entry.id && entry.name && (entry.job || 0 > entry.points)){
- <button type="button" [attr.aria-label]="'Undo ' + entry.name" [disabled]="busy()" (click)="chooseUndo(entry)">Undo</button>
- }
- </li>
- }
- </ul>
- } @else {<p>No points activity yet.</p>}
- } @else if(loading()) {
- <p aria-live="polite">Loading rewards…</p>
- } @else {
- <button type="button" (click)="retry()">Retry rewards</button>
- }
- @if(error()){<p role="alert">{{error()}}</p>}
+<section class="rewards" aria-labelledby="rewards-heading">
+	<header class="page-head">
+		<div>
+			<h1 id="rewards-heading">Rewards</h1>
+			<p class="subtitle">Redeem stars for family treats and keep a points history.</p>
+		</div>
+		<button
+			type="button"
+			class="action primary"
+			[disabled]="busy()"
+			(click)="edit()"
+		>
+			+ Add reward
+		</button>
+	</header>
+	<fieldset class="people" aria-label="Points for">
+		<legend class="sr-only">Points for</legend>
+		@for (name of owners(); track name) {
+			<button
+				type="button"
+				class="person-chip"
+				[attr.data-person]="slotFor(name)"
+				[attr.aria-pressed]="owner() === name"
+				[disabled]="busy()"
+				(click)="switchOwner(name)"
+			>
+				<hos-avatar [label]="name" [person]="slotFor(name)" />
+				<hos-chip [pressed]="owner() === name">
+					{{ name }} · {{ balances().get(name) ?? 0 }}
+					{{ (balances().get(name) ?? 0) === 1 ? "pt" : "pts" }}
+				</hos-chip>
+			</button>
+		}
+	</fieldset>
+	@if (board(); as rewards) {
+		<p class="balance" aria-live="polite">
+			{{ rewards.balance }} {{ rewards.balance === 1 ? "point" : "points" }}
+		</p>
+		<div class="reward-grid" data-reward-grid>
+			<hos-card label="Reward catalog">
+				<h2>Reward catalog</h2>
+				@if (rewards.rewards.length) {
+					<ul class="catalog">
+						@for (offer of rewards.rewards; track offer.id) {
+							<li>
+								<div class="offer">
+									<strong>{{ offer.name }}</strong>
+									<span class="points">{{ offer.points }} stars</span>
+								</div>
+								<div class="offer-actions">
+									<button
+										type="button"
+										class="action primary"
+										[attr.aria-label]="'Redeem ' + offer.name"
+										[disabled]="busy() || offer.points > rewards.balance"
+										(click)="choose(offer, 'redeem')"
+									>
+										Redeem
+									</button>
+									@if (offer.points > rewards.balance) {
+										<p class="shortfall">Not enough points yet.</p>
+									}
+									<button
+										type="button"
+										class="icon-btn"
+										[attr.aria-label]="'Edit ' + offer.name"
+										[disabled]="busy()"
+										(click)="edit(offer)"
+									>
+										<hos-icon name="pencil" />
+									</button>
+									<button
+										type="button"
+										class="icon-btn"
+										[attr.aria-label]="'Remove ' + offer.name"
+										[disabled]="busy()"
+										(click)="choose(offer, 'remove')"
+									>
+										<hos-icon name="trash-2" />
+									</button>
+								</div>
+							</li>
+						}
+					</ul>
+				} @else {
+					<hos-status-message>No rewards yet.</hos-status-message>
+				}
+			</hos-card>
+			<hos-card label="Points history">
+				<h2>Points history</h2>
+				@if (rewards.history.length) {
+					<ul class="history">
+						@for (entry of rewards.history; track $index) {
+							<li>
+								<hos-avatar [label]="owner()" [person]="slotFor(owner())" />
+								<div class="history-copy">
+									<strong>{{ entry.name }}</strong>
+									<p>{{ owner() }} · {{ entry.day }}</p>
+								</div>
+								<span
+									class="delta"
+									[class.plus]="entry.points > 0"
+									[class.minus]="entry.points < 0"
+									>{{ entry.points > 0 ? "+" : "" }}{{ entry.points }}</span
+								>
+								@if (entry.id && entry.name && (entry.job || 0 > entry.points)) {
+									<button
+										type="button"
+										class="action"
+										[attr.aria-label]="'Undo ' + entry.name"
+										[disabled]="busy()"
+										(click)="chooseUndo(entry)"
+									>
+										Undo
+									</button>
+								}
+							</li>
+						}
+					</ul>
+				} @else {
+					<hos-status-message>No points activity yet.</hos-status-message>
+				}
+			</hos-card>
+		</div>
+	} @else if (loading()) {
+		<hos-status-message>Loading rewards…</hos-status-message>
+	} @else {
+		<hos-status-message tone="danger">Could not load rewards.</hos-status-message>
+		<hos-button type="button" (click)="retry()">Retry rewards</hos-button>
+	}
+	@if (error()) {
+		<hos-status-message tone="danger">{{ error() }}</hos-status-message>
+	}
+	<hos-dialog
+		[heading]="draft()?.id ? 'Edit reward' : 'Add reward'"
+		[open]="draft() !== null"
+		(closed)="cancel()"
+	>
+		@if (draft(); as offer) {
+			<form #form (submit)="$event.preventDefault(); save(form, offer.id)">
+				<hos-field label="Reward name" controlId="reward-name">
+					<input
+						id="reward-name"
+						name="name"
+						type="text"
+						[value]="offer.name"
+						maxlength="120"
+						required
+					/>
+				</hos-field>
+				<hos-field label="Reward cost" controlId="reward-cost">
+					<input
+						id="reward-cost"
+						name="points"
+						type="number"
+						[value]="offer.points"
+						min="1"
+						max="10000"
+						required
+					/>
+				</hos-field>
+				<hos-button variant="primary" type="submit" [disabled]="busy()"
+					>Save reward</hos-button
+				>
+				<hos-button type="button" [disabled]="busy()" (click)="cancel()"
+					>Cancel</hos-button
+				>
+			</form>
+		}
+	</hos-dialog>
+	<hos-dialog
+		[heading]="
+			action()?.kind === 'redeem'
+				? 'Redeem reward'
+				: action()?.kind === 'undo'
+					? 'Undo points'
+					: 'Remove reward'
+		"
+		[open]="action() !== null"
+		(closed)="cancel()"
+	>
+		@if (action(); as pending) {
+			<p>
+				{{
+					pending.kind === "redeem"
+						? "Redeem"
+						: pending.kind === "undo"
+							? "Undo"
+							: "Remove"
+				}}
+				{{ pending.name }}?
+			</p>
+			<hos-button
+				variant="primary"
+				type="button"
+				[disabled]="busy()"
+				(click)="confirm(pending)"
+				>{{
+					pending.kind === "redeem"
+						? "Confirm redemption"
+						: pending.kind === "undo"
+							? "Confirm undo"
+							: "Confirm removal"
+				}}</hos-button
+			>
+			<hos-button type="button" [disabled]="busy()" (click)="cancel()"
+				>Cancel</hos-button
+			>
+		}
+	</hos-dialog>
 </section>

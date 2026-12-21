@@ -9,6 +9,12 @@ import {
 } from "@angular/core";
 import * as v from "valibot";
 import { profileOwners } from "../../core/hosting";
+import { Button } from "../../shared/ui/button";
+import { Card } from "../../shared/ui/card";
+import { Dialog } from "../../shared/ui/dialog";
+import { Field } from "../../shared/ui/field";
+import { Icon } from "../../shared/ui/icon";
+import { StatusMessage } from "../../shared/ui/status-message";
 
 const shape = v.strictObject({
 	id: v.string(),
@@ -23,6 +29,7 @@ const endpoint = "/api/v1/household/chores";
 
 @Component({
 	selector: "homeos-chore-editor",
+	imports: [Button, Card, Dialog, Field, Icon, StatusMessage],
 	templateUrl: "./chore-editor.html",
 	styleUrl: "./chore-editor.css",
 })

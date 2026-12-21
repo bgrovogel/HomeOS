@@ -8,6 +8,15 @@ import {
 } from "@angular/core";
 import * as v from "valibot";
 import { profileOwners } from "../../core/hosting";
+import { Avatar } from "../../shared/ui/avatar";
+import { Button } from "../../shared/ui/button";
+import { Card } from "../../shared/ui/card";
+import { Chip } from "../../shared/ui/chip";
+import { Dialog } from "../../shared/ui/dialog";
+import { Field } from "../../shared/ui/field";
+import { Icon } from "../../shared/ui/icon";
+import { personSlotFor } from "../../shared/ui/person";
+import { StatusMessage } from "../../shared/ui/status-message";
 
 const offerShape = v.object({
 	id: v.string(),
@@ -37,6 +46,7 @@ type Action = {
 
 @Component({
 	selector: "homeos-rewards",
+	imports: [Avatar, Button, Card, Chip, Dialog, Field, Icon, StatusMessage],
 	templateUrl: "./rewards.html",
 	styleUrl: "./rewards.css",
 })
@@ -44,6 +54,7 @@ export class Rewards {
 	private readonly names = inject(profileOwners);
 	protected readonly owners = computed(() => ["Family", ...this.names()]);
 	protected readonly owner = signal("Family");
+	protected readonly balances = signal<ReadonlyMap<string, number>>(new Map());
 	protected readonly board = signal<v.InferOutput<typeof boardShape> | null>(
 		null,
 	);
@@ -64,6 +75,11 @@ export class Rewards {
 			cleanup(() => request.abort());
 			void this.load(owner, request.signal);
 		});
+	}
+
+	/** Person colour slot for a household profile, independent of the display name. */
+	protected slotFor(person: string) {
+		return personSlotFor(person, this.names());
 	}
 
 	protected switchOwner(owner: string) {
@@ -180,10 +196,33 @@ export class Rewards {
 			if (!response.ok) throw new Error();
 			const board = v.parse(boardShape, await response.json());
 			if (!signal.aborted) this.board.set(board);
+			await this.loadBalances(signal);
 		} catch {
 			if (!signal.aborted) this.error.set("Could not load rewards.");
 		} finally {
 			if (!signal.aborted) this.loading.set(false);
 		}
+	}
+
+	private async loadBalances(signal: AbortSignal) {
+		const next = new Map<string, number>();
+		await Promise.all(
+			this.owners().map(async (owner) => {
+				try {
+					const response = await fetch(
+						`${endpoint}?${new URLSearchParams({ owner })}`,
+						{
+							cache: "no-store",
+							signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
+						},
+					);
+					if (!response.ok) return;
+					next.set(owner, v.parse(boardShape, await response.json()).balance);
+				} catch {
+					/* Keep the selected board visible when another balance cannot load. */
+				}
+			}),
+		);
+		if (!signal.aborted) this.balances.set(next);
 	}
 }
