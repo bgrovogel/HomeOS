@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from "@angular/core";
 import { bootstrapApplication } from "@angular/platform-browser";
 import { routes } from "./dashboard-routes";
 import { hosting, profileOwners, readHosting } from "./src/core/hosting";
+import { ThemeService } from "./src/core/theme/theme.service";
 import { Assistant } from "./src/features/assistant/assistant";
 import { Agenda } from "./src/features/calendar/agenda";
 import { formatDay, parseRange } from "./src/features/calendar/contract";
@@ -71,7 +72,11 @@ const panelRoutes: Partial<Record<Panel, string>> = {
 })
 class CalendarPreview {
 	protected readonly host = inject(hosting);
-	protected readonly temporary = signal(false);
+	private readonly themes = inject(ThemeService);
+	private readonly layoutTemporary = signal(false);
+	protected readonly temporary = computed(
+		() => this.layoutTemporary() || this.themes.storageBlocked(),
+	);
 	protected readonly calendarVersion = signal(0);
 	protected readonly refreshCalendar = (version: number) => version + 1;
 	private readonly localCameras =
@@ -155,9 +160,8 @@ class CalendarPreview {
 		(panel) => panel !== "Cameras" || this.localCameras,
 	);
 	protected readonly panels = signal(this.initialOrder());
-	protected readonly theme = signal(
-		this.readSetting("theme") === "light" ? "light" : "dark",
-	);
+	protected readonly theme = this.themes.resolvedMode;
+	protected readonly themePreference = this.themes.preference;
 	protected readonly widths = signal<Record<Panel, PanelWidth>>({
 		"Import preview": this.readWidth("Import preview"),
 		Calendar: this.readWidth("Calendar"),
@@ -268,7 +272,7 @@ class CalendarPreview {
 		try {
 			return localStorage.getItem(`homeos.preview.${key}.v1`);
 		} catch {
-			this.temporary.set(true);
+			this.layoutTemporary.set(true);
 			return null;
 		}
 	}
@@ -277,7 +281,7 @@ class CalendarPreview {
 		try {
 			localStorage.setItem(`homeos.preview.${key}.v1`, value);
 		} catch {
-			this.temporary.set(true);
+			this.layoutTemporary.set(true);
 		}
 	}
 
@@ -294,9 +298,7 @@ class CalendarPreview {
 	}
 
 	protected setTheme(value: string) {
-		if (value !== "dark" && value !== "light") return;
-		this.theme.set(value);
-		this.saveSetting("theme", value);
+		this.themes.setPreference(value);
 	}
 
 	private initialOrder(): Panel[] {

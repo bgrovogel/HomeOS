@@ -176,6 +176,7 @@ Within each stage, take one user-visible improvement or defect at a time. Keep b
 - [ ] UI-10 Test phone, tablet, portrait wall display and desktop layouts at large text sizes
 - [ ] UI-11 Support dark, light, high-contrast and reduced-motion preferences
 - [ ] UI-12 Show consistent offline, stale, empty, loading and retry states
+- [ ] UI-13 Tokens foundation and ThemeService with built-in Soft Violet (issue #88). Slice 1 of the owner-directed UI overhaul: vendored fonts and icons, no-flash mode boot, legacy variable shim and raw-colour CI checks.
 
 <a id="voice"></a>
 

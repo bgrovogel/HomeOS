@@ -569,8 +569,8 @@ test("screen display settings survive reload and stay usable on a narrow display
 		await otherPage.goto(page.url());
 		await expect(
 			otherPage.getByLabel("Theme", { exact: true }),
-			"A separate browser profile should start in dark mode",
-		).toHaveValue("dark");
+			"A separate browser profile should follow the device colour mode",
+		).toHaveValue("system");
 		await expect(
 			otherPage.getByLabel("Calendar width"),
 			"A separate browser profile should start with full-width panels",

@@ -1,0 +1,394 @@
+/* HomeOS tokens: Soft Violet only (the built-in default).
+   Layers: reference (--hos-ref-*, internal to this file) -> semantic (--hos-*, the only colour layer components read). */
+@layer hos-tokens, hos-base, hos-components;
+@layer hos-tokens {
+	:root {
+		--hos-ref-sv-light-bg: #f5f4fa;
+		--hos-ref-sv-light-surface: #ffffff;
+		--hos-ref-sv-light-surface-raised: #eceaf4;
+		--hos-ref-sv-light-border: #d8d5e6;
+		--hos-ref-sv-light-border-strong: #848297;
+		--hos-ref-sv-light-text: #16141f;
+		--hos-ref-sv-light-text-muted: #524f68;
+		--hos-ref-sv-light-accent: #6a3fd4;
+		--hos-ref-sv-light-on-accent: #ffffff;
+		--hos-ref-sv-light-accent-soft: #eeecff;
+		--hos-ref-sv-light-on-accent-soft: #50349c;
+		--hos-ref-sv-light-glow: #b0a2ff;
+		--hos-ref-sv-light-glow-soft: #eceaff;
+		--hos-ref-sv-light-on-glow: #45288f;
+		--hos-ref-sv-light-success: #15803d;
+		--hos-ref-sv-light-warning: #a15a00;
+		--hos-ref-sv-light-danger: #b42318;
+		--hos-ref-sv-light-focus: #6a3fd4;
+		--hos-ref-sv-light-person-1: #0e7490;
+		--hos-ref-sv-light-on-person-1: #ffffff;
+		--hos-ref-sv-light-person-1-soft: #d7f4ff;
+		--hos-ref-sv-light-on-person-1-soft: #00566c;
+		--hos-ref-sv-light-person-2: #a16207;
+		--hos-ref-sv-light-on-person-2: #ffffff;
+		--hos-ref-sv-light-person-2-soft: #ffebd7;
+		--hos-ref-sv-light-on-person-2-soft: #6e4100;
+		--hos-ref-sv-light-person-3: #15803d;
+		--hos-ref-sv-light-on-person-3: #ffffff;
+		--hos-ref-sv-light-person-3-soft: #d8f9dd;
+		--hos-ref-sv-light-on-person-3-soft: #005e28;
+		--hos-ref-sv-light-person-4: #be185d;
+		--hos-ref-sv-light-on-person-4: #ffffff;
+		--hos-ref-sv-light-person-4-soft: #ffe8ec;
+		--hos-ref-sv-light-on-person-4-soft: #8d0e43;
+		--hos-ref-sv-light-person-5: #475569;
+		--hos-ref-sv-light-on-person-5: #ffffff;
+		--hos-ref-sv-light-person-5-soft: #e5efff;
+		--hos-ref-sv-light-on-person-5-soft: #404e62;
+		--hos-ref-sv-light-person-6: #c2410c;
+		--hos-ref-sv-light-on-person-6: #ffffff;
+		--hos-ref-sv-light-person-6-soft: #ffe9e2;
+		--hos-ref-sv-light-on-person-6-soft: #872800;
+		--hos-ref-sv-light-person-7: #1d5fd6;
+		--hos-ref-sv-light-on-person-7: #ffffff;
+		--hos-ref-sv-light-person-7-soft: #e6efff;
+		--hos-ref-sv-light-on-person-7-soft: #1245a2;
+		--hos-ref-sv-light-person-8: #0f766e;
+		--hos-ref-sv-light-on-person-8: #ffffff;
+		--hos-ref-sv-light-person-8-soft: #cafaf4;
+		--hos-ref-sv-light-on-person-8-soft: #005a53;
+		--hos-ref-sv-dark-bg: #0e0d14;
+		--hos-ref-sv-dark-surface: #16151f;
+		--hos-ref-sv-dark-surface-raised: #1f1e2a;
+		--hos-ref-sv-dark-border: #2e2d3d;
+		--hos-ref-sv-dark-border-strong: #6b6a7a;
+		--hos-ref-sv-dark-text: #efeef6;
+		--hos-ref-sv-dark-text-muted: #a9a7bd;
+		--hos-ref-sv-dark-accent: #a98bff;
+		--hos-ref-sv-dark-on-accent: #17112a;
+		--hos-ref-sv-dark-accent-soft: #30254f;
+		--hos-ref-sv-dark-on-accent-soft: #d3c8ff;
+		--hos-ref-sv-dark-glow: #866bd0;
+		--hos-ref-sv-dark-glow-soft: #2a2341;
+		--hos-ref-sv-dark-on-glow: #d9d0ff;
+		--hos-ref-sv-dark-success: #5bd68a;
+		--hos-ref-sv-dark-warning: #f2b84b;
+		--hos-ref-sv-dark-danger: #ff8a80;
+		--hos-ref-sv-dark-focus: #a98bff;
+		--hos-ref-sv-dark-person-1: #5ccfe6;
+		--hos-ref-sv-dark-on-person-1: #001a1f;
+		--hos-ref-sv-dark-person-1-soft: #00343d;
+		--hos-ref-sv-dark-on-person-1-soft: #81e9ff;
+		--hos-ref-sv-dark-person-2: #f2c14e;
+		--hos-ref-sv-dark-on-person-2: #1e1400;
+		--hos-ref-sv-dark-person-2-soft: #3c2b00;
+		--hos-ref-sv-dark-on-person-2-soft: #ffd168;
+		--hos-ref-sv-dark-person-3: #62d68e;
+		--hos-ref-sv-dark-on-person-3: #001c0b;
+		--hos-ref-sv-dark-person-3-soft: #01381b;
+		--hos-ref-sv-dark-on-person-3-soft: #81f4aa;
+		--hos-ref-sv-dark-person-4: #ff8db5;
+		--hos-ref-sv-dark-on-person-4: #2a0716;
+		--hos-ref-sv-dark-person-4-soft: #4a1b2d;
+		--hos-ref-sv-dark-on-person-4-soft: #ffc5d7;
+		--hos-ref-sv-dark-person-5: #a9b6c7;
+		--hos-ref-sv-dark-on-person-5: #0d1723;
+		--hos-ref-sv-dark-person-5-soft: #242f3c;
+		--hos-ref-sv-dark-on-person-5-soft: #cbd9ea;
+		--hos-ref-sv-dark-person-6: #ff9a5c;
+		--hos-ref-sv-dark-on-person-6: #280d00;
+		--hos-ref-sv-dark-person-6-soft: #4a2003;
+		--hos-ref-sv-dark-on-person-6-soft: #ffcbad;
+		--hos-ref-sv-dark-person-7: #80aaff;
+		--hos-ref-sv-dark-on-person-7: #071431;
+		--hos-ref-sv-dark-person-7-soft: #192c53;
+		--hos-ref-sv-dark-on-person-7-soft: #c4d8ff;
+		--hos-ref-sv-dark-person-8: #4fd1c5;
+		--hos-ref-sv-dark-on-person-8: #001b19;
+		--hos-ref-sv-dark-person-8-soft: #003632;
+		--hos-ref-sv-dark-on-person-8-soft: #72f0e3;
+		--hos-ref-sv-light-shadow: #1b1830;
+		--hos-ref-art-light-sky-a: #ddd6ff;
+		--hos-ref-art-light-sky-b: #f6f4ff;
+		--hos-ref-art-light-sun: #ffffff;
+		--hos-ref-art-light-hill-1: #b6a9ee;
+		--hos-ref-art-light-hill-2: #8c7ad8;
+		--hos-ref-art-light-hill-3: #5e4bae;
+		--hos-ref-sv-dark-shadow: #000000;
+		--hos-ref-art-dark-sky-a: #15112e;
+		--hos-ref-art-dark-sky-b: #3b2f7a;
+		--hos-ref-art-dark-sun: #e2dbff;
+		--hos-ref-art-dark-hill-1: #2a2358;
+		--hos-ref-art-dark-hill-2: #1b1740;
+		--hos-ref-art-dark-hill-3: #100d28;
+		--hos-font-display:
+			"Plus Jakarta Sans", "Figtree", system-ui, -apple-system, "Segoe UI",
+			sans-serif;
+		--hos-font-body:
+			"Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+		--hos-font-size-xs: 0.8125rem;
+		--hos-font-size-sm: 0.9375rem;
+		--hos-font-size-md: 1.0625rem;
+		--hos-font-size-lg: 1.25rem;
+		--hos-font-size-xl: 1.625rem;
+		--hos-font-size-2xl: 2.25rem;
+		--hos-font-size-3xl: 3.25rem;
+		--hos-touch-min: 56px;
+		--hos-touch-lg: 72px;
+		--hos-touch-row: 52px;
+		--hos-touch-dense: 44px;
+		--hos-radius-sm: 10px;
+		--hos-radius-md: 16px;
+		--hos-radius-lg: 24px;
+		--hos-radius-pill: 999px;
+		--hos-space-1: 4px;
+		--hos-space-2: 8px;
+		--hos-space-3: 12px;
+		--hos-space-4: 16px;
+		--hos-space-5: 24px;
+		--hos-space-6: 32px;
+		--hos-space-7: 48px;
+		--hos-space-8: 64px;
+		--hos-motion-fast: 140ms;
+		--hos-motion-base: 220ms;
+		--hos-motion-slow: 360ms;
+		--hos-motion-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+		--hos-effect-glow:
+			0 0 0 2px color-mix(in srgb, var(--hos-glow) 55%, transparent),
+			0 6px 22px color-mix(in srgb, var(--hos-glow) 38%, transparent);
+		--hos-decor-image: none;
+		--hos-decor-sleep: none;
+		--hos-decor-band: 0px;
+	}
+	:root,
+	:root[data-theme="light"] {
+		--hos-bg: var(--hos-ref-sv-light-bg);
+		--hos-surface: var(--hos-ref-sv-light-surface);
+		--hos-surface-raised: var(--hos-ref-sv-light-surface-raised);
+		--hos-border: var(--hos-ref-sv-light-border);
+		--hos-border-strong: var(--hos-ref-sv-light-border-strong);
+		--hos-text: var(--hos-ref-sv-light-text);
+		--hos-text-muted: var(--hos-ref-sv-light-text-muted);
+		--hos-accent: var(--hos-ref-sv-light-accent);
+		--hos-on-accent: var(--hos-ref-sv-light-on-accent);
+		--hos-accent-soft: var(--hos-ref-sv-light-accent-soft);
+		--hos-on-accent-soft: var(--hos-ref-sv-light-on-accent-soft);
+		--hos-glow: var(--hos-ref-sv-light-glow);
+		--hos-glow-soft: var(--hos-ref-sv-light-glow-soft);
+		--hos-on-glow: var(--hos-ref-sv-light-on-glow);
+		--hos-success: var(--hos-ref-sv-light-success);
+		--hos-warning: var(--hos-ref-sv-light-warning);
+		--hos-danger: var(--hos-ref-sv-light-danger);
+		--hos-focus: var(--hos-ref-sv-light-focus);
+		--hos-person-1: var(--hos-ref-sv-light-person-1);
+		--hos-on-person-1: var(--hos-ref-sv-light-on-person-1);
+		--hos-person-1-soft: var(--hos-ref-sv-light-person-1-soft);
+		--hos-on-person-1-soft: var(--hos-ref-sv-light-on-person-1-soft);
+		--hos-person-2: var(--hos-ref-sv-light-person-2);
+		--hos-on-person-2: var(--hos-ref-sv-light-on-person-2);
+		--hos-person-2-soft: var(--hos-ref-sv-light-person-2-soft);
+		--hos-on-person-2-soft: var(--hos-ref-sv-light-on-person-2-soft);
+		--hos-person-3: var(--hos-ref-sv-light-person-3);
+		--hos-on-person-3: var(--hos-ref-sv-light-on-person-3);
+		--hos-person-3-soft: var(--hos-ref-sv-light-person-3-soft);
+		--hos-on-person-3-soft: var(--hos-ref-sv-light-on-person-3-soft);
+		--hos-person-4: var(--hos-ref-sv-light-person-4);
+		--hos-on-person-4: var(--hos-ref-sv-light-on-person-4);
+		--hos-person-4-soft: var(--hos-ref-sv-light-person-4-soft);
+		--hos-on-person-4-soft: var(--hos-ref-sv-light-on-person-4-soft);
+		--hos-person-5: var(--hos-ref-sv-light-person-5);
+		--hos-on-person-5: var(--hos-ref-sv-light-on-person-5);
+		--hos-person-5-soft: var(--hos-ref-sv-light-person-5-soft);
+		--hos-on-person-5-soft: var(--hos-ref-sv-light-on-person-5-soft);
+		--hos-person-6: var(--hos-ref-sv-light-person-6);
+		--hos-on-person-6: var(--hos-ref-sv-light-on-person-6);
+		--hos-person-6-soft: var(--hos-ref-sv-light-person-6-soft);
+		--hos-on-person-6-soft: var(--hos-ref-sv-light-on-person-6-soft);
+		--hos-person-7: var(--hos-ref-sv-light-person-7);
+		--hos-on-person-7: var(--hos-ref-sv-light-on-person-7);
+		--hos-person-7-soft: var(--hos-ref-sv-light-person-7-soft);
+		--hos-on-person-7-soft: var(--hos-ref-sv-light-on-person-7-soft);
+		--hos-person-8: var(--hos-ref-sv-light-person-8);
+		--hos-on-person-8: var(--hos-ref-sv-light-on-person-8);
+		--hos-person-8-soft: var(--hos-ref-sv-light-person-8-soft);
+		--hos-on-person-8-soft: var(--hos-ref-sv-light-on-person-8-soft);
+		--hos-decor-sky-a: var(--hos-ref-art-light-sky-a);
+		--hos-decor-sky-b: var(--hos-ref-art-light-sky-b);
+		--hos-decor-sun: var(--hos-ref-art-light-sun);
+		--hos-decor-hill-1: var(--hos-ref-art-light-hill-1);
+		--hos-decor-hill-2: var(--hos-ref-art-light-hill-2);
+		--hos-decor-hill-3: var(--hos-ref-art-light-hill-3);
+		--hos-elevation-1:
+			0 1px 2px
+			color-mix(in srgb, var(--hos-ref-sv-light-shadow) 7%, transparent),
+			0 2px 10px
+			color-mix(in srgb, var(--hos-ref-sv-light-shadow) 6%, transparent);
+		--hos-elevation-2: 0 14px 34px
+			color-mix(in srgb, var(--hos-ref-sv-light-shadow) 16%, transparent);
+		color-scheme: light;
+	}
+	@media (prefers-color-scheme: dark) {
+		:root:not([data-theme="light"]) {
+			--hos-bg: var(--hos-ref-sv-dark-bg);
+			--hos-surface: var(--hos-ref-sv-dark-surface);
+			--hos-surface-raised: var(--hos-ref-sv-dark-surface-raised);
+			--hos-border: var(--hos-ref-sv-dark-border);
+			--hos-border-strong: var(--hos-ref-sv-dark-border-strong);
+			--hos-text: var(--hos-ref-sv-dark-text);
+			--hos-text-muted: var(--hos-ref-sv-dark-text-muted);
+			--hos-accent: var(--hos-ref-sv-dark-accent);
+			--hos-on-accent: var(--hos-ref-sv-dark-on-accent);
+			--hos-accent-soft: var(--hos-ref-sv-dark-accent-soft);
+			--hos-on-accent-soft: var(--hos-ref-sv-dark-on-accent-soft);
+			--hos-glow: var(--hos-ref-sv-dark-glow);
+			--hos-glow-soft: var(--hos-ref-sv-dark-glow-soft);
+			--hos-on-glow: var(--hos-ref-sv-dark-on-glow);
+			--hos-success: var(--hos-ref-sv-dark-success);
+			--hos-warning: var(--hos-ref-sv-dark-warning);
+			--hos-danger: var(--hos-ref-sv-dark-danger);
+			--hos-focus: var(--hos-ref-sv-dark-focus);
+			--hos-person-1: var(--hos-ref-sv-dark-person-1);
+			--hos-on-person-1: var(--hos-ref-sv-dark-on-person-1);
+			--hos-person-1-soft: var(--hos-ref-sv-dark-person-1-soft);
+			--hos-on-person-1-soft: var(--hos-ref-sv-dark-on-person-1-soft);
+			--hos-person-2: var(--hos-ref-sv-dark-person-2);
+			--hos-on-person-2: var(--hos-ref-sv-dark-on-person-2);
+			--hos-person-2-soft: var(--hos-ref-sv-dark-person-2-soft);
+			--hos-on-person-2-soft: var(--hos-ref-sv-dark-on-person-2-soft);
+			--hos-person-3: var(--hos-ref-sv-dark-person-3);
+			--hos-on-person-3: var(--hos-ref-sv-dark-on-person-3);
+			--hos-person-3-soft: var(--hos-ref-sv-dark-person-3-soft);
+			--hos-on-person-3-soft: var(--hos-ref-sv-dark-on-person-3-soft);
+			--hos-person-4: var(--hos-ref-sv-dark-person-4);
+			--hos-on-person-4: var(--hos-ref-sv-dark-on-person-4);
+			--hos-person-4-soft: var(--hos-ref-sv-dark-person-4-soft);
+			--hos-on-person-4-soft: var(--hos-ref-sv-dark-on-person-4-soft);
+			--hos-person-5: var(--hos-ref-sv-dark-person-5);
+			--hos-on-person-5: var(--hos-ref-sv-dark-on-person-5);
+			--hos-person-5-soft: var(--hos-ref-sv-dark-person-5-soft);
+			--hos-on-person-5-soft: var(--hos-ref-sv-dark-on-person-5-soft);
+			--hos-person-6: var(--hos-ref-sv-dark-person-6);
+			--hos-on-person-6: var(--hos-ref-sv-dark-on-person-6);
+			--hos-person-6-soft: var(--hos-ref-sv-dark-person-6-soft);
+			--hos-on-person-6-soft: var(--hos-ref-sv-dark-on-person-6-soft);
+			--hos-person-7: var(--hos-ref-sv-dark-person-7);
+			--hos-on-person-7: var(--hos-ref-sv-dark-on-person-7);
+			--hos-person-7-soft: var(--hos-ref-sv-dark-person-7-soft);
+			--hos-on-person-7-soft: var(--hos-ref-sv-dark-on-person-7-soft);
+			--hos-person-8: var(--hos-ref-sv-dark-person-8);
+			--hos-on-person-8: var(--hos-ref-sv-dark-on-person-8);
+			--hos-person-8-soft: var(--hos-ref-sv-dark-person-8-soft);
+			--hos-on-person-8-soft: var(--hos-ref-sv-dark-on-person-8-soft);
+			--hos-decor-sky-a: var(--hos-ref-art-dark-sky-a);
+			--hos-decor-sky-b: var(--hos-ref-art-dark-sky-b);
+			--hos-decor-sun: var(--hos-ref-art-dark-sun);
+			--hos-decor-hill-1: var(--hos-ref-art-dark-hill-1);
+			--hos-decor-hill-2: var(--hos-ref-art-dark-hill-2);
+			--hos-decor-hill-3: var(--hos-ref-art-dark-hill-3);
+			--hos-elevation-1:
+				0 1px 2px
+				color-mix(in srgb, var(--hos-ref-sv-dark-shadow) 40%, transparent),
+				0 2px 10px
+				color-mix(in srgb, var(--hos-ref-sv-dark-shadow) 45%, transparent);
+			--hos-elevation-2: 0 14px 34px
+				color-mix(in srgb, var(--hos-ref-sv-dark-shadow) 60%, transparent);
+			color-scheme: dark;
+		}
+	}
+	:root[data-theme="dark"] {
+		--hos-bg: var(--hos-ref-sv-dark-bg);
+		--hos-surface: var(--hos-ref-sv-dark-surface);
+		--hos-surface-raised: var(--hos-ref-sv-dark-surface-raised);
+		--hos-border: var(--hos-ref-sv-dark-border);
+		--hos-border-strong: var(--hos-ref-sv-dark-border-strong);
+		--hos-text: var(--hos-ref-sv-dark-text);
+		--hos-text-muted: var(--hos-ref-sv-dark-text-muted);
+		--hos-accent: var(--hos-ref-sv-dark-accent);
+		--hos-on-accent: var(--hos-ref-sv-dark-on-accent);
+		--hos-accent-soft: var(--hos-ref-sv-dark-accent-soft);
+		--hos-on-accent-soft: var(--hos-ref-sv-dark-on-accent-soft);
+		--hos-glow: var(--hos-ref-sv-dark-glow);
+		--hos-glow-soft: var(--hos-ref-sv-dark-glow-soft);
+		--hos-on-glow: var(--hos-ref-sv-dark-on-glow);
+		--hos-success: var(--hos-ref-sv-dark-success);
+		--hos-warning: var(--hos-ref-sv-dark-warning);
+		--hos-danger: var(--hos-ref-sv-dark-danger);
+		--hos-focus: var(--hos-ref-sv-dark-focus);
+		--hos-person-1: var(--hos-ref-sv-dark-person-1);
+		--hos-on-person-1: var(--hos-ref-sv-dark-on-person-1);
+		--hos-person-1-soft: var(--hos-ref-sv-dark-person-1-soft);
+		--hos-on-person-1-soft: var(--hos-ref-sv-dark-on-person-1-soft);
+		--hos-person-2: var(--hos-ref-sv-dark-person-2);
+		--hos-on-person-2: var(--hos-ref-sv-dark-on-person-2);
+		--hos-person-2-soft: var(--hos-ref-sv-dark-person-2-soft);
+		--hos-on-person-2-soft: var(--hos-ref-sv-dark-on-person-2-soft);
+		--hos-person-3: var(--hos-ref-sv-dark-person-3);
+		--hos-on-person-3: var(--hos-ref-sv-dark-on-person-3);
+		--hos-person-3-soft: var(--hos-ref-sv-dark-person-3-soft);
+		--hos-on-person-3-soft: var(--hos-ref-sv-dark-on-person-3-soft);
+		--hos-person-4: var(--hos-ref-sv-dark-person-4);
+		--hos-on-person-4: var(--hos-ref-sv-dark-on-person-4);
+		--hos-person-4-soft: var(--hos-ref-sv-dark-person-4-soft);
+		--hos-on-person-4-soft: var(--hos-ref-sv-dark-on-person-4-soft);
+		--hos-person-5: var(--hos-ref-sv-dark-person-5);
+		--hos-on-person-5: var(--hos-ref-sv-dark-on-person-5);
+		--hos-person-5-soft: var(--hos-ref-sv-dark-person-5-soft);
+		--hos-on-person-5-soft: var(--hos-ref-sv-dark-on-person-5-soft);
+		--hos-person-6: var(--hos-ref-sv-dark-person-6);
+		--hos-on-person-6: var(--hos-ref-sv-dark-on-person-6);
+		--hos-person-6-soft: var(--hos-ref-sv-dark-person-6-soft);
+		--hos-on-person-6-soft: var(--hos-ref-sv-dark-on-person-6-soft);
+		--hos-person-7: var(--hos-ref-sv-dark-person-7);
+		--hos-on-person-7: var(--hos-ref-sv-dark-on-person-7);
+		--hos-person-7-soft: var(--hos-ref-sv-dark-person-7-soft);
+		--hos-on-person-7-soft: var(--hos-ref-sv-dark-on-person-7-soft);
+		--hos-person-8: var(--hos-ref-sv-dark-person-8);
+		--hos-on-person-8: var(--hos-ref-sv-dark-on-person-8);
+		--hos-person-8-soft: var(--hos-ref-sv-dark-person-8-soft);
+		--hos-on-person-8-soft: var(--hos-ref-sv-dark-on-person-8-soft);
+		--hos-decor-sky-a: var(--hos-ref-art-dark-sky-a);
+		--hos-decor-sky-b: var(--hos-ref-art-dark-sky-b);
+		--hos-decor-sun: var(--hos-ref-art-dark-sun);
+		--hos-decor-hill-1: var(--hos-ref-art-dark-hill-1);
+		--hos-decor-hill-2: var(--hos-ref-art-dark-hill-2);
+		--hos-decor-hill-3: var(--hos-ref-art-dark-hill-3);
+		--hos-elevation-1:
+			0 1px 2px
+			color-mix(in srgb, var(--hos-ref-sv-dark-shadow) 40%, transparent),
+			0 2px 10px
+			color-mix(in srgb, var(--hos-ref-sv-dark-shadow) 45%, transparent);
+		--hos-elevation-2: 0 14px 34px
+			color-mix(in srgb, var(--hos-ref-sv-dark-shadow) 60%, transparent);
+		color-scheme: dark;
+	}
+	@media (prefers-contrast: more) {
+		:root {
+			--hos-text-muted: var(--hos-text);
+			--hos-border: var(--hos-border-strong);
+		}
+	}
+	@media (forced-colors: active) {
+		:root {
+			--hos-bg: Canvas;
+			--hos-surface: Canvas;
+			--hos-surface-raised: Canvas;
+			--hos-text: CanvasText;
+			--hos-text-muted: CanvasText;
+			--hos-border: CanvasText;
+			--hos-border-strong: CanvasText;
+			--hos-accent: Highlight;
+			--hos-on-accent: HighlightText;
+			--hos-accent-soft: Canvas;
+			--hos-on-accent-soft: CanvasText;
+			--hos-glow-soft: Canvas;
+			--hos-on-glow: CanvasText;
+			--hos-focus: Highlight;
+			--hos-effect-glow: none;
+			--hos-elevation-1: none;
+			--hos-elevation-2: none;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		:root {
+			--hos-motion-fast: 0ms;
+			--hos-motion-base: 0ms;
+			--hos-motion-slow: 0ms;
+		}
+	}
+}

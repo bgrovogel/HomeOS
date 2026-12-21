@@ -137,7 +137,8 @@
  <summary>Display settings</summary>
  <div>
  <label for="display-theme">Theme</label>
- <select id="display-theme" #themeOption [value]="theme()" (change)="setTheme(themeOption.value)">
+ <select id="display-theme" #themeOption [value]="themePreference()" (change)="setTheme(themeOption.value)">
+ <option value="system">System</option>
  <option value="dark">Dark</option>
  <option value="light">Light</option>
  </select>

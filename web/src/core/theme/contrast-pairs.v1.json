@@ -1,0 +1,494 @@
+{
+	"schemaVersion": 1,
+	"measure": "WCAG 2.x relative luminance contrast, AA, full precision (4.499 fails 4.5)",
+	"pairs": [
+		{
+			"id": "text-bg",
+			"foreground": "text",
+			"background": "bg",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Body text on the page"
+		},
+		{
+			"id": "text-surface",
+			"foreground": "text",
+			"background": "surface",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Card text"
+		},
+		{
+			"id": "text-raised",
+			"foreground": "text",
+			"background": "surface-raised",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Text on tiles, buttons and inputs"
+		},
+		{
+			"id": "muted-bg",
+			"foreground": "text-muted",
+			"background": "bg",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Secondary text on the page"
+		},
+		{
+			"id": "muted-surface",
+			"foreground": "text-muted",
+			"background": "surface",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Secondary text on cards"
+		},
+		{
+			"id": "muted-raised",
+			"foreground": "text-muted",
+			"background": "surface-raised",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Secondary text on tiles"
+		},
+		{
+			"id": "on-accent",
+			"foreground": "on-accent",
+			"background": "accent",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Primary buttons, pressed scene, Add"
+		},
+		{
+			"id": "accent-bg",
+			"foreground": "accent",
+			"background": "bg",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Accent text on the page"
+		},
+		{
+			"id": "accent-surface",
+			"foreground": "accent",
+			"background": "surface",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Links on cards"
+		},
+		{
+			"id": "accent-raised",
+			"foreground": "accent",
+			"background": "surface-raised",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Accent text on tiles"
+		},
+		{
+			"id": "on-accent-soft",
+			"foreground": "on-accent-soft",
+			"background": "accent-soft",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Current nav item, selected chips, Planned badge"
+		},
+		{
+			"id": "on-glow",
+			"foreground": "on-glow",
+			"background": "glow-soft",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Lit room, active pill"
+		},
+		{
+			"id": "muted-glow",
+			"foreground": "text-muted",
+			"background": "glow-soft",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Small label on a lit tile"
+		},
+		{
+			"id": "success-surface",
+			"foreground": "success",
+			"background": "surface",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Success text and status"
+		},
+		{
+			"id": "warning-surface",
+			"foreground": "warning",
+			"background": "surface",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Warning text"
+		},
+		{
+			"id": "danger-surface",
+			"foreground": "danger",
+			"background": "surface",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Danger text and Delete"
+		},
+		{
+			"id": "danger-raised",
+			"foreground": "danger",
+			"background": "surface-raised",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Delete on a tile"
+		},
+		{
+			"id": "focus-bg",
+			"foreground": "focus",
+			"background": "bg",
+			"min": 3,
+			"kind": "non-text",
+			"use": "Focus ring on the page"
+		},
+		{
+			"id": "focus-surface",
+			"foreground": "focus",
+			"background": "surface",
+			"min": 3,
+			"kind": "non-text",
+			"use": "Focus ring on cards"
+		},
+		{
+			"id": "border-strong-surface",
+			"foreground": "border-strong",
+			"background": "surface",
+			"min": 3,
+			"kind": "non-text",
+			"use": "Control boundaries: switches, checkboxes, inputs"
+		},
+		{
+			"id": "border-strong-bg",
+			"foreground": "border-strong",
+			"background": "bg",
+			"min": 3,
+			"kind": "non-text",
+			"use": "Control boundaries on the page"
+		},
+		{
+			"id": "person-1-on",
+			"foreground": "on-person-1",
+			"background": "person-1",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Slot 1: initials, all-day bar"
+		},
+		{
+			"id": "person-1-soft-on",
+			"foreground": "on-person-1-soft",
+			"background": "person-1-soft",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Slot 1: event text on its tint"
+		},
+		{
+			"id": "person-1-surface",
+			"foreground": "person-1",
+			"background": "surface",
+			"min": 3,
+			"kind": "non-text",
+			"use": "Slot 1: bar, border, dot on cards"
+		},
+		{
+			"id": "person-1-bg",
+			"foreground": "person-1",
+			"background": "bg",
+			"min": 3,
+			"kind": "non-text",
+			"use": "Slot 1: dot on the page"
+		},
+		{
+			"id": "person-1-raised",
+			"foreground": "person-1",
+			"background": "surface-raised",
+			"min": 3,
+			"kind": "non-text",
+			"use": "Slot 1: filter chip border on tiles"
+		},
+		{
+			"id": "person-2-on",
+			"foreground": "on-person-2",
+			"background": "person-2",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Slot 2: initials, all-day bar"
+		},
+		{
+			"id": "person-2-soft-on",
+			"foreground": "on-person-2-soft",
+			"background": "person-2-soft",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Slot 2: event text on its tint"
+		},
+		{
+			"id": "person-2-surface",
+			"foreground": "person-2",
+			"background": "surface",
+			"min": 3,
+			"kind": "non-text",
+			"use": "Slot 2: bar, border, dot on cards"
+		},
+		{
+			"id": "person-2-bg",
+			"foreground": "person-2",
+			"background": "bg",
+			"min": 3,
+			"kind": "non-text",
+			"use": "Slot 2: dot on the page"
+		},
+		{
+			"id": "person-2-raised",
+			"foreground": "person-2",
+			"background": "surface-raised",
+			"min": 3,
+			"kind": "non-text",
+			"use": "Slot 2: filter chip border on tiles"
+		},
+		{
+			"id": "person-3-on",
+			"foreground": "on-person-3",
+			"background": "person-3",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Slot 3: initials, all-day bar"
+		},
+		{
+			"id": "person-3-soft-on",
+			"foreground": "on-person-3-soft",
+			"background": "person-3-soft",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Slot 3: event text on its tint"
+		},
+		{
+			"id": "person-3-surface",
+			"foreground": "person-3",
+			"background": "surface",
+			"min": 3,
+			"kind": "non-text",
+			"use": "Slot 3: bar, border, dot on cards"
+		},
+		{
+			"id": "person-3-bg",
+			"foreground": "person-3",
+			"background": "bg",
+			"min": 3,
+			"kind": "non-text",
+			"use": "Slot 3: dot on the page"
+		},
+		{
+			"id": "person-3-raised",
+			"foreground": "person-3",
+			"background": "surface-raised",
+			"min": 3,
+			"kind": "non-text",
+			"use": "Slot 3: filter chip border on tiles"
+		},
+		{
+			"id": "person-4-on",
+			"foreground": "on-person-4",
+			"background": "person-4",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Slot 4: initials, all-day bar"
+		},
+		{
+			"id": "person-4-soft-on",
+			"foreground": "on-person-4-soft",
+			"background": "person-4-soft",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Slot 4: event text on its tint"
+		},
+		{
+			"id": "person-4-surface",
+			"foreground": "person-4",
+			"background": "surface",
+			"min": 3,
+			"kind": "non-text",
+			"use": "Slot 4: bar, border, dot on cards"
+		},
+		{
+			"id": "person-4-bg",
+			"foreground": "person-4",
+			"background": "bg",
+			"min": 3,
+			"kind": "non-text",
+			"use": "Slot 4: dot on the page"
+		},
+		{
+			"id": "person-4-raised",
+			"foreground": "person-4",
+			"background": "surface-raised",
+			"min": 3,
+			"kind": "non-text",
+			"use": "Slot 4: filter chip border on tiles"
+		},
+		{
+			"id": "person-5-on",
+			"foreground": "on-person-5",
+			"background": "person-5",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Slot 5: initials, all-day bar"
+		},
+		{
+			"id": "person-5-soft-on",
+			"foreground": "on-person-5-soft",
+			"background": "person-5-soft",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Slot 5: event text on its tint"
+		},
+		{
+			"id": "person-5-surface",
+			"foreground": "person-5",
+			"background": "surface",
+			"min": 3,
+			"kind": "non-text",
+			"use": "Slot 5: bar, border, dot on cards"
+		},
+		{
+			"id": "person-5-bg",
+			"foreground": "person-5",
+			"background": "bg",
+			"min": 3,
+			"kind": "non-text",
+			"use": "Slot 5: dot on the page"
+		},
+		{
+			"id": "person-5-raised",
+			"foreground": "person-5",
+			"background": "surface-raised",
+			"min": 3,
+			"kind": "non-text",
+			"use": "Slot 5: filter chip border on tiles"
+		},
+		{
+			"id": "person-6-on",
+			"foreground": "on-person-6",
+			"background": "person-6",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Slot 6: initials, all-day bar"
+		},
+		{
+			"id": "person-6-soft-on",
+			"foreground": "on-person-6-soft",
+			"background": "person-6-soft",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Slot 6: event text on its tint"
+		},
+		{
+			"id": "person-6-surface",
+			"foreground": "person-6",
+			"background": "surface",
+			"min": 3,
+			"kind": "non-text",
+			"use": "Slot 6: bar, border, dot on cards"
+		},
+		{
+			"id": "person-6-bg",
+			"foreground": "person-6",
+			"background": "bg",
+			"min": 3,
+			"kind": "non-text",
+			"use": "Slot 6: dot on the page"
+		},
+		{
+			"id": "person-6-raised",
+			"foreground": "person-6",
+			"background": "surface-raised",
+			"min": 3,
+			"kind": "non-text",
+			"use": "Slot 6: filter chip border on tiles"
+		},
+		{
+			"id": "person-7-on",
+			"foreground": "on-person-7",
+			"background": "person-7",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Slot 7: initials, all-day bar"
+		},
+		{
+			"id": "person-7-soft-on",
+			"foreground": "on-person-7-soft",
+			"background": "person-7-soft",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Slot 7: event text on its tint"
+		},
+		{
+			"id": "person-7-surface",
+			"foreground": "person-7",
+			"background": "surface",
+			"min": 3,
+			"kind": "non-text",
+			"use": "Slot 7: bar, border, dot on cards"
+		},
+		{
+			"id": "person-7-bg",
+			"foreground": "person-7",
+			"background": "bg",
+			"min": 3,
+			"kind": "non-text",
+			"use": "Slot 7: dot on the page"
+		},
+		{
+			"id": "person-7-raised",
+			"foreground": "person-7",
+			"background": "surface-raised",
+			"min": 3,
+			"kind": "non-text",
+			"use": "Slot 7: filter chip border on tiles"
+		},
+		{
+			"id": "person-8-on",
+			"foreground": "on-person-8",
+			"background": "person-8",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Slot 8: initials, all-day bar"
+		},
+		{
+			"id": "person-8-soft-on",
+			"foreground": "on-person-8-soft",
+			"background": "person-8-soft",
+			"min": 4.5,
+			"kind": "text",
+			"use": "Slot 8: event text on its tint"
+		},
+		{
+			"id": "person-8-surface",
+			"foreground": "person-8",
+			"background": "surface",
+			"min": 3,
+			"kind": "non-text",
+			"use": "Slot 8: bar, border, dot on cards"
+		},
+		{
+			"id": "person-8-bg",
+			"foreground": "person-8",
+			"background": "bg",
+			"min": 3,
+			"kind": "non-text",
+			"use": "Slot 8: dot on the page"
+		},
+		{
+			"id": "person-8-raised",
+			"foreground": "person-8",
+			"background": "surface-raised",
+			"min": 3,
+			"kind": "non-text",
+			"use": "Slot 8: filter chip border on tiles"
+		}
+	]
+}
