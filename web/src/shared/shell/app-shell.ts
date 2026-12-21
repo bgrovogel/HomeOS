@@ -65,6 +65,14 @@ export class AppShell {
 		this.layout.set(layoutForWidth(globalThis.innerWidth || 1280));
 	}
 
+	/** Moves focus to the page content without changing the current route hash. */
+	skipToContent(event: Event) {
+		event.preventDefault();
+		const main = document.getElementById("dashboard-main");
+		main?.focus();
+		main?.scrollIntoView();
+	}
+
 	/** Icon name for a dashboard destination. */
 	iconName(id: string) {
 		return iconForRoute(id);

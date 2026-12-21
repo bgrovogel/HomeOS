@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { routes } from "../dashboard-routes";
 import { expect, test } from "./fixtures";
 
@@ -19,6 +19,46 @@ async function openOverview(page: Page) {
 
 async function dashboardNavigation(page: Page) {
 	return page.getByRole("navigation", { name: "Dashboard" });
+}
+
+async function expectTouchTarget(control: Locator, label: string) {
+	const box = await control.boundingBox();
+	expect(
+		box?.height,
+		`${label} should be at least 44 CSS pixels tall`,
+	).toBeGreaterThanOrEqual(44);
+	expect(
+		box?.width,
+		`${label} should be at least 44 CSS pixels wide`,
+	).toBeGreaterThanOrEqual(44);
+}
+
+async function expectDialogTouchTargets(dialog: Locator, heading: string) {
+	const controls = dialog.locator("a, button");
+	const count = await controls.count();
+	expect(
+		count,
+		`${heading} should expose interactive controls`,
+	).toBeGreaterThan(0);
+	for (let index = 0; index < count; index += 1) {
+		const control = controls.nth(index);
+		if (!(await control.isVisible())) continue;
+		const name =
+			(await control.getAttribute("aria-label")) ||
+			(await control.textContent()) ||
+			`${heading} control ${index + 1}`;
+		await expectTouchTarget(control, name.replace(/\s+/g, " ").trim());
+	}
+}
+
+function channelAverage(color: string) {
+	const channels = color.match(/\d+/g)?.slice(0, 3).map(Number) ?? [];
+	const red = channels[0];
+	const green = channels[1];
+	const blue = channels[2];
+	if (red === undefined || green === undefined || blue === undefined)
+		return 255;
+	return (red + green + blue) / 3;
 }
 
 test.describe("Direction D application shell", () => {
@@ -122,12 +162,27 @@ test.describe("Direction D application shell", () => {
 			page.getByRole("dialog", { name: "More" }),
 			"More should open a dialog of remaining destinations",
 		).toBeVisible();
-		await expect(
-			page.getByRole("dialog", { name: "More" }).getByRole("link", {
+		const settingsLink = page
+			.getByRole("dialog", { name: "More" })
+			.getByRole("link", {
 				name: "Settings",
 				exact: true,
-			}),
+			});
+		await expect(
+			settingsLink,
 			"More should keep Settings reachable on a phone",
+		).toBeVisible();
+		expect(
+			await settingsLink.evaluate(
+				(link) => getComputedStyle(link).textDecorationLine,
+			),
+			"More dialog links should use the shell link style",
+		).toBe("none");
+		await expect(
+			page.getByRole("dialog", { name: "More" }).getByRole("button", {
+				name: "This display",
+			}),
+			"More should keep the display account reachable on a phone",
 		).toBeVisible();
 		expect(
 			await page.evaluate(
@@ -211,6 +266,31 @@ test.describe("Direction D application shell", () => {
 		).toBeVisible();
 	});
 
+	test("keeps the current route when Skip to content focuses main", async ({
+		page,
+	}) => {
+		// Arrange
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await page.goto("/#calendar");
+		await expect(
+			page.getByRole("heading", { level: 1 }),
+			"Calendar should open before the skip link is used",
+		).toBeVisible();
+		const skip = page.getByRole("link", { name: "Skip to content" });
+		// Act
+		await skip.focus();
+		await page.keyboard.press("Enter");
+		// Assert
+		await expect(
+			page,
+			"Skip to content should keep the Calendar route",
+		).toHaveURL(/#calendar$/);
+		expect(
+			await page.evaluate(() => document.activeElement?.id),
+			"Skip to content should move focus to the main landmark",
+		).toBe("dashboard-main");
+	});
+
 	test("opens quick add and keeps Ask HomeOS available", async ({ page }) => {
 		// Arrange
 		await page.setViewportSize({ width: 1280, height: 800 });
@@ -246,7 +326,83 @@ test.describe("shell accessibility", () => {
 			await openOverview(page);
 			// Act
 			const add = page.getByRole("button", { name: "Add", exact: true });
-			const box = await add.boundingBox();
+			await expectTouchTarget(add, "The Add control");
+			if (viewport.name === "phone") {
+				await expectTouchTarget(
+					page.getByRole("button", { name: "This display" }),
+					"The phone This display control",
+				);
+			}
+			await add.click();
+			const quickAdd = page.getByRole("dialog", { name: "Quick add" });
+			await expect(
+				quickAdd,
+				"Add should open the quick-add dialog for the touch check",
+			).toBeVisible();
+			await expectDialogTouchTargets(quickAdd, "Quick add");
+			await page.keyboard.press("Escape");
+			await expect(
+				quickAdd,
+				"Escape should close Quick add before the next dialog check",
+			).toBeHidden();
+			await page.getByRole("button", { name: "Scenes", exact: true }).click();
+			const scenes = page.getByRole("dialog", { name: "Scenes" });
+			await expect(
+				scenes,
+				"Scenes should open for the touch check",
+			).toBeVisible();
+			await expectDialogTouchTargets(scenes, "Scenes");
+			await page.keyboard.press("Escape");
+			await expect(
+				scenes,
+				"Escape should close Scenes before the next dialog check",
+			).toBeHidden();
+			await page.getByRole("button", { name: /Climate/ }).click();
+			const climate = page.getByRole("dialog", { name: "Climate" });
+			await expect(
+				climate,
+				"Climate should open for the touch check",
+			).toBeVisible();
+			await expectDialogTouchTargets(climate, "Climate");
+			await page.keyboard.press("Escape");
+			await expect(
+				climate,
+				"Escape should close Climate before the next dialog check",
+			).toBeHidden();
+			await page.getByRole("button", { name: "Media", exact: true }).click();
+			const media = page.getByRole("dialog", { name: "Media" });
+			await expect(
+				media,
+				"Media should open for the touch check",
+			).toBeVisible();
+			await expectDialogTouchTargets(media, "Media");
+			await page.keyboard.press("Escape");
+			await expect(
+				media,
+				"Escape should close Media before the next dialog check",
+			).toBeHidden();
+			await page.getByRole("button", { name: /Security/ }).click();
+			const security = page.getByRole("dialog", { name: "Security" });
+			await expect(
+				security,
+				"Security should open for the touch check",
+			).toBeVisible();
+			await expectDialogTouchTargets(security, "Security");
+			await page.keyboard.press("Escape");
+			await expect(
+				security,
+				"Escape should close Security before the next dialog check",
+			).toBeHidden();
+			if (viewport.name === "phone") {
+				await page.getByRole("button", { name: "More", exact: true }).click();
+				const more = page.getByRole("dialog", { name: "More" });
+				await expect(
+					more,
+					"More should open for the phone touch check",
+				).toBeVisible();
+				await expectDialogTouchTargets(more, "More");
+				await page.keyboard.press("Escape");
+			}
 			const overflow = await page.evaluate(
 				() => document.documentElement.scrollWidth <= innerWidth,
 			);
@@ -281,14 +437,6 @@ test.describe("shell accessibility", () => {
 				});
 			});
 			// Assert
-			expect(
-				box?.height,
-				"The Add control should be at least 44 CSS pixels tall",
-			).toBeGreaterThanOrEqual(44);
-			expect(
-				box?.width,
-				"The Add control should be at least 44 CSS pixels wide",
-			).toBeGreaterThanOrEqual(44);
 			expect(
 				overflow,
 				`The ${viewport.name} shell should not overflow horizontally`,
@@ -336,7 +484,7 @@ test.describe("shell accessibility", () => {
 				await page.addInitScript((preference) => {
 					localStorage.setItem(
 						"homeos.appearance.v1",
-						JSON.stringify({ preference }),
+						JSON.stringify({ schemaVersion: 1, mode: preference }),
 					);
 				}, mode);
 				// Act
@@ -345,6 +493,45 @@ test.describe("shell accessibility", () => {
 					page.getByRole("heading", { level: 1 }),
 					"Each route should keep one primary heading in the new shell",
 				).toHaveCount(1, { timeout: 5000 });
+				if (route.id === "meals") {
+					const meals = page.getByRole("region", { name: "Meals" });
+					if (
+						(await meals
+							.getByRole("heading", { name: "Scan bowl" })
+							.count()) === 0
+					) {
+						await meals.getByRole("button", { name: "Add a recipe" }).click();
+						await meals.getByLabel("Recipe name").fill("Scan bowl");
+						await meals
+							.getByRole("textbox", { name: "Ingredients", exact: true })
+							.fill("2 cups rice");
+						await meals.getByLabel("Instructions").fill("Simmer");
+						await meals.getByRole("button", { name: "Save recipe" }).click();
+					}
+					await expect(
+						meals.getByRole("heading", { name: "Scan bowl" }),
+						"The Meals axe scan should include a saved recipe",
+					).toBeVisible();
+				}
+				await expect(
+					page.getByRole("region", { name: "This display" }),
+					"The display account block should finish loading before the accessibility scan",
+				).toBeVisible();
+				await expect(
+					page.locator("html"),
+					`The ${mode} axe scan should run with the resolved ${mode} theme`,
+				).toHaveAttribute("data-theme", mode);
+				const background = await page.evaluate(() => {
+					const body = getComputedStyle(document.body).backgroundColor;
+					if (body !== "rgba(0, 0, 0, 0)" && body !== "transparent")
+						return body;
+					return getComputedStyle(document.documentElement).backgroundColor;
+				});
+				const average = channelAverage(background);
+				expect(
+					mode === "dark" ? average < 80 : average > 180,
+					`The ${mode} axe scan should measure a ${mode} page background`,
+				).toBe(true);
 				const result = await new AxeBuilder({ page }).analyze();
 				// Assert
 				expect(

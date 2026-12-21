@@ -152,7 +152,7 @@ describe("Direction D shell navigation", () => {
 		expect(
 			groups.map((group) => group.id),
 			"Desktop navigation should keep Family, Home and System groups",
-		).toEqual(["family", "system", "home"]);
+		).toEqual(["family", "home", "system"]);
 		expect(
 			groupedIds.toSorted(),
 			"Every existing dashboard route should appear in a desktop group",

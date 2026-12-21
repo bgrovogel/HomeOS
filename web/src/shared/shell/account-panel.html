@@ -6,7 +6,13 @@
 	</div>
 	<div class="actions">
 		<button type="button" (click)="openSwitch()">Switch profile</button>
-		<button type="button" (click)="toggleTheme()">{{ toggleLabel() }}</button>
+		<button
+			type="button"
+			[attr.aria-label]="toggleLabel()"
+			(click)="toggleTheme()"
+		>
+			{{ toggleLabel() }}
+		</button>
 		<a href="#settings">Appearance settings</a>
 	</div>
 </section>

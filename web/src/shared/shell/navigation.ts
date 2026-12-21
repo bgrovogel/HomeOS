@@ -38,7 +38,7 @@ const GROUP_LABEL: Record<ShellNavGroup["id"], ShellNavGroup["label"]> = {
 const ICON_BY_ROUTE: Record<string, string> = {
 	overview: "calendar-check",
 	calendar: "calendar",
-	import: "calendar",
+	import: "search",
 	profiles: "users",
 	chores: "star",
 	rewards: "gift",
@@ -78,19 +78,12 @@ export function desktopGroups(
 		home: [],
 		system: [],
 	};
-	const firstIndex: Record<ShellNavGroup["id"], number> = {
-		family: Number.POSITIVE_INFINITY,
-		home: Number.POSITIVE_INFINITY,
-		system: Number.POSITIVE_INFINITY,
-	};
-	for (const [index, item] of items.entries()) {
+	for (const item of items) {
 		const group = GROUP_BY_ROUTE[item.id] ?? "system";
 		buckets[group].push(item);
-		firstIndex[group] = Math.min(firstIndex[group], index);
 	}
 	return (["family", "home", "system"] as const)
 		.filter((group) => buckets[group].length > 0)
-		.sort((left, right) => firstIndex[left] - firstIndex[right])
 		.map((group) => ({
 			id: group,
 			label: GROUP_LABEL[group],

@@ -1,5 +1,7 @@
 <div class="shell" [attr.data-shell-layout]="layout()">
-	<a class="skip" href="#dashboard-main">Skip to content</a>
+	<a class="skip" href="#dashboard-main" (click)="skipToContent($event)"
+		>Skip to content</a
+	>
 	<div class="rail" [hidden]="layout() === 'phone'">
 		<nav aria-label="Dashboard">
 		@if (layout() === "desktop") {
@@ -29,7 +31,7 @@
 			}
 		}
 		</nav>
-		@defer (on idle) {
+		@defer (on immediate) {
 			<homeos-account-panel
 				[themePreference]="themePreference()"
 				[themeMode]="themeMode()"
@@ -125,7 +127,7 @@
 	[open]="accountOpen()"
 	(closed)="closeAccount()"
 >
-	@defer (on idle) {
+	@defer (on immediate) {
 		<homeos-account-panel
 			[themePreference]="themePreference()"
 			[themeMode]="themeMode()"

@@ -1,7 +1,7 @@
 @defer (on immediate) {
 <homeos-app-shell [navigation]="navigation()" [route]="route()" [themePreference]="themePreference()" [themeMode]="theme()" (themeChange)="setTheme($event)">
  @if(host?.calendar){<div shell-tools><homeos-assistant (calendarChanged)="calendarVersion.update(refreshCalendar)"/></div>}
-<main id="dashboard-main" [attr.data-route]="route()" [attr.data-theme]="theme()" [style.zoom]="scale() + '%'" [attr.data-spacing]="spacing()">
+<main id="dashboard-main" tabindex="-1" [attr.data-route]="route()" [attr.data-theme]="theme()" [style.zoom]="scale() + '%'" [attr.data-spacing]="spacing()">
  @if(route() === 'overview'){
   <section class="overview-start" aria-labelledby="overview-heading">
    <div>
