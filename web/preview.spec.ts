@@ -1064,7 +1064,7 @@ test("completing a chore refreshes the selected schedule", async ({ page }) => {
 	await chore
 		.getByRole("button", { name: "Undo Dishes" })
 		.click({ timeout: 3000 });
-	await chore.getByRole("button", { name: "Confirm undo" }).click();
+	await page.getByRole("button", { name: "Confirm undo" }).click();
 	await expect(
 		chore.getByRole("button", { name: "Complete Dishes" }),
 		"Undo should reopen the occurrence for completion",
@@ -1131,7 +1131,10 @@ test("rewards can be created, redeemed and refunded from the dashboard", async (
 	expect(award.ok(), "The chore should grant spendable points").toBe(true);
 	await page.goto("/#rewards");
 	const board = page.getByRole("region", { name: "Rewards" });
-	await board.getByLabel("Points for").selectOption("Sam", { timeout: 3000 });
+	await board
+		.getByRole("group", { name: "Points for" })
+		.getByRole("button", { name: /Sam/ })
+		.click({ timeout: 3000 });
 	await expect(
 		board.getByText("5 points", { exact: true }),
 		"The selected profile's balance should show earned points",
