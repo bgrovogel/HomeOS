@@ -1,17 +1,20 @@
 :host {
 	display: block;
+	min-width: 0;
 }
 
 header {
 	align-items: center;
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0.5rem;
+	gap: var(--hos-space-2);
 	justify-content: space-between;
 }
 
 h2 {
 	margin: 0;
+	font: 800 var(--hos-font-size-md) / 1.2 var(--hos-font-display);
+	color: var(--hos-text);
 }
 
 a,
@@ -19,52 +22,60 @@ summary,
 label {
 	align-content: center;
 	box-sizing: border-box;
-	min-height: 44px;
+	min-height: var(--hos-touch-dense);
 }
 
 a {
 	display: inline-block;
+	color: var(--hos-accent);
+	font-weight: 700;
 }
 
 ul {
 	display: grid;
-	gap: 0.75rem;
+	gap: var(--hos-space-3);
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
 	list-style: none;
-	margin: 0.5rem 0 0;
+	margin: var(--hos-space-2) 0 0;
 	padding: 0;
 }
 
 li a {
-	border: 1px solid var(--border);
-	border-radius: 0.55rem;
+	border: 1px solid var(--hos-border);
+	border-radius: var(--hos-radius-md);
 	display: block;
 	overflow: hidden;
+	color: var(--hos-text);
+	text-decoration: none;
 }
 
 li span {
 	display: block;
 	overflow-wrap: anywhere;
-	padding: 0.65rem;
+	padding: var(--hos-space-3);
 }
 
 label {
 	align-items: center;
 	display: flex;
-	gap: 0.55rem;
+	gap: var(--hos-space-2);
 	overflow-wrap: anywhere;
 }
 
 fieldset {
-	margin-block-end: 0.5rem;
+	margin-block-end: var(--hos-space-2);
+	border: 0;
+	padding: 0;
 }
 
 .camera-open-mode {
 	flex-wrap: wrap;
-	margin-block-end: 0.5rem;
+	margin-block-end: var(--hos-space-2);
 }
 
-.camera-open-mode select {
+.camera-open-mode select,
+button {
 	font: inherit;
-	min-height: 44px;
+	min-height: var(--hos-touch-dense);
+	min-width: var(--hos-touch-dense);
 }

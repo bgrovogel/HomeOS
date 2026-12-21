@@ -8,6 +8,17 @@ export function personSlot(value: number): PersonSlot {
 	return 1;
 }
 
+/** Maps a profile name onto a person colour slot from 1 to 8. */
+export function personSlotFor(
+	name: string,
+	owners: readonly string[],
+): PersonSlot {
+	if (name === "Family") return 5;
+	const index = owners.filter((owner) => owner !== "Family").indexOf(name);
+	if (index < 0) return 1;
+	return personSlot((index % 8) + 1);
+}
+
 /** Builds avatar initials from a display label without assuming a household name. */
 export function initialsFor(label: string): string {
 	const parts = label

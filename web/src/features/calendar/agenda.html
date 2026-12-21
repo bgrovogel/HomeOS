@@ -1,53 +1,146 @@
-<section aria-labelledby="agenda-heading">
- @if (primaryHeading()) {
-  <h1 id="agenda-heading">Family calendar</h1>
- } @else {
-  <h2 id="agenda-heading">Family calendar</h2>
- }
- @if(demo){<p>Sample events only · February 28 to March 1, 2028</p>}
- <homeos-subscriptions [demo]="demo" [feeds]="feeds()" (changed)="reload.set(reload()+1)"/>
- <div class="tools">
-  @for(period of periods;track period){
-   <button type="button" [attr.aria-pressed]="settings().mode===period" (click)="update({mode:period})">{{period.charAt(0).toUpperCase() + period.slice(1)}}</button>
-  }
-  <label>Profile
-   <select #profile (change)="update({owner:profile.value})">
-   @for(owner of owners();track owner){<option [selected]="owner===settings().owner">{{owner}}</option>}
-   </select>
-  </label>
-  <label><input #monday type="checkbox" [checked]="settings().monday" (change)="update({monday:monday.checked})">Start on Monday</label>
- </div>
- <div class="tools">
-  <button type="button" aria-label="Previous period" (click)="shift(-1)">←</button>
-  <label>Selected date<input #date type="date" min="0002-01-01" max="9998-12-31" [value]="day()" (change)="select(date.value)"></label>
-  <button type="button" aria-label="Next period" (click)="shift(1)">→</button>
- </div>
- @if(feedWarning()){<p role="alert">{{feedWarning()}}</p>}
- <p aria-live="polite">{{message()}}</p>
- @if(message()==="Could not load the calendar."){
-  <button type="button" (click)="reload.set(reload()+1)">Retry calendar</button>
- }
- <homeos-editor #editor (changed)="reload.set(reload()+1)"/>
- <div class="tools">
- <button type="button" (click)="editor.open(day(),undefined,settings().owner)">New event</button>
- </div>
- <div class="dates" [class.month]="settings().mode==='month'">
- @for(dateKey of dates();track dateKey){
-  <div class="date-cell" [attr.data-date]="dateKey">
-   <button type="button" [attr.aria-pressed]="dateKey===day()" (click)="select(dateKey)">
-    <time [attr.datetime]="dateKey">{{formatDay(dateKey)}}</time>
-   </button>
-   @for(event of grouped().get(dateKey);track $index){
-    @if(event.readOnly){
-     <span class="entry"><b>{{event.name}}</b> {{event.time?.slice(0,5) || 'All day'}} · {{event.person}} · Read only</span>
-    }@else{
-     <button class="entry" type="button" [attr.data-owner]="event.person"
-       (click)="editor.open(dateKey,event.id)">
-      <span class="sr-only">Edit </span><b>{{event.name}}</b> {{event.time?.slice(0,5) || 'All day'}} · {{event.person}}<span class="sr-only"> · {{formatDay(dateKey)}}</span>
-     </button>
-    }
-   }
-  </div>
- }
- </div>
+<section class="agenda" aria-labelledby="agenda-heading">
+	@if (primaryHeading()) {
+		<h1 id="agenda-heading">Family calendar</h1>
+	} @else {
+		<h2 id="agenda-heading">Family calendar</h2>
+	}
+	@if (demo) {
+		<p class="sample">Sample events only · February 28 to March 1, 2028</p>
+	}
+	<homeos-subscriptions
+		[demo]="demo"
+		[feeds]="feeds()"
+		(changed)="reload.set(reload() + 1)"
+	/>
+	<div class="tools">
+		<hos-button type="button" (click)="select(today())">Today</hos-button>
+		<button
+			type="button"
+			class="round"
+			aria-label="Previous period"
+			(click)="shift(-1)"
+		>
+			‹
+		</button>
+		<button
+			type="button"
+			class="round"
+			aria-label="Next period"
+			(click)="shift(1)"
+		>
+			›
+		</button>
+		<label class="goto"
+			><span class="sr-only">Selected date</span>Go to date
+			<input
+				#date
+				type="date"
+				min="0002-01-01"
+				max="9998-12-31"
+				[value]="day()"
+				(change)="select(date.value)"
+		/></label>
+		<fieldset class="seg">
+			<legend class="sr-only">Calendar view</legend>
+			@for (period of periods; track period) {
+				<button
+					type="button"
+					[attr.aria-pressed]="settings().mode === period"
+					(click)="update({ mode: period })"
+				>
+					{{ period.charAt(0).toUpperCase() + period.slice(1) }}
+				</button>
+			}
+		</fieldset>
+		<hos-button
+			variant="primary"
+			type="button"
+			(click)="editor.open(day(), undefined, settings().owner)"
+			>New event</hos-button
+		>
+	</div>
+	<div class="tools people-row">
+		<fieldset class="people">
+			<legend class="sr-only">Show people</legend>
+			@for (owner of owners(); track owner) {
+				<button
+					type="button"
+					class="chipbtn"
+					[attr.data-person]="owner === 'Everyone' ? null : slotFor(owner)"
+					[attr.aria-pressed]="settings().owner === owner"
+					(click)="update({ owner: owner })"
+				>
+					@if (owner !== "Everyone") {
+						<hos-avatar [label]="owner" [person]="slotFor(owner)" />
+					}
+					{{ owner }}
+				</button>
+			}
+		</fieldset>
+		<label class="profile-filter"
+			>Profile
+			<select #profile (change)="update({ owner: profile.value })">
+				@for (owner of owners(); track owner) {
+					<option [selected]="owner === settings().owner">{{ owner }}</option>
+				}
+			</select>
+		</label>
+		<label class="monday"
+			><input
+				#monday
+				type="checkbox"
+				[checked]="settings().monday"
+				(change)="update({ monday: monday.checked })"
+			/>Start on Monday</label
+		>
+	</div>
+	@if (feedWarning()) {
+		<p role="alert">{{ feedWarning() }}</p>
+	}
+	<p aria-live="polite">{{ message() }}</p>
+	@if (message() === "Could not load the calendar.") {
+		<hos-button type="button" (click)="reload.set(reload() + 1)"
+			>Retry calendar</hos-button
+		>
+	}
+	<homeos-editor #editor (changed)="reload.set(reload() + 1)" />
+	<div
+		class="dates"
+		[class.week]="settings().mode === 'week'"
+		[class.month]="settings().mode === 'month'"
+		[class.day]="settings().mode === 'day'"
+	>
+		@for (dateKey of dates(); track dateKey) {
+			<div class="date-cell" [attr.data-date]="dateKey">
+				<button
+					type="button"
+					class="day-label"
+					[attr.aria-pressed]="dateKey === day()"
+					(click)="select(dateKey)"
+				>
+					<time [attr.datetime]="dateKey">{{ formatDay(dateKey) }}</time>
+				</button>
+				@for (event of grouped().get(dateKey); track $index) {
+					@if (event.readOnly) {
+						<span class="entry" [attr.data-person]="slotFor(event.person)"
+							><b>{{ event.name }}</b> {{ event.time?.slice(0, 5) || "All day" }}
+							· {{ event.person }} · Read only</span
+						>
+					} @else {
+						<button
+							class="entry"
+							type="button"
+							[attr.data-person]="slotFor(event.person)"
+							[attr.data-owner]="event.person"
+							(click)="editor.open(dateKey, event.id)"
+						>
+							<span class="sr-only">Edit </span><b>{{ event.name }}</b>
+							{{ event.time?.slice(0, 5) || "All day" }} · {{ event.person
+							}}<span class="sr-only"> · {{ formatDay(dateKey) }}</span>
+						</button>
+					}
+				}
+			</div>
+		}
+	</div>
 </section>

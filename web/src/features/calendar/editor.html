@@ -1,26 +1,129 @@
-<dialog #dialog aria-labelledby="edit-title" (cancel)="$event.preventDefault(); close()">
- <h2 id="edit-title">{{editing?'Edit event':'New event'}}</h2>
- @if(demo){<p>Preview only. All changes reset when the preview server restarts.</p>}@else{<p>Changes are stored locally on this server.</p>}
- @if(source();as draft){
- <form #form (submit)="$event.preventDefault();save(form)">
- @if(draft.repeat!=='None'){
- <label>Apply to<select #scope (change)="single.set(scope.value==='one')"><option value="one">This occurrence</option><option value="series">Entire series</option></select></label>
- }
- <label>Event name<input required name="name" maxlength="200" [value]="draft.name"></label>
- <label>For<select name="person">@for(owner of owners();track owner){<option [selected]="draft.person===owner">{{owner}}</option>}</select></label>
- <label>Date<input name="day" required type="date" min="0002-01-01" max="9998-12-31" [value]="single()?occurrence():draft.day"></label>
- <label>Start<input name="time" type="time" [value]="draft.time?.slice(0,5)??''"></label>
- <label>End<input name="end" type="time" [value]="draft.end?.slice(0,5)??''"></label>
- @if(!single()){
- <label>Repeat<select #repeat name="repeat" (change)="frequency.set(repeat.value)">@for(mode of frequencies; track mode){<option [selected]="mode===frequency()">{{mode}}</option>}</select></label>
- @if(frequency()!=='None'){<label>Through<input name="until" type="date" [value]="draft.until??''"></label>}
- }
- <label>Location<input name="location" maxlength="250" [value]="draft.location??''"></label>
- <label>Notes<textarea name="notes" maxlength="4000" [value]="draft.notes??''"></textarea></label>
- <button type="submit" [disabled]="busy()">Save</button>
- @if(editing){<button type="button" class="delete" [disabled]="busy()" (click)="save(form,true)">Delete</button>}
- </form>
- }
- @if(error()){<p role="alert">{{error()}}</p>}
- <button type="button" (click)="close()" [disabled]="busy()">Cancel</button>
+<dialog
+	#dialog
+	aria-labelledby="edit-title"
+	(cancel)="$event.preventDefault(); close()"
+>
+	<h2 id="edit-title">{{ editing ? "Edit event" : "New event" }}</h2>
+	@if (demo) {
+		<p>Preview only. All changes reset when the preview server restarts.</p>
+	} @else {
+		<p>Changes are stored locally on this server.</p>
+	}
+	@if (source(); as draft) {
+		<form #form (submit)="$event.preventDefault(); save(form)">
+			@if (draft.repeat !== "None") {
+				<hos-field label="Apply to" controlId="edit-scope">
+					<select
+						id="edit-scope"
+						#scope
+						(change)="single.set(scope.value === 'one')"
+					>
+						<option value="one">This occurrence</option>
+						<option value="series">Entire series</option>
+					</select>
+				</hos-field>
+			}
+			<hos-field label="Event name" controlId="edit-name">
+				<input
+					id="edit-name"
+					required
+					name="name"
+					maxlength="200"
+					[value]="draft.name"
+				/>
+			</hos-field>
+			<hos-field label="For" controlId="edit-person">
+				<select id="edit-person" name="person">
+					@for (owner of owners(); track owner) {
+						<option [selected]="draft.person === owner">{{ owner }}</option>
+					}
+				</select>
+			</hos-field>
+			<hos-field label="Date" controlId="edit-day">
+				<input
+					id="edit-day"
+					name="day"
+					required
+					type="date"
+					min="0002-01-01"
+					max="9998-12-31"
+					[value]="single() ? occurrence() : draft.day"
+				/>
+			</hos-field>
+			<hos-field label="Start" controlId="edit-time">
+				<input
+					id="edit-time"
+					name="time"
+					type="time"
+					[value]="draft.time?.slice(0, 5) ?? ''"
+				/>
+			</hos-field>
+			<hos-field label="End" controlId="edit-end">
+				<input
+					id="edit-end"
+					name="end"
+					type="time"
+					[value]="draft.end?.slice(0, 5) ?? ''"
+				/>
+			</hos-field>
+			@if (!single()) {
+				<hos-field label="Repeat" controlId="edit-repeat">
+					<select
+						id="edit-repeat"
+						#repeat
+						name="repeat"
+						(change)="frequency.set(repeat.value)"
+					>
+						@for (mode of frequencies; track mode) {
+							<option [selected]="mode === frequency()">{{ mode }}</option>
+						}
+					</select>
+				</hos-field>
+				@if (frequency() !== "None") {
+					<hos-field label="Through" controlId="edit-until">
+						<input
+							id="edit-until"
+							name="until"
+							type="date"
+							[value]="draft.until ?? ''"
+						/>
+					</hos-field>
+				}
+			}
+			<hos-field label="Location" controlId="edit-location">
+				<input
+					id="edit-location"
+					name="location"
+					maxlength="250"
+					[value]="draft.location ?? ''"
+				/>
+			</hos-field>
+			<hos-field label="Notes" controlId="edit-notes">
+				<textarea
+					id="edit-notes"
+					name="notes"
+					maxlength="4000"
+					[value]="draft.notes ?? ''"
+				></textarea>
+			</hos-field>
+			<hos-button variant="primary" type="submit" [disabled]="busy()"
+				>Save</hos-button
+			>
+			@if (editing) {
+				<hos-button
+					variant="danger"
+					type="button"
+					[disabled]="busy()"
+					(click)="save(form, true)"
+					>Delete</hos-button
+				>
+			}
+		</form>
+	}
+	@if (error()) {
+		<p role="alert">{{ error() }}</p>
+	}
+	<hos-button type="button" (click)="close()" [disabled]="busy()"
+		>Cancel</hos-button
+	>
 </dialog>

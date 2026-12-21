@@ -96,30 +96,19 @@ main > article.compact {
 	align-items: center;
 	justify-content: space-between;
 	flex-wrap: wrap;
-	gap: 1.1rem;
-	margin-bottom: 1.4rem;
-	padding: clamp(1rem, 3.8vw, 2.5rem);
-	border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--border));
-	border-radius: 1rem;
-	background:
-		radial-gradient(
-			ellipse at 90% 0%,
-			color-mix(in srgb, var(--accent) 23%, transparent),
-			transparent 56%
-		),
-		linear-gradient(
-			118deg,
-			var(--surface),
-			color-mix(in srgb, var(--page) 30%, var(--surface))
-		);
-	border-left-width: 4px;
+	gap: var(--hos-space-4);
+	margin-bottom: var(--hos-space-4);
+	padding: 0;
+	border: 0;
+	background: transparent;
 }
 
 .overview-start h1,
 .settings-intro h1 {
 	margin: 0;
-	font-size: clamp(2rem, 5vw, 3.3rem);
+	font: 800 var(--hos-font-size-2xl) / 1.15 var(--hos-font-display);
 	letter-spacing: -0.04em;
+	color: var(--hos-text);
 }
 
 .profile-label {
@@ -137,11 +126,11 @@ main > article.compact {
 	align-items: center;
 	justify-content: space-between;
 	gap: 1.25rem;
-	min-height: 44px;
+	min-height: var(--hos-touch-dense);
 	padding: 0 0.95rem;
-	border-radius: 0.55rem;
-	background: var(--button);
-	color: var(--button-text);
+	border-radius: var(--hos-radius-pill);
+	background: var(--hos-accent);
+	color: var(--hos-on-accent);
 	font-weight: 700;
 	text-decoration: none;
 }
@@ -261,12 +250,26 @@ summary:focus-visible {
 	padding: clamp(1rem, 2.8vw, 1.75rem);
 }
 
-main[data-route="overview"] > article {
-	background: var(--surface);
-	border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
-	border-radius: 0.9rem;
+main[data-route="overview"] > article,
+main[data-route="calendar"] > article,
+main[data-route="import"] > article {
+	background: var(--hos-surface);
+	border: 1px solid var(--hos-border);
+	border-radius: var(--hos-radius-lg);
 	padding: clamp(0.75rem, 1.8vw, 1.25rem);
 	box-sizing: border-box;
+	box-shadow: var(--hos-elevation-1);
+	color: var(--hos-text);
+}
+
+main[data-route="overview"],
+main[data-route="calendar"] {
+	min-width: 0;
+}
+
+main[data-route="overview"] > article,
+main[data-route="calendar"] > article {
+	min-width: 0;
 }
 
 @media (min-width: 740px) {

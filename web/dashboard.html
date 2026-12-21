@@ -5,7 +5,7 @@
  @if(route() === 'overview'){
   <section class="overview-start" aria-labelledby="overview-heading">
    <div>
-    <h1 id="overview-heading">Your home</h1>
+    <h1 id="overview-heading">Today</h1>
     @if(host){<span class="profile-label">{{host.profile}} mode</span>}
     @if(host?.profile === 'Development'){<p>This preview uses sample data. Set up connections in Settings.</p>}
     @else if(host?.calendar){<p>Manage calendars, devices, and the way your dashboard looks.</p>}
