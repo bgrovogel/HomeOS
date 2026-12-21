@@ -1,10 +1,17 @@
-<h2>{{card().title}}</h2>
-@if(summary(); as card){
- <p>{{card.total}}</p>
- @if(card.detail){<p>{{card.detail}}</p>}
-} @else if(unavailable()){
- <p>Summary unavailable.</p>
-} @else {
- <p>Loading summary…</p>
-}
-<a href="#{{card().destination}}">{{card().label}}</a>
+<header class="glance">
+	<span class="mark" aria-hidden="true"><hos-icon [name]="icon()" /></span>
+	<div>
+		<h2>{{ card().title }}</h2>
+		@if (summary(); as card) {
+			<p class="total">{{ card.total }}</p>
+			@if (card.detail) {
+				<p>{{ card.detail }}</p>
+			}
+		} @else if (unavailable()) {
+			<p>Summary unavailable.</p>
+		} @else {
+			<p>Loading summary…</p>
+		}
+	</div>
+</header>
+<a href="#{{ card().destination }}">{{ card().label }}</a>

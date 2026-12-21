@@ -8,10 +8,13 @@ import {
 	viewChild,
 } from "@angular/core";
 import { hosting, profileOwners } from "../../core/hosting";
+import { Button } from "../../shared/ui/button";
+import { Field } from "../../shared/ui/field";
 import { type Draft, frequencies, parseDraft } from "./contract";
 
 const collection = "/api/v1/calendar/appointments";
 @Component({
+	imports: [Button, Field],
 	selector: "homeos-editor",
 	templateUrl: "./editor.html",
 	styleUrl: "./editor.css",

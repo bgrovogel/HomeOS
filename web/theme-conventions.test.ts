@@ -17,8 +17,6 @@ const TOKEN_LAYER_FILES = new Set([
 
 const LEGACY_HEX_ALLOWLIST = new Set([
 	"src/features/assistant/assistant.css",
-	"src/features/calendar/agenda.css",
-	"src/features/calendar/editor.css",
 	"src/features/cameras/camera-wall.css",
 	"src/features/house/house.css",
 ]);
@@ -30,10 +28,7 @@ const LEGACY_THEME_SELECTOR_ALLOWLIST = new Set([
 const LEGACY_VARIABLE_ALLOWLIST = new Set([
 	"style.css",
 	"src/features/assistant/assistant.css",
-	"src/features/calendar/agenda.css",
-	"src/features/calendar/editor.css",
 	"src/features/cameras/camera-wall.css",
-	"src/features/cameras/camera-widget.css",
 	"src/features/cameras/local-camera-layout.css",
 	"src/features/house/house.css",
 	"src/features/meals/meals.css",

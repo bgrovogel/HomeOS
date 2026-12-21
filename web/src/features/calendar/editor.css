@@ -1,38 +1,38 @@
 dialog {
 	width: min(90vw, 34rem);
 	box-sizing: border-box;
-	color: var(--text);
-	background: var(--surface);
-	border: 1px solid var(--border);
-	border-radius: 1rem;
+	color: var(--hos-text);
+	background: var(--hos-surface);
+	border: 1px solid var(--hos-border);
+	border-radius: var(--hos-radius-lg);
+	padding: var(--hos-space-4);
 }
 dialog::backdrop {
-	background: #020b16aa;
+	background: color-mix(in srgb, var(--hos-text) 45%, transparent);
+}
+h2 {
+	margin: 0 0 var(--hos-space-3);
+	font: 800 var(--hos-font-size-lg) / 1.2 var(--hos-font-display);
+}
+p {
+	margin: 0 0 var(--hos-space-3);
+	color: var(--hos-text-muted);
 }
 form {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
-	gap: 1rem;
-	margin-bottom: 1rem;
-}
-label {
-	display: grid;
-	gap: 0.3rem;
-	min-width: 0;
+	gap: var(--hos-space-3);
+	margin-bottom: var(--hos-space-3);
 }
 input,
 select,
 textarea {
 	box-sizing: border-box;
-	margin: 0;
-	min-height: 44px;
 	width: 100%;
+	min-height: var(--hos-touch-dense);
 	font: inherit;
 }
-.delete {
-	background: #ffd5cf;
-	color: #521c17;
-}
 [role="alert"] {
-	color: var(--error);
+	color: var(--hos-danger);
+	font-weight: 700;
 }

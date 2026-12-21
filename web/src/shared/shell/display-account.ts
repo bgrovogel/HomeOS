@@ -1,3 +1,5 @@
+import { personSlotFor } from "../ui/person";
+
 /** Browser storage key for the profile currently using this display. */
 export const ACTIVE_PROFILE_KEY = "homeos.preview.activeProfile.v1";
 
@@ -12,10 +14,7 @@ export function slotForProfile(
 	name: string,
 	owners: readonly string[],
 ): 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 {
-	if (name === "Family") return 5;
-	const index = owners.filter((owner) => owner !== "Family").indexOf(name);
-	if (index < 0) return 1;
-	return ((index % 8) + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+	return personSlotFor(name, owners);
 }
 
 /** Reads the saved profile when it is still in the household list. */

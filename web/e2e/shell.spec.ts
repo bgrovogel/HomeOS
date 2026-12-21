@@ -12,7 +12,7 @@ const VIEWPORTS = [
 async function openOverview(page: Page) {
 	await page.goto("/#overview");
 	await expect(
-		page.getByRole("heading", { level: 1, name: "Your home" }),
+		page.getByRole("heading", { level: 1, name: "Today" }),
 		"Overview should keep its primary heading inside the new shell",
 	).toBeVisible();
 }

@@ -10,6 +10,9 @@ import {
 } from "@angular/core";
 import * as v from "valibot";
 import { hosting, profileOwners } from "../../core/hosting";
+import { Avatar } from "../../shared/ui/avatar";
+import { Button } from "../../shared/ui/button";
+import { personSlotFor } from "../../shared/ui/person";
 import { move, type Period, visibleDays } from "./calendar";
 import { parseAgenda } from "./contract";
 import { Editor } from "./editor";
@@ -41,7 +44,7 @@ function preferences(key: string) {
 }
 
 @Component({
-	imports: [Editor, Subscriptions],
+	imports: [Avatar, Button, Editor, Subscriptions],
 	selector: "homeos-calendar",
 	templateUrl: "./agenda.html",
 	styleUrl: "./agenda.css",
@@ -94,6 +97,12 @@ export class Agenda {
 	protected formatDay(day: string) {
 		return this.formatter.format(new Date(day));
 	}
+	/** Returns the household's current local date, or the sample leap day in Development. */
+	protected today() {
+		return this.demo
+			? "2028-02-29"
+			: new Intl.DateTimeFormat("sv-SE").format(new Date());
+	}
 	protected readonly dates = computed(() =>
 		visibleDays(
 			{ day: this.day(), mode: this.settings().mode },
@@ -136,6 +145,10 @@ export class Agenda {
 	}
 	protected update(change: Partial<ReturnType<typeof preferences>>) {
 		this.settings.update((current) => ({ ...current, ...change }));
+	}
+	/** Person colour slot for a household profile, independent of the display name. */
+	protected slotFor(person: string) {
+		return personSlotFor(person, this.people());
 	}
 	private readonly dateInput =
 		viewChild.required<ElementRef<HTMLInputElement>>("date");

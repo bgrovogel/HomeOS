@@ -7,7 +7,7 @@ test("preview, accessibility and recovery on a narrow display", async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 375, height: 740 });
-	await page.goto("/");
+	await page.goto("/#import");
 	await page.getByLabel("Reference date").fill("2028-02-29");
 	const button = page.getByRole("button", { name: "Preview dates" });
 	await button.click();
@@ -55,7 +55,7 @@ for (const [width, height] of [
 			page,
 		}) => {
 			// Arrange
-			await page.goto("/");
+			await page.goto("/#import");
 			const date = page.getByLabel("Reference date");
 			const button = page.getByRole("button", { name: "Preview dates" });
 			await date.fill("2028-02-29");
@@ -495,6 +495,10 @@ test("screen order survives reload and keeps the date draft", async ({
 }) => {
 	// Arrange
 	await page.goto("/");
+	await page.getByText("Display settings", { exact: true }).click();
+	await page
+		.getByRole("checkbox", { name: "Show Import preview on Overview" })
+		.check();
 	const input = page.getByLabel("Reference date");
 	await input.fill("2028-02-29");
 	await page.getByText("Panel order", { exact: true }).click();
@@ -695,7 +699,11 @@ test("overview panels can be hidden, restored and reset per screen", async ({
 	await expect(
 		page.locator("main > article").first(),
 		"Reset should restore the original panel order",
-	).toHaveAccessibleName("Import preview");
+	).toHaveAttribute("aria-label", "Import preview");
+	await expect(
+		page.locator("main > article:visible").first(),
+		"Reset should keep the developer import preview off the default Overview",
+	).toHaveAccessibleName("Calendar");
 	await expect(
 		calendar,
 		"Reset should restore the calendar on the overview",

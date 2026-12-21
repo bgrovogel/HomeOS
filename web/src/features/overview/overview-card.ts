@@ -8,6 +8,8 @@ import {
 } from "@angular/core";
 import * as v from "valibot";
 import { hosting } from "../../core/hosting";
+import { Icon } from "../../shared/ui/icon";
+import type { IconName } from "../../shared/ui/icon-catalog";
 
 const choresShape = v.array(
 	v.object({ name: v.string(), completed: v.boolean() }),
@@ -49,14 +51,22 @@ type Card = keyof typeof cards;
 const pointsShape = v.object({ balance: v.number() });
 
 @Component({
+	imports: [Icon],
 	selector: "homeos-overview-card",
 	templateUrl: "./overview-card.html",
+	styleUrl: "./overview-card.css",
 })
 export class OverviewCard {
 	/** Chooses which household summary the card displays. */
 	readonly kind = input.required<Card>();
 	private readonly sample = inject(hosting)?.profile === "Development";
 	protected readonly card = computed(() => cards[this.kind()]);
+	protected readonly icon = computed((): IconName => {
+		if (this.kind() === "chores") return "star";
+		if (this.kind() === "points") return "gift";
+		if (this.kind() === "dinner") return "chef-hat";
+		return "shopping-basket";
+	});
 	protected readonly summary = signal<{
 		total: string;
 		detail?: string;

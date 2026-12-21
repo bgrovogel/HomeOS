@@ -263,11 +263,7 @@ class CalendarPreview {
 	}
 
 	private defaultPanelVisibility(panel: Panel) {
-		return (
-			panel !== "Import preview" ||
-			!this.host?.calendar ||
-			this.host.profile === "Development"
-		);
+		return panel !== "Import preview" || !this.host?.calendar;
 	}
 
 	private readSetting(key: string): string | null {
