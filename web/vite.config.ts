@@ -1,5 +1,5 @@
 import { defineConfig } from "vitest/config";
-import { apiPort, webPort } from "./dev-ports";
+import { apiPort, webPort } from "./dev-ports.js";
 
 // Keep the dashboard Host header so the API can check the request origin.
 const apiProxy = {

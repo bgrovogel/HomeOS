@@ -1,5 +1,5 @@
 import { defineConfig } from "@playwright/test";
-import { apiPort, webPort } from "./dev-ports";
+import { apiPort, webPort } from "./dev-ports.js";
 
 const apiUrl = `http://127.0.0.1:${apiPort()}`;
 const webUrl = `http://127.0.0.1:${webPort()}`;

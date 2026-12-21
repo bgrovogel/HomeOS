@@ -116,12 +116,14 @@ Use the synthetic provider for development, and keep Local and Hybrid deployment
 
 ## Pilot install, start and diagnostics
 
-The scripts in [tools/pilot](tools/pilot) install, start, stop and inspect an isolated pilot of the .NET and Angular application. They need PowerShell 7 (the scripts refuse older versions). They are tested on Linux, and the Windows run is the CI `checks` job. They never touch the legacy dashboard, a live Home Assistant, an existing database or any account or device. Install does use the network to restore NuGet and npm packages with locked versions and `--ignore-scripts`, and diagnostics makes read-only HTTP requests to loopback and, when asked, to the named Home Assistant.
+The root npm scripts `web:build`, `web:preview` and `web:start` (alias `ui:rebuild`) build and serve the Angular client from the repository root; see [README.md](README.md#build-and-view-the-angular-ui). The scripts in [tools/pilot](tools/pilot) install, start, stop and inspect an isolated pilot of the .NET and Angular application. They need PowerShell 7 (the scripts refuse older versions). They are tested on Linux, and the Windows run is the CI `checks` job. They never touch the legacy dashboard, a live Home Assistant, an existing database or any account or device. Install does use the network to restore NuGet and npm packages with locked versions and `--ignore-scripts`, and diagnostics makes read-only HTTP requests to loopback and, when asked, to the named Home Assistant.
 
     ./tools/pilot/Install-Pilot.ps1 -Destination <new folder outside this checkout>
     ./tools/pilot/Start-Pilot.ps1 -InstallPath <that folder> -HostingProfile Local
     ./tools/pilot/Get-PilotDiagnostics.ps1 -InstallPath <that folder>
     ./tools/pilot/Stop-Pilot.ps1 -InstallPath <that folder>
+
+The same helpers run through npm, which finds PowerShell 7 with [tools/run-pilot.mjs](tools/run-pilot.mjs): `npm run pilot:install -- -Destination <new folder> -CheckOnly`, `npm run pilot:start -- -InstallPath <folder>`, `npm run pilot:diagnostics -- -InstallPath <folder>` and `npm run pilot:stop -- -InstallPath <folder>`.
 
 Install checks Git, Node 22 or newer, npm and the exact .NET SDK pinned in global.json, then clones the committed source at `-Ref` (default HEAD) into <folder>/app. Uncommitted work is left out and reported. It restores with locked dependencies, publishes the API to <folder>/api, builds the web client and creates empty data, logs and run folders with an install.json record. The destination must be new or empty. Add `-CheckOnly` to test prerequisites without installing. Add `-SkipBuild` to clone only.
 

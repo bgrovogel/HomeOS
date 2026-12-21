@@ -119,6 +119,15 @@ For each bug fix, add a test reproducing the failure. For new features include r
 
 See [engineering standards and preview setup](ENGINEERING.md) for the .NET and Angular pilot. The existing dashboard remains the default.
 
+## Build and view the Angular UI
+
+Run these from the repository root after `npm ci --prefix web --ignore-scripts`. They work in PowerShell, cmd.exe and bash.
+
+- `npm run web:build` builds the Angular client into `web/dist/browser`.
+- `npm run web:preview` serves that build on http://127.0.0.1:5188. Set `HOMEOS_WEB_PORT` to use another port, for example `$env:HOMEOS_WEB_PORT = 5488` in PowerShell. Start the preview API as described in [ENGINEERING.md](ENGINEERING.md#verify-on-windows) so `/api` requests are answered.
+- `npm run web:start` (or `npm run ui:rebuild`) builds the UI, then starts the preview API and the web preview together. `npm run app:start` starts both without rebuilding. Both use `.dotnet/dotnet.exe` or `.dotnet/dotnet` in the repository root when present, otherwise `dotnet` on PATH, and follow `HOMEOS_API_PORT` and `HOMEOS_WEB_PORT` (defaults 5187 and 5188), so the web preview always proxies to the API it started. When the web port is not 5188, the web origin is added to `HomeOS:AllowedOrigins` so writes from the page are accepted. If either port is already in use, nothing starts, the busy port is named, and the program holding it is left alone. When both answer, it prints `HomeOS is ready at http://127.0.0.1:<web port>`. Ctrl+C stops both.
+- `npm run pilot:install -- -Destination <new folder>`, `npm run pilot:start -- -InstallPath <folder>`, `npm run pilot:diagnostics -- -InstallPath <folder>` and `npm run pilot:stop -- -InstallPath <folder>` run the [pilot helpers](ENGINEERING.md#pilot-install-start-and-diagnostics). Put the helper's arguments after `--`. They need PowerShell 7 (`pwsh`).
+
 See [HomeOS standards and architecture decision](STANDARDS.md).
 
 [Hosting profiles and pilot configuration](ENGINEERING.md#hosting-profiles)
