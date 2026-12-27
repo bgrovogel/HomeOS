@@ -110,6 +110,7 @@
 								[disabled]="busy() || !revision()"
 								(change)="toggle(item.index, purchased)"
 							/>
+							<span class="tick-box" aria-hidden="true"></span>
 							<span [class.purchased]="item.done">{{ item.name }}</span>
 						</label>
 						<button
@@ -120,7 +121,7 @@
 							(click)="edit(item.index)"
 						>
 							<hos-icon name="pencil" />
-							Edit
+							<span class="pill-label">Edit</span>
 						</button>
 						<button
 							type="button"
@@ -130,7 +131,7 @@
 							(click)="remove(item.index)"
 						>
 							<hos-icon name="trash-2" />
-							Delete
+							<span class="pill-label">Delete</span>
 						</button>
 					</li>
 				}

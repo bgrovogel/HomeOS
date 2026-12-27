@@ -577,9 +577,13 @@ test("dark grocery checkboxes are not an opaque grey fill", async ({
 	).toBeVisible();
 	// Act
 	const center = await checkboxCenter(box);
+	const red = center[0] ?? 0;
+	const green = center[1] ?? 0;
+	const blue = center[2] ?? 0;
+	const channels = [red, green, blue];
 	const grey =
-		center.every((channel) => channel >= 40 && channel <= 90) &&
-		Math.max(...center) - Math.min(...center) <= 8;
+		channels.every((channel) => channel >= 40 && channel <= 90) &&
+		Math.max(...channels) - Math.min(...channels) <= 8;
 	// Assert
 	expect(
 		grey,

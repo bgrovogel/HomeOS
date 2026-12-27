@@ -32,8 +32,12 @@ form {
 .add-row {
 	align-items: end;
 }
+hos-field {
+	min-width: 0;
+	max-width: 100%;
+}
 .add-row hos-field {
-	flex: 1 1 12rem;
+	flex: 1 1 auto;
 	min-width: 0;
 }
 .list-head {
@@ -71,18 +75,49 @@ h2 {
 	padding: 0;
 	list-style: none;
 }
+.item {
+	flex-wrap: nowrap;
+}
 .item label {
-	flex: 1 1 12rem;
+	position: relative;
+	flex: 1 1 auto;
 	min-width: 0;
 	min-height: var(--hos-touch-dense);
 	color: var(--hos-text);
 }
+.item label span {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
 input,
-textarea {
+textarea,
+select {
 	box-sizing: border-box;
+	width: 100%;
 	max-width: 100%;
-	min-width: var(--hos-touch-dense);
+	min-width: 0;
 	min-height: var(--hos-touch-dense);
+	padding: 0 var(--hos-space-3);
+	border: 1px solid var(--hos-border-strong);
+	border-radius: var(--hos-radius-sm);
+	background: var(--hos-surface);
+	color: var(--hos-text);
+	font: inherit;
+}
+textarea {
+	min-height: 6rem;
+	padding-block: var(--hos-space-2);
+}
+input:hover,
+textarea:hover,
+select:hover {
+	border-color: var(--hos-text);
+}
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+	outline: 3px solid var(--hos-focus);
+	outline-offset: 2px;
 }
 .pill {
 	min-width: var(--hos-touch-dense);
@@ -109,20 +144,41 @@ textarea {
 	cursor: not-allowed;
 }
 .item input[type="checkbox"] {
+	appearance: none;
 	width: var(--hos-touch-dense);
 	height: var(--hos-touch-dense);
 	margin: 0;
-	accent-color: var(--hos-success);
+	padding: 0;
+	border: 2px solid var(--hos-border-strong);
+	border-radius: var(--hos-radius-sm);
+	background: var(--hos-surface);
 	flex: none;
 }
 .item input[type="checkbox"]:checked {
-	accent-color: var(--hos-success);
+	border-color: var(--hos-success);
+	background: var(--hos-success);
+}
+.item input[type="checkbox"]:checked + .tick-box::after {
+	content: "";
+	position: absolute;
+	left: 16px;
+	top: 10px;
+	width: 8px;
+	height: 16px;
+	border: solid var(--hos-on-accent);
+	border-width: 0 3px 3px 0;
+	transform: rotate(45deg);
+}
+.tick-box {
+	position: absolute;
+	inset: 0 auto auto 0;
+	width: var(--hos-touch-dense);
+	min-width: var(--hos-touch-dense);
+	height: var(--hos-touch-dense);
+	pointer-events: none;
 }
 .purchased {
 	text-decoration: line-through;
-}
-textarea {
-	min-height: 6rem;
 }
 .pill:focus-visible,
 .item input:focus-visible {
@@ -136,6 +192,20 @@ textarea {
 	overflow: hidden;
 	clip-path: inset(50%);
 	white-space: nowrap;
+}
+@media (max-width: 899px) {
+	.item .pill {
+		width: var(--hos-touch-dense);
+		padding: 0;
+	}
+	.item .pill-label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
 }
 @media (min-width: 900px) {
 	.lists {

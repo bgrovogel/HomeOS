@@ -122,6 +122,7 @@
 									type="checkbox"
 									[disabled]="busy() || !knownRecipe(planName())"
 								/>
+								<span class="tick-box" aria-hidden="true"></span>
 								Add ingredients to groceries
 							</label>
 							<pre aria-live="polite">{{ scaled() }}</pre>
@@ -158,6 +159,7 @@
 											[checked]="!line.listed"
 											[disabled]="line.listed || busy()"
 										/>
+										<span class="tick-box" aria-hidden="true"></span>
 										<span>
 											{{ line.name }}
 											@if (line.uses > 1) {
