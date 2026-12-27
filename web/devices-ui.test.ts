@@ -80,9 +80,10 @@ describe("Direction D Devices markup", () => {
 			usesHeading,
 			"Devices should use the Direction D Devices heading",
 		).toBe(true);
-		expect(usesCards, "Devices should present entity tiles in shared cards").toBe(
-			true,
-		);
+		expect(
+			usesCards,
+			"Devices should present entity tiles in shared cards",
+		).toBe(true);
 		expect(
 			usesChips,
 			"Devices should filter categories with Direction D chips",
@@ -132,7 +133,8 @@ describe("Direction D Devices markup", () => {
 			"utf8",
 		);
 		// Act
-		const usesCards = summary.includes("hos-card") || summary.includes("glance");
+		const usesCards =
+			summary.includes("hos-card") || summary.includes("glance");
 		const usesIcons = summary.includes("hos-icon");
 		// Assert
 		expect(
