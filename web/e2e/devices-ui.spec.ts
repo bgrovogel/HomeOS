@@ -1,12 +1,151 @@
 import AxeBuilder from "@axe-core/playwright";
-import type { APIRequestContext, Locator, Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
 test.describe.configure({ mode: "serial" });
 
-const connection = "/api/v1/devices/connection";
-const sampleServer = "http://homeassistant.test:8123";
-const previewToken = "synthetic-preview-token";
+const linkedSnapshot = {
+	status: "updated",
+	connectionMethod: "token",
+	updatedAt: "2026-12-27T20:03:38.4158522+00:00",
+	accountLinking: true,
+	entities: [
+		{
+			name: "Backyard",
+			value: "unavailable",
+			group: "Cameras",
+			camera: "camera.backyard",
+			native: false,
+		},
+		{
+			name: "Front porch",
+			value: "idle",
+			group: "Cameras",
+			camera: "camera.front_porch",
+			native: true,
+		},
+		{
+			name: "Downstairs vacuum",
+			value: "docked",
+			group: "Cleaning",
+			camera: null,
+			native: false,
+		},
+		{
+			name: "Bedroom fan",
+			value: "on",
+			group: "Climate",
+			camera: null,
+			native: false,
+		},
+		{
+			name: "Thermostat",
+			value: "heat",
+			group: "Climate",
+			camera: null,
+			native: false,
+		},
+		{
+			name: "Hallway",
+			value: "unavailable",
+			group: "Lights",
+			camera: null,
+			native: false,
+		},
+		{
+			name: "Kitchen lights",
+			value: "on",
+			group: "Lights",
+			camera: null,
+			native: false,
+		},
+		{
+			name: "Living room lamp",
+			value: "off",
+			group: "Lights",
+			camera: null,
+			native: false,
+		},
+		{
+			name: "Living room TV",
+			value: "paused",
+			group: "Media",
+			camera: null,
+			native: false,
+		},
+		{
+			name: "Sample phone",
+			value: "home",
+			group: "Network",
+			camera: null,
+			native: false,
+		},
+		{
+			name: "Front door",
+			value: "off",
+			group: "Sensors",
+			camera: null,
+			native: false,
+		},
+		{
+			name: "Garage power",
+			value: "unavailable",
+			group: "Sensors",
+			camera: null,
+			native: false,
+		},
+		{
+			name: "Living room temperature",
+			value: "70.2 °F",
+			group: "Sensors",
+			camera: null,
+			native: false,
+		},
+		{
+			name: "Outdoor humidity",
+			value: "48 %",
+			group: "Sensors",
+			camera: null,
+			native: false,
+		},
+		{
+			name: "Thermostat mode",
+			value: "eco",
+			group: "Settings",
+			camera: null,
+			native: false,
+		},
+		{
+			name: "Coffee maker",
+			value: "off",
+			group: "Switches",
+			camera: null,
+			native: false,
+		},
+		{
+			name: "Next dawn",
+			value: "2026-12-14T12:52:00+00:00",
+			group: "System",
+			camera: null,
+			native: false,
+		},
+		{
+			name: "Home forecast",
+			value: "cloudy · 41°F",
+			group: "Weather",
+			camera: null,
+			native: false,
+		},
+	],
+} as const;
+
+const disconnectedSnapshot = {
+	status: "disconnected",
+	connectionMethod: "none",
+	updatedAt: null,
+	accountLinking: true,
+	entities: [],
+} as const;
 
 const VIEWPORTS = [
 	{ name: "desktop", width: 1600, height: 1000 },
@@ -46,39 +185,24 @@ async function expectNoHorizontalOverflow(page: Page, label: string) {
 	).toBe(true);
 }
 
-async function linkSample(request: APIRequestContext) {
-	const response = await request.put(connection, {
-		data: {
-			url: sampleServer,
-			token: previewToken,
-			confirmUnencryptedHttp: true,
-		},
+async function mockDevices(page: Page, snapshot: unknown) {
+	await page.unroute("**/api/v1/devices");
+	await page.route("**/api/v1/devices", (route) => {
+		if (new URL(route.request().url()).pathname !== "/api/v1/devices")
+			return route.continue();
+		return route.fulfill({ json: snapshot });
 	});
-	expect(
-		response.ok(),
-		"The synthetic Home Assistant link should succeed",
-	).toBe(true);
 }
 
-test.beforeEach(async ({ request }) => {
-	const response = await request.delete(connection);
-	expect(response.ok(), "Each test should start disconnected").toBe(true);
-	await expect
-		.poll(
-			async () => (await (await request.get("/api/v1/devices")).json()).status,
-			{
-				message: "The reset should finish before the test",
-			},
-		)
-		.toBe("disconnected");
-});
+async function linkSample(page: Page) {
+	await mockDevices(page, linkedSnapshot);
+}
 
 test("Devices uses the Direction D heading, summary, filters and entity cards", async ({
 	page,
-	request,
 }) => {
 	// Arrange
-	await linkSample(request);
+	await linkSample(page);
 	await page.setViewportSize({ width: 1600, height: 1000 });
 	// Act
 	await page.goto("/#devices");
@@ -140,10 +264,9 @@ test("Devices uses the Direction D heading, summary, filters and entity cards", 
 
 test("Devices keeps favorites, Overview glance cards and Open devices targets", async ({
 	page,
-	request,
 }) => {
 	// Arrange
-	await linkSample(request);
+	await linkSample(page);
 	await page.goto("/#devices");
 	const devices = page.getByRole("region", { name: "Devices" });
 	await expect(
@@ -174,18 +297,19 @@ test("Devices keeps favorites, Overview glance cards and Open devices targets", 
 
 test("Devices shows stale, empty, loading and error recovery states", async ({
 	page,
-	request,
 }) => {
 	// Arrange
+	await mockDevices(page, disconnectedSnapshot);
 	await page.goto("/#devices");
 	const empty = page.getByRole("region", { name: "Devices" });
 	await expect(
 		empty.getByRole("link", { name: "Open Settings" }),
 		"Disconnected Devices should still point to Settings",
 	).toBeVisible({ timeout: 3000 });
+	await page.unroute("**/api/v1/devices");
 	await page.route("**/api/v1/devices", async (route) => {
 		await new Promise((resolve) => setTimeout(resolve, 1500));
-		await route.continue();
+		await route.fulfill({ json: linkedSnapshot });
 	});
 	await page.reload();
 	await expect(
@@ -250,16 +374,14 @@ test("Devices shows stale, empty, loading and error recovery states", async ({
 		devices.locator("[data-unavailable]"),
 		"Unavailable entities should stay dashed while stale",
 	).toHaveCount(1);
-	await request.delete(connection);
 });
 
 for (const viewport of VIEWPORTS) {
 	test(`Devices fits ${viewport.name} without horizontal overflow`, async ({
 		page,
-		request,
 	}) => {
 		// Arrange
-		await linkSample(request);
+		await linkSample(page);
 		await page.setViewportSize({
 			width: viewport.width,
 			height: viewport.height,
@@ -277,10 +399,9 @@ for (const viewport of VIEWPORTS) {
 
 test("phone Devices keeps a readable single-column layout", async ({
 	page,
-	request,
 }) => {
 	// Arrange
-	await linkSample(request);
+	await linkSample(page);
 	await page.setViewportSize({ width: 430, height: 932 });
 	await page.goto("/#devices");
 	const devices = page.getByRole("region", { name: "Devices" });
@@ -321,9 +442,9 @@ test("phone Devices keeps a readable single-column layout", async ({
 });
 
 for (const mode of ["light", "dark"] as const) {
-	test(`Devices passes axe in ${mode} mode`, async ({ page, request }) => {
+	test(`Devices passes axe in ${mode} mode`, async ({ page }) => {
 		// Arrange
-		await linkSample(request);
+		await linkSample(page);
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await seedTheme(page, mode);
 		// Act
@@ -351,10 +472,9 @@ for (const mode of ["light", "dark"] as const) {
 
 test("Devices search and category fields use visible HosField borders", async ({
 	page,
-	request,
 }) => {
 	// Arrange
-	await linkSample(request);
+	await linkSample(page);
 	await page.setViewportSize({ width: 1600, height: 1000 });
 	await page.goto("/#devices");
 	const devices = page.getByRole("region", { name: "Devices" });
@@ -427,10 +547,9 @@ test("Devices search and category fields use visible HosField borders", async ({
 
 test("phone Devices chips wrap or scroll in one row without page overflow", async ({
 	page,
-	request,
 }) => {
 	// Arrange
-	await linkSample(request);
+	await linkSample(page);
 	await page.setViewportSize({ width: 430, height: 932 });
 	await page.goto("/#devices");
 	const devices = page.getByRole("region", { name: "Devices" });
@@ -509,10 +628,9 @@ function contrastRatio(
 for (const mode of ["light", "dark"] as const) {
 	test(`Devices search placeholder meets 4.5:1 contrast in ${mode} mode`, async ({
 		page,
-		request,
 	}) => {
 		// Arrange
-		await linkSample(request);
+		await linkSample(page);
 		await seedTheme(page, mode);
 		await page.goto("/#devices");
 		await expect(
@@ -589,10 +707,9 @@ test("Devices header restores Connecting and Disconnected status", async ({
 
 test("phone Devices header keeps Manage connection flush with the status text", async ({
 	page,
-	request,
 }) => {
 	// Arrange
-	await linkSample(request);
+	await linkSample(page);
 	await page.setViewportSize({ width: 430, height: 932 });
 	await page.goto("/#devices");
 	const devices = page.getByRole("region", { name: "Devices" });
@@ -617,12 +734,9 @@ test("phone Devices header keeps Manage connection flush with the status text", 
 	).toBeLessThanOrEqual(2);
 });
 
-test("Devices entity names use normal letter-spacing", async ({
-	page,
-	request,
-}) => {
+test("Devices entity names use normal letter-spacing", async ({ page }) => {
 	// Arrange
-	await linkSample(request);
+	await linkSample(page);
 	await page.goto("/#devices");
 	const name = page
 		.getByRole("region", { name: "Devices" })
@@ -645,10 +759,9 @@ test("Devices entity names use normal letter-spacing", async ({
 
 test("Devices favorite stars change shape and accessible name", async ({
 	page,
-	request,
 }) => {
 	// Arrange
-	await linkSample(request);
+	await linkSample(page);
 	await page.goto("/#devices");
 	const devices = page.getByRole("region", { name: "Devices" });
 	const favorite = devices.getByRole("button", {
@@ -694,10 +807,9 @@ test("Devices favorite stars change shape and accessible name", async ({
 
 test("Devices interactive controls meet the 44 pixel touch target", async ({
 	page,
-	request,
 }) => {
 	// Arrange
-	await linkSample(request);
+	await linkSample(page);
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await page.goto("/#devices");
 	const devices = page.getByRole("region", { name: "Devices" });
@@ -724,7 +836,7 @@ test("Devices interactive controls meet the 44 pixel touch target", async ({
 			`devices control ${index + 1}`;
 		await expectTouchTarget(control, name.replace(/\s+/g, " ").trim());
 	}
-	await request.delete(connection);
+	await mockDevices(page, disconnectedSnapshot);
 	await page.goto("/#devices");
 	await page.reload();
 	const settings = devices.getByRole("link", { name: "Open Settings" });
@@ -733,6 +845,7 @@ test("Devices interactive controls meet the 44 pixel touch target", async ({
 		"Disconnected Devices should keep one Settings action",
 	).toBeVisible({ timeout: 3000 });
 	await expectTouchTarget(settings, "Disconnected Open Settings");
+	await page.unroute("**/api/v1/devices");
 	await page.route("**/api/v1/devices", (route) =>
 		route.fulfill({
 			json: {
