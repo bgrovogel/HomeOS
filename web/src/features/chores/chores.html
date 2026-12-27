@@ -103,7 +103,11 @@
 						<ul class="chore-list">
 							@for (item of group.chores; track item.id) {
 								<li class="chore-row" [class.done]="item.completed">
-									@if (!item.completed && canComplete()) {
+									@if (item.completed) {
+										<span class="toggle done" aria-hidden="true">
+											<hos-icon name="circle-check" />
+										</span>
+									} @else if (canComplete()) {
 										<button
 											type="button"
 											class="toggle"
@@ -112,9 +116,7 @@
 											(click)="complete(item.id)"
 										></button>
 									} @else {
-										<span class="toggle done" aria-hidden="true">
-											<hos-icon name="circle-check" />
-										</span>
+										<span class="toggle pending" aria-hidden="true"></span>
 									}
 									<div class="chore-copy">
 										<strong>{{ item.name }}</strong>
