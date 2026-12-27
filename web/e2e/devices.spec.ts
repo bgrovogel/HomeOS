@@ -85,7 +85,7 @@ test("Home Assistant links with a manual token without exposing it", async ({
 		"Settings should identify a saved manual connection",
 	).toBeVisible();
 	await page.goto("/#devices");
-	const devices = page.getByRole("region", { name: "Device states" });
+	const devices = page.getByRole("region", { name: "Devices" });
 	await expect(
 		devices.getByText("Home Assistant connected using a manual token"),
 		"Devices should identify the same saved connection",
@@ -182,7 +182,7 @@ test("devices filter by search, category and availability and keep favorites on 
 	// Arrange
 	await linkSample(request);
 	await page.goto("/#devices");
-	const devices = page.getByRole("region", { name: "Device states" });
+	const devices = page.getByRole("region", { name: "Devices" });
 	const search = devices.getByRole("searchbox", { name: "Filter entities" });
 	// Act
 	await expect(
@@ -219,10 +219,10 @@ test("devices filter by search, category and availability and keep favorites on 
 	await page.reload();
 	// Assert
 	await expect(
-		devices.getByRole("button", { name: "Favorite Kitchen lights" }),
+		devices.getByRole("button", { name: "Unfavorite Kitchen lights" }),
 		"A star should survive reload",
 	).toHaveAttribute("aria-pressed", "true", { timeout: 3000 });
-	await devices.getByRole("button", { name: "☆ Favorites" }).click();
+	await devices.getByRole("button", { name: "Favorites" }).click();
 	await expect(
 		devices.getByText("2 of 18 states"),
 		"The favorites filter keeps starred states",
@@ -257,7 +257,7 @@ test("an unreachable API can retry and a failed sync is reported as stale", asyn
 	// Arrange
 	await page.route("**/api/v1/devices", (route) => route.abort());
 	await page.goto("/#devices");
-	const devices = page.getByRole("region", { name: "Device states" });
+	const devices = page.getByRole("region", { name: "Devices" });
 	await expect(
 		devices.getByRole("alert"),
 		"An unreachable API should be explained",
@@ -307,7 +307,7 @@ test("stale device data stays visible with the legacy warning", async ({
 			},
 		}),
 	);
-	const devices = page.getByRole("region", { name: "Device states" });
+	const devices = page.getByRole("region", { name: "Devices" });
 	// Act
 	await page.goto("/#devices");
 	// Assert
@@ -326,7 +326,7 @@ test("devices explain how to link when Home Assistant is disconnected", async ({
 	page,
 }) => {
 	// Arrange
-	const devices = page.getByRole("region", { name: "Device states" });
+	const devices = page.getByRole("region", { name: "Devices" });
 	// Act
 	await page.goto("/#devices");
 	// Assert
