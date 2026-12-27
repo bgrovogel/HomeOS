@@ -15,6 +15,10 @@ async function openHouse(page: Page) {
 		page.getByRole("heading", { level: 1, name: "3D house" }),
 		"The 3D house route should open with its primary heading",
 	).toBeVisible();
+	await expect(
+		page.locator("[data-house-ready]"),
+		"The House page should expose a ready signal that does not wait for WebGL",
+	).toBeVisible();
 }
 
 async function traceHouseRequests(page: Page) {

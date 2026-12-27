@@ -489,10 +489,16 @@ test.describe("shell accessibility", () => {
 				}, mode);
 				// Act
 				await page.goto(`/#${route.id}`);
+				if (route.id === "house") {
+					await expect(
+						page.locator("[data-house-ready]"),
+						"The House page should expose a ready signal before the accessibility scan",
+					).toBeVisible();
+				}
 				await expect(
 					page.getByRole("heading", { level: 1 }),
 					"Each route should keep one primary heading in the new shell",
-				).toHaveCount(1, { timeout: 5000 });
+				).toHaveCount(1);
 				if (route.id === "meals") {
 					const meals = page.getByRole("region", { name: "Meals" });
 					if (
