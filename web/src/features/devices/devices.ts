@@ -1,9 +1,16 @@
 import { Component, computed, DestroyRef, inject, signal } from "@angular/core";
+import { Button } from "../../shared/ui/button";
+import { Card } from "../../shared/ui/card";
+import { Chip } from "../../shared/ui/chip";
+import { Field } from "../../shared/ui/field";
+import { Icon } from "../../shared/ui/icon";
+import { StatusMessage } from "../../shared/ui/status-message";
 import { DeviceFeed } from "./device-feed";
 import {
 	categoryOptions,
 	connectionText,
 	type DeviceEntity,
+	equipmentSummary,
 	favoriteKey,
 	filterEntities,
 	healthText,
@@ -14,6 +21,7 @@ const pageSize = 36;
 /** The Devices page: searchable Home Assistant states with browser favorites. */
 @Component({
 	selector: "homeos-devices",
+	imports: [Button, Card, Chip, Field, Icon, StatusMessage],
 	templateUrl: "./devices.html",
 	styleUrl: "./devices.css",
 })
@@ -35,6 +43,17 @@ export class Devices {
 		const snapshot = this.feed.snapshot();
 		return snapshot ? healthText(snapshot) : "Checking…";
 	});
+	protected readonly inventory = computed(() =>
+		equipmentSummary(this.entities()),
+	);
+	protected readonly headerSummary = computed(() => {
+		const snapshot = this.feed.snapshot();
+		if (!snapshot) return "";
+		const inventory = this.inventory();
+		if (snapshot.status === "updated" && snapshot.updatedAt)
+			return `${inventory.total} · ${inventory.detail} · refreshed ${healthText(snapshot).replace(/^Synced /, "")}`;
+		return `${inventory.total} · ${inventory.detail}`;
+	});
 	protected readonly options = computed(() => categoryOptions(this.entities()));
 	protected readonly chips = computed(() => this.options().slice(0, 6));
 	protected readonly matches = computed(() =>
@@ -53,6 +72,16 @@ export class Devices {
 		this.matches().slice(0, this.limit()),
 	);
 	protected readonly starred = computed(() => new Set(this.feed.favorites()));
+	protected readonly loading = computed(
+		() => this.feed.snapshot() === null && !this.feed.unreachable(),
+	);
+	protected readonly stale = computed(
+		() => this.feed.snapshot()?.status === "stale",
+	);
+	protected readonly showHealth = computed(() => {
+		const status = this.feed.snapshot()?.status;
+		return !status || status === "connecting" || status === "disconnected";
+	});
 
 	constructor() {
 		this.feed.pendingQuery.set("");
@@ -61,6 +90,10 @@ export class Devices {
 
 	protected key(entity: DeviceEntity) {
 		return favoriteKey(entity);
+	}
+
+	protected unavailable(entity: DeviceEntity) {
+		return entity.value.trim() === "unavailable";
 	}
 
 	protected search(value: string) {

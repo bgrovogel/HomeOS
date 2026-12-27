@@ -54,6 +54,7 @@ export const ICON_NAMES = [
 	"sparkles",
 	"speaker",
 	"star",
+	"star-filled",
 	"sun",
 	"sunrise",
 	"sunset",

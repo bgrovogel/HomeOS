@@ -181,6 +181,7 @@ Within each stage, take one user-visible improvement or defect at a time. Keep b
 - [ ] UI-15 Migrate Overview (Today) and Calendar to Direction D Soft Violet (issue #98). Slice 3a of the owner-directed UI overhaul: Today heading, family calendar cards, person-slot colours, Go to date, and the Overview camera widget, with the developer import preview kept reachable from its panel switch.
 - [ ] UI-16 Migrate Chores and Rewards to Direction D Soft Violet (issue #100). Slice 3b of the owner-directed UI overhaul: per-person chore cards, chore library dialogs, reward catalog, points history and `--hos-person-*` profile slots, with the existing completion, undo, edit and redemption journeys kept.
 - [ ] UI-17 Migrate Meals and Lists to Direction D Soft Violet (issue #103). Slice 3c of the owner-directed UI overhaul: week plan, plan dinner, shopping review, recipe dialogs and the shared grocery list, with the existing dinner, recipe and grocery journeys kept.
+- [ ] UI-18 Migrate Devices to Direction D Soft Violet (issue #104). Slice 3d of the owner-directed UI overhaul: Devices heading, entity cards, category chips, favorites, stale and empty states, Overview device summaries and the Home Assistant Settings card, with the existing search, filter, favorite and connection journeys kept.
 
 <a id="voice"></a>
 
