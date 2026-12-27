@@ -219,7 +219,7 @@ test("devices filter by search, category and availability and keep favorites on 
 	await page.reload();
 	// Assert
 	await expect(
-		devices.getByRole("button", { name: "Favorite Kitchen lights" }),
+		devices.getByRole("button", { name: "Unfavorite Kitchen lights" }),
 		"A star should survive reload",
 	).toHaveAttribute("aria-pressed", "true", { timeout: 3000 });
 	await devices.getByRole("button", { name: "Favorites" }).click();

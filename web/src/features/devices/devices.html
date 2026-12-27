@@ -3,6 +3,13 @@
 		<div>
 			<h1 id="devices-heading">Devices</h1>
 			<p class="summary" aria-live="polite">{{ headerSummary() }}</p>
+			@if (showHealth()) {
+				<p
+					class="health"
+					aria-live="polite"
+					[attr.data-status]="feed.snapshot()?.status ?? 'checking'"
+				>{{ health() }}</p>
+			}
 		</div>
 	</header>
 	@if (loading()) {
@@ -129,11 +136,19 @@
 										type="button"
 										class="star"
 										[class.on]="starred().has(key(entity))"
-										[attr.aria-label]="'Favorite ' + entity.name"
+										[attr.aria-label]="
+											(starred().has(key(entity))
+												? 'Unfavorite '
+												: 'Favorite ') + entity.name
+										"
 										[attr.aria-pressed]="starred().has(key(entity))"
 										(click)="feed.toggleFavorite(key(entity))"
 									>
-										<hos-icon name="star" />
+										<hos-icon
+											[name]="
+												starred().has(key(entity)) ? 'star-filled' : 'star'
+											"
+										/>
 									</button>
 								</div>
 								<strong>{{ entity.name }}</strong>
@@ -162,12 +177,9 @@
 			<div class="empty">
 				<span class="mark" aria-hidden="true"><hos-icon name="cpu" /></span>
 				<h2>No devices yet</h2>
-				<p>
-					Home Assistant is not linked.
-					<a href="#settings/home-assistant">Open Settings</a>
-				</p>
+				<p>Home Assistant is not linked.</p>
 				<a class="settings-link primary" href="#settings/home-assistant"
-					>Link Home Assistant</a
+					>Open Settings</a
 				>
 			</div>
 		</hos-card>

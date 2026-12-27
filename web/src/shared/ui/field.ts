@@ -1,10 +1,11 @@
-import { Component, input } from "@angular/core";
+import { Component, input, ViewEncapsulation } from "@angular/core";
 
 /** Labelled form field with optional hint and error text. */
 @Component({
 	selector: "hos-field",
 	templateUrl: "./field.html",
 	styleUrl: "./field.css",
+	encapsulation: ViewEncapsulation.None,
 })
 export class Field {
 	/** Visible label associated with the projected control. */

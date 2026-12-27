@@ -48,7 +48,7 @@ export class Devices {
 	);
 	protected readonly headerSummary = computed(() => {
 		const snapshot = this.feed.snapshot();
-		if (!snapshot) return this.health();
+		if (!snapshot) return "";
 		const inventory = this.inventory();
 		if (snapshot.status === "updated" && snapshot.updatedAt)
 			return `${inventory.total} · ${inventory.detail} · refreshed ${healthText(snapshot).replace(/^Synced /, "")}`;
@@ -78,6 +78,10 @@ export class Devices {
 	protected readonly stale = computed(
 		() => this.feed.snapshot()?.status === "stale",
 	);
+	protected readonly showHealth = computed(() => {
+		const status = this.feed.snapshot()?.status;
+		return !status || status === "connecting" || status === "disconnected";
+	});
 
 	constructor() {
 		this.feed.pendingQuery.set("");

@@ -93,9 +93,9 @@ test("Devices uses the Direction D heading, summary, filters and entity cards", 
 		"The header should summarise the Home Assistant state count",
 	).toContainText("18 states");
 	await expect(
-		devices.getByText(/refreshed|Synced/),
+		devices.locator(".summary"),
 		"The header should show the refreshed time",
-	).toBeVisible();
+	).toContainText(/refreshed|Synced/);
 	await expect(
 		devices.getByText("Home Assistant connected using a manual token"),
 		"Devices should keep the connection-method line",
@@ -349,6 +349,349 @@ for (const mode of ["light", "dark"] as const) {
 	});
 }
 
+test("Devices search and category fields use visible HosField borders", async ({
+	page,
+	request,
+}) => {
+	// Arrange
+	await linkSample(request);
+	await page.setViewportSize({ width: 1600, height: 1000 });
+	await page.goto("/#devices");
+	const devices = page.getByRole("region", { name: "Devices" });
+	const search = devices.getByRole("searchbox", { name: "Filter entities" });
+	const category = devices.getByRole("combobox", { name: "Entity category" });
+	await expect(
+		search,
+		"Devices should finish loading before measuring field styles",
+	).toBeVisible({ timeout: 3000 });
+	// Act
+	const searchStyle = await search.evaluate((field) => {
+		const style = getComputedStyle(field);
+		return {
+			borderTopWidth: style.borderTopWidth,
+			borderTopColor: style.borderTopColor,
+			fontFamily: style.fontFamily,
+			height: field.getBoundingClientRect().height,
+		};
+	});
+	const categoryStyle = await category.evaluate((field) => {
+		const style = getComputedStyle(field);
+		return {
+			borderTopWidth: style.borderTopWidth,
+			borderTopColor: style.borderTopColor,
+			fontFamily: style.fontFamily,
+			height: field.getBoundingClientRect().height,
+			borderRadius: style.borderRadius,
+		};
+	});
+	const searchBox = await search.boundingBox();
+	const categoryBox = await category.boundingBox();
+	// Assert
+	expect(
+		Number.parseFloat(searchStyle.borderTopWidth),
+		"The search field should keep a visible resting border",
+	).toBeGreaterThan(0);
+	expect(
+		searchStyle.borderTopColor,
+		"The search field border should not be transparent",
+	).not.toMatch(/transparent|rgba\(0,\s*0,\s*0,\s*0\)/);
+	expect(
+		Number.parseFloat(categoryStyle.borderTopWidth),
+		"The category select should keep a visible resting border",
+	).toBeGreaterThan(0);
+	expect(
+		categoryStyle.borderTopColor,
+		"The category select border should not be transparent",
+	).not.toMatch(/transparent|rgba\(0,\s*0,\s*0,\s*0\)/);
+	expect(
+		categoryStyle.height,
+		"The category select should meet the 44 px field height",
+	).toBeGreaterThanOrEqual(44);
+	expect(
+		categoryStyle.fontFamily.toLowerCase(),
+		"The category select should use the body font instead of the system UI font",
+	).toMatch(/figtree|hos-font-body|sans-serif/);
+	expect(
+		Number.parseFloat(categoryStyle.borderRadius),
+		"The category select should use the shared field radius",
+	).toBeGreaterThan(0);
+	expect(
+		Math.abs((searchBox?.height ?? 0) - (categoryBox?.height ?? 0)),
+		"Search and category fields should share the same height",
+	).toBeLessThanOrEqual(1);
+	expect(
+		Math.abs((searchBox?.y ?? 0) - (categoryBox?.y ?? 0)),
+		"Desktop Filter and Category should sit on one aligned row",
+	).toBeLessThanOrEqual(2);
+});
+
+test("phone Devices chips wrap or scroll in one row without page overflow", async ({
+	page,
+	request,
+}) => {
+	// Arrange
+	await linkSample(request);
+	await page.setViewportSize({ width: 430, height: 932 });
+	await page.goto("/#devices");
+	const devices = page.getByRole("region", { name: "Devices" });
+	await expect(
+		devices.getByRole("button", { name: "All", exact: true }),
+		"Phone Devices should show category chips before measuring layout",
+	).toBeVisible({ timeout: 3000 });
+	// Act
+	const layout = await devices.locator(".chips").evaluate((chips) => {
+		const style = getComputedStyle(chips);
+		const buttons = [...chips.querySelectorAll("button")];
+		const tops = buttons.map((button) =>
+			Math.round(button.getBoundingClientRect().top),
+		);
+		return {
+			display: style.display,
+			columns: style.gridTemplateColumns,
+			overflowX: style.overflowX,
+			uniqueTops: new Set(tops).size,
+			chipCount: buttons.length,
+		};
+	});
+	// Assert
+	expect(
+		layout.display === "flex" ||
+			layout.overflowX === "auto" ||
+			layout.overflowX === "scroll",
+		"Phone chips should wrap or scroll instead of using a two-column grid",
+	).toBe(true);
+	expect(
+		layout.columns === "none" || layout.columns.split(" ").length !== 2,
+		"Phone chips should not stay in a two-column grid",
+	).toBe(true);
+	await expectNoHorizontalOverflow(page, "Phone Devices chips");
+});
+
+function parseRgb(value: string) {
+	const channels = value.match(/[\d.]+/g)?.map(Number) ?? [];
+	return {
+		r: channels[0] ?? 0,
+		g: channels[1] ?? 0,
+		b: channels[2] ?? 0,
+		a: channels[3] ?? 1,
+	};
+}
+
+function relativeLuminance(color: { r: number; g: number; b: number }) {
+	const channel = (value: number) => {
+		const scaled = value / 255;
+		return scaled <= 0.04045
+			? scaled / 12.92
+			: ((scaled + 0.055) / 1.055) ** 2.4;
+	};
+	return (
+		0.2126 * channel(color.r) +
+		0.7152 * channel(color.g) +
+		0.0722 * channel(color.b)
+	);
+}
+
+function contrastRatio(
+	foreground: { r: number; g: number; b: number },
+	background: { r: number; g: number; b: number },
+) {
+	const lighter = Math.max(
+		relativeLuminance(foreground),
+		relativeLuminance(background),
+	);
+	const darker = Math.min(
+		relativeLuminance(foreground),
+		relativeLuminance(background),
+	);
+	return (lighter + 0.05) / (darker + 0.05);
+}
+
+for (const mode of ["light", "dark"] as const) {
+	test(`Devices search placeholder meets 4.5:1 contrast in ${mode} mode`, async ({
+		page,
+		request,
+	}) => {
+		// Arrange
+		await linkSample(request);
+		await seedTheme(page, mode);
+		await page.goto("/#devices");
+		await expect(
+			page.locator("html"),
+			`The document should apply ${mode} mode before measuring placeholders`,
+		).toHaveAttribute("data-theme", mode);
+		const search = page.getByRole("searchbox", { name: "Filter entities" });
+		await expect(
+			search,
+			"Devices should finish loading before measuring placeholder contrast",
+		).toBeVisible({ timeout: 3000 });
+		// Act
+		const colors = await search.evaluate((field) => {
+			const style = getComputedStyle(field);
+			const placeholder = getComputedStyle(field, "::placeholder");
+			return {
+				placeholder: placeholder.color,
+				background: style.backgroundColor,
+			};
+		});
+		const ratio = contrastRatio(
+			parseRgb(colors.placeholder),
+			parseRgb(colors.background),
+		);
+		// Assert
+		expect(
+			ratio,
+			`The ${mode} search placeholder should meet 4.5:1 against the field background`,
+		).toBeGreaterThanOrEqual(4.5);
+	});
+}
+
+test("Devices header restores Connecting and Disconnected status", async ({
+	page,
+}) => {
+	// Arrange
+	await page.route("**/api/v1/devices", (route) =>
+		route.fulfill({
+			json: {
+				status: "connecting",
+				updatedAt: null,
+				accountLinking: false,
+				connectionMethod: "token",
+				entities: [],
+			},
+		}),
+	);
+	// Act
+	await page.goto("/#devices");
+	const devices = page.getByRole("region", { name: "Devices" });
+	// Assert
+	await expect(
+		devices.getByText("Connecting", { exact: true }),
+		"The Devices header should restore the Connecting status",
+	).toBeVisible({ timeout: 3000 });
+	await page.unroute("**/api/v1/devices");
+	await page.route("**/api/v1/devices", (route) =>
+		route.fulfill({
+			json: {
+				status: "disconnected",
+				updatedAt: null,
+				accountLinking: false,
+				connectionMethod: "none",
+				entities: [],
+			},
+		}),
+	);
+	await page.reload();
+	await expect(
+		devices.getByText("Disconnected", { exact: true }),
+		"The Devices header should restore the Disconnected status",
+	).toBeVisible({ timeout: 3000 });
+});
+
+test("phone Devices header keeps Manage connection flush with the status text", async ({
+	page,
+	request,
+}) => {
+	// Arrange
+	await linkSample(request);
+	await page.setViewportSize({ width: 430, height: 932 });
+	await page.goto("/#devices");
+	const devices = page.getByRole("region", { name: "Devices" });
+	const status = devices.locator(".connection strong");
+	const manage = devices.getByRole("link", { name: "Manage connection" });
+	await expect(
+		manage,
+		"Phone Devices should show the connection line before measuring alignment",
+	).toBeVisible({ timeout: 3000 });
+	// Act
+	const statusBox = await status.boundingBox();
+	const manageTextX = await manage.evaluate((link) => {
+		const style = getComputedStyle(link);
+		return (
+			link.getBoundingClientRect().x + Number.parseFloat(style.paddingLeft)
+		);
+	});
+	// Assert
+	expect(
+		Math.abs((statusBox?.x ?? 0) - manageTextX),
+		"Manage connection should sit flush left with the connection status",
+	).toBeLessThanOrEqual(2);
+});
+
+test("Devices entity names use normal letter-spacing", async ({
+	page,
+	request,
+}) => {
+	// Arrange
+	await linkSample(request);
+	await page.goto("/#devices");
+	const name = page
+		.getByRole("region", { name: "Devices" })
+		.locator("[data-entity-card] strong")
+		.first();
+	await expect(
+		name,
+		"Devices should finish loading before measuring entity names",
+	).toBeVisible({ timeout: 3000 });
+	// Act
+	const spacing = await name.evaluate(
+		(title) => getComputedStyle(title).letterSpacing,
+	);
+	// Assert
+	expect(
+		spacing === "normal" || Number.parseFloat(spacing) === 0,
+		"Entity names should use normal letter-spacing in the body font",
+	).toBe(true);
+});
+
+test("Devices favorite stars change shape and accessible name", async ({
+	page,
+	request,
+}) => {
+	// Arrange
+	await linkSample(request);
+	await page.goto("/#devices");
+	const devices = page.getByRole("region", { name: "Devices" });
+	const favorite = devices.getByRole("button", {
+		name: "Favorite Kitchen lights",
+	});
+	await expect(
+		favorite,
+		"Devices should finish loading before starring an entity",
+	).toBeVisible({ timeout: 3000 });
+	const outlineMask = await favorite.locator("hos-icon").evaluate((icon) => {
+		const glyph = icon.querySelector(".glyph") ?? icon;
+		return (
+			getComputedStyle(glyph).maskImage ||
+			getComputedStyle(glyph).webkitMaskImage
+		);
+	});
+	// Act
+	await favorite.click();
+	const unfavorite = devices.getByRole("button", {
+		name: "Unfavorite Kitchen lights",
+	});
+	// Assert
+	await expect(
+		unfavorite,
+		"A starred entity should offer Unfavorite with aria-pressed",
+	).toHaveAttribute("aria-pressed", "true");
+	const filledMask = await unfavorite.locator("hos-icon").evaluate((icon) => {
+		const glyph = icon.querySelector(".glyph") ?? icon;
+		return (
+			getComputedStyle(glyph).maskImage ||
+			getComputedStyle(glyph).webkitMaskImage
+		);
+	});
+	expect(
+		filledMask,
+		"A favourited star should use a different icon shape than the outline star",
+	).not.toBe(outlineMask);
+	expect(
+		filledMask,
+		"A favourited star should load the filled star icon",
+	).toMatch(/star-filled/);
+});
+
 test("Devices interactive controls meet the 44 pixel touch target", async ({
 	page,
 	request,
@@ -381,4 +724,39 @@ test("Devices interactive controls meet the 44 pixel touch target", async ({
 			`devices control ${index + 1}`;
 		await expectTouchTarget(control, name.replace(/\s+/g, " ").trim());
 	}
+	await request.delete(connection);
+	await page.goto("/#devices");
+	await page.reload();
+	const settings = devices.getByRole("link", { name: "Open Settings" });
+	await expect(
+		settings,
+		"Disconnected Devices should keep one Settings action",
+	).toBeVisible({ timeout: 3000 });
+	await expectTouchTarget(settings, "Disconnected Open Settings");
+	await page.route("**/api/v1/devices", (route) =>
+		route.fulfill({
+			json: {
+				status: "stale",
+				updatedAt: "2026-12-13T18:00:00Z",
+				accountLinking: false,
+				connectionMethod: "token",
+				entities: [
+					{
+						name: "Kitchen lights",
+						value: "on",
+						group: "Lights",
+						camera: null,
+						native: false,
+					},
+				],
+			},
+		}),
+	);
+	await page.reload();
+	const staleSettings = devices.getByRole("link", { name: "Open Settings" });
+	await expect(
+		staleSettings,
+		"The stale banner should keep a Settings action",
+	).toBeVisible({ timeout: 3000 });
+	await expectTouchTarget(staleSettings, "Stale Open Settings");
 });

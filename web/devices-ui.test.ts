@@ -116,6 +116,18 @@ describe("Direction D Devices markup", () => {
 			devices,
 			"Devices should keep the Manage connection shortcut",
 		).toContain("Manage connection");
+		expect(
+			devices,
+			"Devices should restore the Connecting and Disconnected header status",
+		).toContain("health()");
+		expect(
+			devices,
+			"A starred entity should offer an Unfavorite accessible name",
+		).toContain("Unfavorite");
+		expect(
+			devices,
+			"A starred entity should use the filled star icon",
+		).toContain("star-filled");
 	});
 
 	it("renders Overview device summaries with shared cards and a 44 px Open devices link", () => {

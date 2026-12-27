@@ -38,12 +38,23 @@ h2 {
 	color: var(--hos-text);
 }
 .summary,
+.health,
 .readonly,
 .counter,
 .hint,
 .group,
 .empty p {
 	color: var(--hos-text-muted);
+}
+.health {
+	font: 700 var(--hos-font-size-sm) / 1.3 var(--hos-font-body);
+}
+.health[data-status="connecting"],
+.health[data-status="checking"] {
+	color: var(--hos-text);
+}
+.health[data-status="disconnected"] {
+	color: var(--hos-text);
 }
 .connection strong {
 	color: var(--hos-text);
@@ -97,8 +108,8 @@ h2 {
 	margin: 0;
 	padding: 0;
 	border: 0;
-	display: grid;
-	grid-template-columns: 1fr 1fr;
+	display: flex;
+	flex-wrap: wrap;
 }
 .chipbtn {
 	display: inline-flex;
@@ -110,7 +121,7 @@ h2 {
 	cursor: pointer;
 }
 .chipbtn hos-chip {
-	width: 100%;
+	width: auto;
 }
 .tiles,
 .skeletons {
@@ -140,6 +151,10 @@ h2 {
 	overflow-wrap: anywhere;
 	color: var(--hos-text);
 }
+.tile strong {
+	letter-spacing: 0;
+	font: 700 var(--hos-font-size-md) / 1.3 var(--hos-font-body);
+}
 .star {
 	display: inline-grid;
 	place-items: center;
@@ -152,6 +167,13 @@ h2 {
 }
 .star.on {
 	color: var(--hos-warning);
+}
+.connection a:focus-visible,
+.settings-link:focus-visible,
+.chipbtn:focus-visible,
+.star:focus-visible {
+	outline: 3px solid var(--hos-focus);
+	outline-offset: 2px;
 }
 .dot {
 	width: 0.55rem;
@@ -213,15 +235,17 @@ hos-card.unavailable {
 	.filters {
 		grid-template-columns: minmax(12rem, 1.4fr) minmax(10rem, 0.8fr);
 	}
-	.chips {
-		display: flex;
-		flex-wrap: wrap;
-	}
-	.chipbtn hos-chip {
-		width: auto;
-	}
 	.tiles,
 	.skeletons {
 		grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+	}
+}
+@media (max-width: 899px) {
+	.connection {
+		flex-direction: column;
+		align-items: flex-start;
+	}
+	.connection a {
+		padding-inline: 0;
 	}
 }
