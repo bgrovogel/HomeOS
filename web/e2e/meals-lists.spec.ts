@@ -182,9 +182,7 @@ for (const viewport of VIEWPORTS) {
 		// Assert
 		expect(
 			mealColumns,
-			viewport.name === "phone"
-				? "Phone meals should stack the planner in one column"
-				: "Desktop and wall meals should keep the week and side cards in two columns",
+			`Meals at ${viewport.name} should use the expected planner column count`,
 		).toBe(viewport.name === "phone" ? 1 : 2);
 		await expectNoHorizontalOverflow(page, `Lists at ${viewport.name}`);
 	});
