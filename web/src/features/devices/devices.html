@@ -1,52 +1,175 @@
 <section class="devices" aria-labelledby="devices-heading">
- <h1 id="devices-heading">Device states</h1>
- <p class="health" aria-live="polite">{{health()}}</p>
- @if(feed.unreachable()){
- <p role="alert">Could not load devices. Try again.</p>
- <button type="button" (click)="feed.refresh()">Try again</button>
- }
- @if(connection()){
- <p><strong>{{connection()}}</strong> <a href="#settings/home-assistant">Manage connection</a></p>
- <p>Device states are read-only here.</p>
- <div class="filters">
- <input type="search" aria-label="Filter entities" placeholder="Search devices or states" [value]="query()" (input)="search(searchBox.value)" #searchBox />
- <select aria-label="Entity category" #category (change)="choose(category.value)">
- <option value="" [selected]="group() === ''">All categories</option>
- @for(option of options(); track option.group){
- <option [value]="option.group" [selected]="group() === option.group">{{option.group}} · {{option.count}}</option>
- }
- </select>
- <fieldset class="chips">
- <legend>Quick categories</legend>
- <button type="button" [attr.aria-pressed]="group() === ''" (click)="choose('')">All</button>
- @for(option of chips(); track option.group){
- <button type="button" [attr.aria-pressed]="group() === option.group" (click)="choose(option.group)">{{option.group}}</button>
- }
- </fieldset>
- <div class="chips">
- <button type="button" [attr.aria-pressed]="favoritesOnly()" (click)="favoritesOnly.set(!favoritesOnly())">☆ Favorites</button>
- <button type="button" [attr.aria-pressed]="unavailableOnly()" (click)="unavailableOnly.set(!unavailableOnly())">Unavailable</button>
- </div>
- <p class="counter">{{matches().length}} of {{entities().length}} states</p>
- </div>
- @if(shown().length){
- <ul class="tiles">
- @for(entity of shown(); track key(entity)){
- <li>
- <span class="group">{{entity.group}}</span>
- <button type="button" class="star" [attr.aria-label]="'Favorite ' + entity.name" [attr.aria-pressed]="starred().has(key(entity))" (click)="feed.toggleFavorite(key(entity))">{{starred().has(key(entity)) ? '★' : '☆'}}</button>
- <strong>{{entity.name}}</strong>
- <span>{{entity.value}}</span>
- </li>
- }
- </ul>
- @if(matches().length > shown().length){
- <button type="button" (click)="showMore()">Show more</button>
- }
- } @else {
- <p>No matching states. Try clearing a filter.</p>
- }
- } @else if(feed.snapshot()){
- <p>Home Assistant is not linked. <a href="#settings/home-assistant">Open Settings</a></p>
- }
+	<header class="page-head">
+		<div>
+			<h1 id="devices-heading">Devices</h1>
+			<p class="summary" aria-live="polite">{{ headerSummary() }}</p>
+		</div>
+	</header>
+	@if (loading()) {
+		<hos-status-message>Reading device states from Home Assistant…</hos-status-message>
+		<div class="skeletons" aria-hidden="true">
+			@for (placeholder of [1, 2, 3, 4, 5, 6]; track placeholder) {
+				<hos-card>
+					<div class="skeleton">
+						<span></span>
+						<span></span>
+						<span></span>
+					</div>
+				</hos-card>
+			}
+		</div>
+	}
+	@if (feed.unreachable()) {
+		<hos-status-message tone="danger">Could not load devices. Try again.</hos-status-message>
+		<hos-button type="button" (click)="feed.refresh()">Try again</hos-button>
+	}
+	@if (connection()) {
+		<p class="connection">
+			<strong>{{ connection() }}</strong>
+			<a href="#settings/home-assistant">Manage connection</a>
+		</p>
+		<p class="readonly">Device states are read-only here.</p>
+		@if (stale()) {
+			<div class="banner">
+				<hos-status-message>Sync failed · data may be stale</hos-status-message>
+				<div class="banner-actions">
+					<hos-button type="button" (click)="feed.refresh()">
+						<hos-icon name="refresh-cw" />
+						Try again
+					</hos-button>
+					<a class="settings-link" href="#settings/home-assistant">Open Settings</a>
+				</div>
+			</div>
+		}
+		<div class="filters">
+			<hos-field label="Filter entities" controlId="device-search">
+				<input
+					id="device-search"
+					type="search"
+					placeholder="Search by name"
+					[value]="query()"
+					(input)="search(searchBox.value)"
+					#searchBox
+				/>
+			</hos-field>
+			<hos-field label="Entity category" controlId="device-category">
+				<select
+					id="device-category"
+					#category
+					(change)="choose(category.value)"
+				>
+					<option value="" [selected]="group() === ''">All categories</option>
+					@for (option of options(); track option.group) {
+						<option
+							[value]="option.group"
+							[selected]="group() === option.group"
+						>
+							{{ option.group }} · {{ option.count }}
+						</option>
+					}
+				</select>
+			</hos-field>
+		</div>
+		<fieldset class="chips">
+			<legend class="sr-only">Quick categories</legend>
+			<button
+				type="button"
+				class="chipbtn"
+				[attr.aria-pressed]="group() === ''"
+				(click)="choose('')"
+			>
+				<hos-chip [pressed]="group() === ''">All</hos-chip>
+			</button>
+			@for (option of chips(); track option.group) {
+				<button
+					type="button"
+					class="chipbtn"
+					[attr.aria-pressed]="group() === option.group"
+					(click)="choose(option.group)"
+				>
+					<hos-chip [pressed]="group() === option.group">{{
+						option.group
+					}}</hos-chip>
+				</button>
+			}
+			<button
+				type="button"
+				class="chipbtn"
+				[attr.aria-pressed]="favoritesOnly()"
+				(click)="favoritesOnly.set(!favoritesOnly())"
+			>
+				<hos-chip [pressed]="favoritesOnly()">
+					<hos-icon name="star" />
+					Favorites
+				</hos-chip>
+			</button>
+			<button
+				type="button"
+				class="chipbtn"
+				[attr.aria-pressed]="unavailableOnly()"
+				(click)="unavailableOnly.set(!unavailableOnly())"
+			>
+				<hos-chip [pressed]="unavailableOnly()">Unavailable</hos-chip>
+			</button>
+		</fieldset>
+		<p class="counter">{{ matches().length }} of {{ entities().length }} states</p>
+		@if (shown().length) {
+			<ul class="tiles" data-entity-grid>
+				@for (entity of shown(); track key(entity)) {
+					<li>
+						<hos-card [class.unavailable]="unavailable(entity)">
+							<article
+								class="tile"
+								data-entity-card
+								[attr.data-unavailable]="unavailable(entity) ? '' : null"
+							>
+								<div class="tile-head">
+									<span class="group">{{ entity.group }}</span>
+									<button
+										type="button"
+										class="star"
+										[class.on]="starred().has(key(entity))"
+										[attr.aria-label]="'Favorite ' + entity.name"
+										[attr.aria-pressed]="starred().has(key(entity))"
+										(click)="feed.toggleFavorite(key(entity))"
+									>
+										<hos-icon name="star" />
+									</button>
+								</div>
+								<strong>{{ entity.name }}</strong>
+								<span class="value">
+									<span
+										class="dot"
+										[class.off]="unavailable(entity)"
+										aria-hidden="true"
+									></span>
+									{{ entity.value }}
+								</span>
+							</article>
+						</hos-card>
+					</li>
+				}
+			</ul>
+			@if (matches().length > shown().length) {
+				<hos-button type="button" (click)="showMore()">Show more</hos-button>
+			}
+			<p class="hint">Times use your local clock, for example Next dawn 6:52 AM.</p>
+		} @else {
+			<hos-status-message>No matching states. Try clearing a filter.</hos-status-message>
+		}
+	} @else if (feed.snapshot()) {
+		<hos-card>
+			<div class="empty">
+				<span class="mark" aria-hidden="true"><hos-icon name="cpu" /></span>
+				<h2>No devices yet</h2>
+				<p>
+					Home Assistant is not linked.
+					<a href="#settings/home-assistant">Open Settings</a>
+				</p>
+				<a class="settings-link primary" href="#settings/home-assistant"
+					>Link Home Assistant</a
+				>
+			</div>
+		</hos-card>
+	}
 </section>

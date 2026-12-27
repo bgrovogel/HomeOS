@@ -1,67 +1,227 @@
-.devices fieldset.chips {
-	border: 0;
-	padding: 0;
+:host {
+	display: block;
+	min-width: 0;
 }
-
-.devices .filters,
-.devices .chips {
+.devices {
+	display: grid;
+	gap: var(--hos-space-4);
+	min-width: 0;
+}
+.page-head,
+.connection,
+.banner,
+.banner-actions,
+.filters,
+.chips,
+.tile-head,
+.value {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0.5rem;
 	align-items: center;
-	margin-block: 0.5rem;
+	gap: var(--hos-space-2);
 }
-
-.devices .tiles {
+.page-head {
+	justify-content: space-between;
+	align-items: flex-start;
+}
+h1,
+h2,
+p {
+	margin: 0;
+}
+h1 {
+	font: 800 var(--hos-font-size-xl) / 1.15 var(--hos-font-display);
+	color: var(--hos-text);
+}
+h2 {
+	font: 800 var(--hos-font-size-md) / 1.2 var(--hos-font-display);
+	color: var(--hos-text);
+}
+.summary,
+.readonly,
+.counter,
+.hint,
+.group,
+.empty p {
+	color: var(--hos-text-muted);
+}
+.connection strong {
+	color: var(--hos-text);
+	letter-spacing: 0;
+	font-size: inherit;
+}
+.connection a,
+.settings-link,
+.chipbtn,
+.star {
+	min-width: var(--hos-touch-dense);
+	min-height: var(--hos-touch-dense);
+}
+.connection a,
+.settings-link {
+	display: inline-flex;
+	align-items: center;
+	padding: 0 var(--hos-space-3);
+	border-radius: var(--hos-radius-pill);
+	color: var(--hos-accent);
+	font-weight: 700;
+}
+.settings-link.primary {
+	justify-content: center;
+	background: var(--hos-accent);
+	color: var(--hos-on-accent);
+}
+.banner {
+	align-items: stretch;
+	padding: var(--hos-space-3);
+	border: 1px solid var(--hos-warning);
+	border-radius: var(--hos-radius-lg);
+	background: var(--hos-surface);
+}
+.banner hos-status-message {
+	flex: 1 1 16rem;
+}
+.filters {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
-	gap: 0.75rem;
+	grid-template-columns: 1fr;
+	align-items: end;
+}
+.filters input,
+.filters select {
+	box-sizing: border-box;
+	width: 100%;
+	min-width: var(--hos-touch-dense);
+	min-height: var(--hos-touch-dense);
+}
+.chips {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+}
+.chipbtn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	cursor: pointer;
+}
+.chipbtn hos-chip {
+	width: 100%;
+}
+.tiles,
+.skeletons {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: var(--hos-space-3);
+	margin: 0;
 	padding: 0;
 	list-style: none;
+	min-width: 0;
 }
-
-.devices .tiles li {
+.tile {
 	display: grid;
-	grid-template-columns: 1fr auto;
-	gap: 0.25rem;
-	padding: 0.75rem;
-	border: 1px solid currentColor;
-	border-radius: 0.5rem;
+	gap: var(--hos-space-2);
+	min-width: 0;
 }
-
-.devices .tiles strong,
-.devices .tiles li > span:last-child {
-	grid-column: 1 / -1;
+.tile-head {
+	justify-content: space-between;
+}
+.group {
+	font: 700 var(--hos-font-size-xs) / 1.2 var(--hos-font-body);
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+.tile strong,
+.value {
 	overflow-wrap: anywhere;
+	color: var(--hos-text);
 }
-
-.devices .star {
-	min-width: 2.75rem;
-	min-height: 2.75rem;
+.star {
+	display: inline-grid;
+	place-items: center;
+	padding: 0;
+	border: 0;
+	border-radius: var(--hos-radius-pill);
+	background: transparent;
+	color: var(--hos-text-muted);
+	cursor: pointer;
 }
-
-.devices button,
-.devices select,
-.devices input,
-.home-assistant button,
-.home-assistant input {
-	min-height: 2.75rem;
+.star.on {
+	color: var(--hos-warning);
 }
-
-.home-assistant form {
+.dot {
+	width: 0.55rem;
+	height: 0.55rem;
+	border-radius: 50%;
+	background: var(--hos-success);
+}
+.dot.off {
+	background: var(--hos-text-muted);
+}
+.tile[data-unavailable] {
+	opacity: 0.92;
+}
+hos-card.unavailable {
+	border-radius: var(--hos-radius-lg);
+	outline: 1px dashed var(--hos-border-strong);
+	outline-offset: 0;
+}
+.skeleton {
 	display: grid;
-	gap: 0.5rem;
-	max-width: 32rem;
+	gap: var(--hos-space-2);
 }
-
-.home-assistant .http-confirmation {
-	display: flex;
-	align-items: center;
-	gap: 0.5rem;
-	min-height: 2.75rem;
+.skeleton span {
+	display: block;
+	height: 0.85rem;
+	border-radius: var(--hos-radius-pill);
+	background: var(--hos-surface-raised);
 }
-
-.home-assistant .http-confirmation input {
-	flex: none;
-	min-height: auto;
+.skeleton span:nth-child(2) {
+	width: 80%;
+}
+.skeleton span:nth-child(3) {
+	width: 46%;
+}
+.empty {
+	display: grid;
+	justify-items: center;
+	gap: var(--hos-space-3);
+	text-align: center;
+}
+.mark {
+	display: grid;
+	place-items: center;
+	width: var(--hos-touch-dense);
+	height: var(--hos-touch-dense);
+	border-radius: var(--hos-radius-md);
+	background: var(--hos-accent-soft);
+	color: var(--hos-on-accent-soft);
+}
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+@media (min-width: 900px) {
+	.filters {
+		grid-template-columns: minmax(12rem, 1.4fr) minmax(10rem, 0.8fr);
+	}
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+	}
+	.chipbtn hos-chip {
+		width: auto;
+	}
+	.tiles,
+	.skeletons {
+		grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+	}
 }

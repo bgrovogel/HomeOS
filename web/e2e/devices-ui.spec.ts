@@ -89,9 +89,9 @@ test("Devices uses the Direction D heading, summary, filters and entity cards", 
 		"Devices should present the Direction D heading",
 	).toBeVisible({ timeout: 3000 });
 	await expect(
-		devices.getByText(/18 states/),
+		devices.locator(".summary"),
 		"The header should summarise the Home Assistant state count",
-	).toBeVisible();
+	).toContainText("18 states");
 	await expect(
 		devices.getByText(/refreshed|Synced/),
 		"The header should show the refreshed time",
@@ -289,9 +289,11 @@ test("phone Devices keeps a readable single-column layout", async ({
 		"Phone Devices should show entity cards before measuring columns",
 	).toBeVisible({ timeout: 3000 });
 	// Act
-	const columns = await devices.locator("[data-entity-grid]").evaluate((grid) => {
-		return getComputedStyle(grid).gridTemplateColumns.split(" ").length;
-	});
+	const columns = await devices
+		.locator("[data-entity-grid]")
+		.evaluate((grid) => {
+			return getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+		});
 	const cardBox = await devices
 		.locator("[data-entity-card]")
 		.first()
@@ -304,10 +306,9 @@ test("phone Devices keeps a readable single-column layout", async ({
 			return title ? title.getClientRects().length : 0;
 		});
 	// Assert
-	expect(
-		columns,
-		"Phone Devices should stack entity cards in one column",
-	).toBe(1);
+	expect(columns, "Phone Devices should stack entity cards in one column").toBe(
+		1,
+	);
 	expect(
 		cardBox?.width ?? 0,
 		"Phone entity cards should stay wide enough to read comfortably",
@@ -367,7 +368,9 @@ test("Devices interactive controls meet the 44 pixel touch target", async ({
 	);
 	const count = await controls.count();
 	// Assert
-	expect(count, "Devices should expose interactive controls").toBeGreaterThan(0);
+	expect(count, "Devices should expose interactive controls").toBeGreaterThan(
+		0,
+	);
 	for (let index = 0; index < count; index += 1) {
 		const control = controls.nth(index);
 		if (!(await control.isVisible())) continue;

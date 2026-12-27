@@ -1,36 +1,110 @@
 <section class="home-assistant" aria-labelledby="home-assistant-heading">
- <h2 id="home-assistant-heading">Home Assistant</h2>
- @if(result()){<p role="status">{{result()}}</p>}
- @if(connection()){<p><strong>{{connection()}}</strong></p>}
- <p class="status" aria-live="polite">{{status()}}</p>
- @if(feed.unreachable()){<p role="alert">Could not check the connection. Showing the last known status.</p>}
- @if(connection()){
- <button type="button" [disabled]="busy()" (click)="disconnect()">Disconnect</button>
- }
- @if(feed.snapshot()?.accountLinking){
- <button type="button" [disabled]="busy()" (click)="link()">{{accountLinked() ? 'Relink account' : 'Link account'}}</button>
- }
- <details [open]="feed.snapshot()?.accountLinking === false">
- <summary>Sign in with a Home Assistant address</summary>
- <form (submit)="$event.preventDefault(); link(accountAddress)">
- <label for="home-assistant-account-address">Account sign-in address</label>
- <input id="home-assistant-account-address" #accountAddress type="url" placeholder="https://homeassistant.example.invalid" maxlength="2048" autocomplete="off" required [disabled]="busy()" />
- <button type="submit" [disabled]="busy()">Sign in with this address</button>
- </form>
- </details>
- <details>
- <summary>Manual token</summary>
- <p>Use a dedicated non-admin account. Enter the trusted server address and long-lived access token locally. Use HTTPS for another computer.</p>
- <form (submit)="$event.preventDefault(); connect(address, secret, confirmation)">
- <label for="home-assistant-url">Home Assistant address</label>
- <input id="home-assistant-url" #address (input)="confirmation.checked = false" type="url" placeholder="https://home.example" maxlength="2048" autocomplete="off" required [disabled]="busy()" />
- <label for="home-assistant-token">Long-lived access token</label>
- <input id="home-assistant-token" #secret type="password" maxlength="8192" autocomplete="off" required [disabled]="busy()" />
- <label class="http-confirmation"><input #confirmation type="checkbox" aria-describedby="home-assistant-http-warning" [disabled]="busy()" /> Allow unencrypted HTTP on my trusted network</label>
- <p id="home-assistant-http-warning">Use this only if your local Home Assistant instance requires HTTP. The token will travel without encryption.</p>
- <button type="submit" [disabled]="busy()">Connect</button>
- </form>
- <p>The token is encrypted on this HomeOS server and never sent back to the browser. To revoke access, also remove the HomeOS session in your Home Assistant security profile.</p>
- </details>
- @if(error()){<p role="alert">{{error()}}</p>}
+	<h2 id="home-assistant-heading">Home Assistant</h2>
+	@if (result()) {
+		<hos-status-message>{{ result() }}</hos-status-message>
+	}
+	@if (connection()) {
+		<p>
+			<strong>{{ connection() }}</strong>
+		</p>
+	}
+	<p class="status" aria-live="polite">{{ status() }}</p>
+	@if (feed.unreachable()) {
+		<hos-status-message tone="danger">Could not check the connection. Showing the last known status.</hos-status-message>
+	}
+	<div class="actions">
+		@if (connection()) {
+			<hos-button type="button" [disabled]="busy()" (click)="disconnect()"
+				>Disconnect</hos-button
+			>
+		}
+		@if (feed.snapshot()?.accountLinking) {
+			<hos-button type="button" [disabled]="busy()" (click)="link()">{{
+				accountLinked() ? "Relink account" : "Link account"
+			}}</hos-button>
+		}
+	</div>
+	<details [open]="feed.snapshot()?.accountLinking === false">
+		<summary>Sign in with a Home Assistant address</summary>
+		<form (submit)="$event.preventDefault(); link(accountAddress)">
+			<hos-field
+				label="Account sign-in address"
+				controlId="home-assistant-account-address"
+			>
+				<input
+					id="home-assistant-account-address"
+					#accountAddress
+					type="url"
+					placeholder="https://homeassistant.example.invalid"
+					maxlength="2048"
+					autocomplete="off"
+					required
+					[disabled]="busy()"
+				/>
+			</hos-field>
+			<hos-button type="submit" [disabled]="busy()"
+				>Sign in with this address</hos-button
+			>
+		</form>
+	</details>
+	<details>
+		<summary>Manual token</summary>
+		<p>
+			Use a dedicated non-admin account. Enter the trusted server address and
+			long-lived access token locally. Use HTTPS for another computer.
+		</p>
+		<form
+			(submit)="$event.preventDefault(); connect(address, secret, confirmation)"
+		>
+			<hos-field label="Home Assistant address" controlId="home-assistant-url">
+				<input
+					id="home-assistant-url"
+					#address
+					(input)="confirmation.checked = false"
+					type="url"
+					placeholder="https://home.example"
+					maxlength="2048"
+					autocomplete="off"
+					required
+					[disabled]="busy()"
+				/>
+			</hos-field>
+			<hos-field
+				label="Long-lived access token"
+				controlId="home-assistant-token"
+			>
+				<input
+					id="home-assistant-token"
+					#secret
+					type="password"
+					maxlength="8192"
+					autocomplete="off"
+					required
+					[disabled]="busy()"
+				/>
+			</hos-field>
+			<label class="http-confirmation">
+				<input
+					#confirmation
+					type="checkbox"
+					aria-describedby="home-assistant-http-warning"
+					[disabled]="busy()"
+				/>
+				Allow unencrypted HTTP on my trusted network
+			</label>
+			<p id="home-assistant-http-warning">
+				Use this only if your local Home Assistant instance requires HTTP. The
+				token will travel without encryption.
+			</p>
+			<hos-button type="submit" [disabled]="busy()">Connect</hos-button>
+		</form>
+		<p>
+			The token is encrypted on this HomeOS server and never sent back to the
+			browser. To revoke access, also remove the HomeOS session in your Home
+			Assistant security profile.
+		</p>
+	</details>
+	@if (error()) {
+		<hos-status-message tone="danger">{{ error() }}</hos-status-message>
+	}
 </section>

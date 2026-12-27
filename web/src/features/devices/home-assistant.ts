@@ -1,4 +1,7 @@
 import { Component, computed, DestroyRef, inject, signal } from "@angular/core";
+import { Button } from "../../shared/ui/button";
+import { Field } from "../../shared/ui/field";
+import { StatusMessage } from "../../shared/ui/status-message";
 import { DeviceFeed } from "./device-feed";
 import { connectionText, statusText } from "./device-model";
 
@@ -10,8 +13,9 @@ const results: Record<string, string> = {
 /** The Settings card that links Home Assistant by account or long-lived token. */
 @Component({
 	selector: "homeos-home-assistant",
+	imports: [Button, Field, StatusMessage],
 	templateUrl: "./home-assistant.html",
-	styleUrl: "./devices.css",
+	styleUrl: "./home-assistant.css",
 })
 export class HomeAssistant {
 	protected readonly feed = inject(DeviceFeed);
