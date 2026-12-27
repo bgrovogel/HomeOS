@@ -59,7 +59,7 @@ async function seedCookbook(request: APIRequestContext) {
 					ingredients: "2 cups rice\n1 lemon\nsalt",
 					method: "Simmer the rice, then stir in the lemon.",
 					photo: null,
-					favorite: true,
+					favorite: false,
 				},
 			],
 			meals: book.meals,
