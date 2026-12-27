@@ -15,22 +15,13 @@ const TOKEN_LAYER_FILES = new Set([
 	"src/core/theme/fonts.css",
 ]);
 
-const LEGACY_HEX_ALLOWLIST = new Set([
-	"src/features/assistant/assistant.css",
-	"src/features/cameras/camera-wall.css",
-	"src/features/house/house.css",
-]);
+const LEGACY_HEX_ALLOWLIST = new Set(["src/features/assistant/assistant.css"]);
 
-const LEGACY_THEME_SELECTOR_ALLOWLIST = new Set([
-	"src/features/house/house.css",
-]);
+const LEGACY_THEME_SELECTOR_ALLOWLIST = new Set<string>([]);
 
 const LEGACY_VARIABLE_ALLOWLIST = new Set([
 	"style.css",
 	"src/features/assistant/assistant.css",
-	"src/features/cameras/camera-wall.css",
-	"src/features/cameras/local-camera-layout.css",
-	"src/features/house/house.css",
 	"src/features/profiles/profiles.css",
 ]);
 

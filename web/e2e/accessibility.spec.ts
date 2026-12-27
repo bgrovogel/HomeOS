@@ -14,11 +14,17 @@ for (const route of routes) {
 			await page.getByText("Display settings", { exact: true }).click();
 			await page.getByText("Navigation order", { exact: true }).click();
 		}
+		if (route.id === "house") {
+			await expect(
+				page.locator("homeos-house[data-ready='true']"),
+				"The House page should expose a ready signal before the accessibility scan",
+			).toBeVisible();
+		}
 		// Assert
 		await expect(
 			page.getByRole("heading", { level: 1 }),
 			"A direct link should open a page with one primary heading",
-		).toHaveCount(1, { timeout: 3000 });
+		).toHaveCount(1);
 		const result = await new AxeBuilder({ page }).analyze();
 		expect(
 			result.violations,

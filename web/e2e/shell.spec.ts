@@ -500,6 +500,10 @@ test.describe("shell accessibility", () => {
 						page.getByRole("heading", { level: 1, name: "3D house" }),
 						"The House page should show its primary heading before the full-page axe scan",
 					).toBeVisible();
+					await expect(
+						page.locator("homeos-house[data-ready='true']"),
+						"The House page should expose a ready signal before the accessibility scan",
+					).toBeVisible();
 				}
 				if (route.id === "meals") {
 					const meals = page.getByRole("region", { name: "Meals" });

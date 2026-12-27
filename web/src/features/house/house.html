@@ -1,114 +1,333 @@
-<section class="house" [attr.data-renderer]="renderer()" aria-labelledby="house-title">
-	<header class="house-head">
+<section
+	class="house"
+	[attr.data-renderer]="renderer()"
+	aria-labelledby="house-title"
+>
+	<header class="page-head">
 		<div>
-			<p class="eyebrow">Simulation</p>
 			<h1 id="house-title">3D house</h1>
+			<p class="summary">Simulated house · orbit, zoom, walk, tour</p>
 		</div>
-		<nav aria-label="Camera views">
-			<button type="button" (click)="overview()">Overview</button>
-			<button type="button" (click)="top()">Top view</button>
-			<button type="button" [attr.aria-pressed]="walking()" (click)="toggleWalk()">Walk</button>
-			<button type="button" (click)="toggleTour()">{{ touring() ? "Stop tour" : "Tour" }}</button>
-			@if (renderer() === "plan") {
-				<button type="button" (click)="usePlan(false)">3D view</button>
-			} @else {
-				<button type="button" (click)="usePlan(true)">2D plan</button>
-			}
-		</nav>
 	</header>
-	<div class="layout">
-		<div class="viewport">
-			<div #stage class="stage" [hidden]="renderer() === 'plan'" [attr.data-mode]="walking() ? 'walk' : 'orbit'">
-				<div #labelLayer class="labels" data-testid="room-labels">
-					@if (labels() && !walking() && renderer() === "webgl") {
-						@for (room of rooms; track room.name; let index = $index) {
-							@if (room.labelled) {
-								<button type="button" hidden tabindex="-1" [attr.data-room]="index" [class.on]="state().lights[index]" (click)="chooseRoom(index)">{{ room.name }}</button>
-							}
-						}
-					}
-				</div>
-				@if (renderer() === "loading") {
-					<p class="loading" role="status">Loading 3D house…</p>
-				}
-			</div>
-			@if (renderer() === "plan") {
-				<figure class="plan">
-					<svg [attr.viewBox]="planViewBox" role="img" aria-label="2D floor plan of the house. Lit rooms are highlighted.">
-						@for (room of rooms; track room.name; let index = $index) {
-							<g (click)="chooseRoom(index)" [class.selected]="selected() === index">
-								<rect [attr.x]="room.east" [attr.y]="room.south" [attr.width]="room.width" [attr.height]="room.depth" [attr.fill]="planFill(index)" [attr.fill-opacity]="planOpacity(index)" />
-								@if (room.labelled) {
-									<text [class.lit]="(state().lights[index] ?? 0) > 0" [attr.x]="room.east + room.width / 2" [attr.y]="room.south + room.depth / 2">{{ room.name }}</text>
+	<div class="layout" data-house-layout>
+		<hos-card>
+			<div class="house-view">
+				<header class="card-head">
+					<h2>
+						<hos-icon name="box" />
+						House view
+					</h2>
+				</header>
+				<div class="viewport">
+					<div
+						#stage
+						class="stage"
+						[hidden]="renderer() === 'plan'"
+						[attr.data-mode]="walking() ? 'walk' : 'orbit'"
+					>
+						<div #labelLayer class="labels" data-testid="room-labels">
+							@if (labels() && !walking() && renderer() === "webgl") {
+								@for (room of rooms; track room.name; let index = $index) {
+									@if (room.labelled) {
+										<button
+											type="button"
+											hidden
+											tabindex="-1"
+											[attr.data-room]="index"
+											[class.on]="state().lights[index]"
+											(click)="chooseRoom(index)"
+										>
+											{{ room.name }}
+										</button>
+									}
 								}
-							</g>
+							}
+						</div>
+						@if (renderer() === "loading") {
+							<p class="loading" role="status">Loading 3D house…</p>
 						}
-					</svg>
-					@if (webglMissing()) {
-						<figcaption>3D is unavailable on this screen. Showing the 2D plan.</figcaption>
+					</div>
+					@if (renderer() === "plan") {
+						<figure class="plan">
+							<svg
+								[attr.viewBox]="planViewBox"
+								role="img"
+								aria-label="2D floor plan of the house. Lit rooms are highlighted."
+							>
+								@for (room of rooms; track room.name; let index = $index) {
+									<g
+										(click)="chooseRoom(index)"
+										[class.selected]="selected() === index"
+									>
+										<rect
+											[attr.x]="room.east"
+											[attr.y]="room.south"
+											[attr.width]="room.width"
+											[attr.height]="room.depth"
+											[attr.fill]="planFill(index)"
+											[attr.fill-opacity]="planOpacity(index)"
+										/>
+										@if (room.labelled) {
+											<text
+												[class.lit]="(state().lights[index] ?? 0) > 0"
+												[attr.x]="room.east + room.width / 2"
+												[attr.y]="room.south + room.depth / 2"
+											>
+												{{ room.name }}
+											</text>
+										}
+									</g>
+								}
+							</svg>
+							@if (webglMissing()) {
+								<figcaption>
+									3D is unavailable on this screen. Showing the 2D plan.
+								</figcaption>
+							}
+						</figure>
 					}
-				</figure>
-			} @else {
-				<div class="scene-tools">
-					<button type="button" aria-label="Rotate left" (click)="rotate(-1)">↶</button>
-					<button type="button" aria-label="Rotate right" (click)="rotate(1)">↷</button>
-					<button type="button" aria-label="Zoom out" (click)="zoom(1.25)">−</button>
-					<button type="button" aria-label="Zoom in" (click)="zoom(0.8)">+</button>
-					@if (!walking()) {
-						<button type="button" [attr.aria-pressed]="labels()" (click)="toggleLabels()">Labels</button>
-					}
-					<span class="hint">{{ walking() ? "Drag to look around · Arrow keys change view · Esc leaves" : "Drag to orbit · Scroll to zoom · Click a room" }}</span>
 				</div>
-			}
-		</div>
-		<aside class="controls" aria-label="Simulated controls">
+				<div class="htools" role="toolbar" aria-label="View controls">
+					<fieldset class="seg">
+						<legend class="sr-only">Camera view</legend>
+						<hos-button type="button" (click)="overview()">Overview</hos-button>
+						<hos-button type="button" (click)="top()">Top view</hos-button>
+						<button
+							type="button"
+							class="toggle"
+							[attr.aria-pressed]="walking()"
+							(click)="toggleWalk()"
+						>
+							Walk
+						</button>
+						<hos-button type="button" (click)="toggleTour()">{{
+							touring() ? "Stop tour" : "Tour"
+						}}</hos-button>
+					</fieldset>
+					<fieldset class="seg">
+						<legend class="sr-only">Display</legend>
+						@if (renderer() === "plan") {
+							<hos-button type="button" (click)="usePlan(false)"
+								>3D view</hos-button
+							>
+						} @else {
+							<hos-button type="button" (click)="usePlan(true)"
+								>2D plan</hos-button
+							>
+						}
+						@if (!walking() && renderer() !== "plan") {
+							<button
+								type="button"
+								class="toggle"
+								[attr.aria-pressed]="labels()"
+								(click)="toggleLabels()"
+							>
+								Labels
+							</button>
+						}
+					</fieldset>
+					@if (renderer() !== "plan") {
+						<div class="hbtns">
+							<button
+								type="button"
+								class="round"
+								aria-label="Rotate left"
+								(click)="rotate(-1)"
+							>
+								<hos-icon name="refresh-cw" />
+							</button>
+							<button
+								type="button"
+								class="round"
+								aria-label="Rotate right"
+								(click)="rotate(1)"
+							>
+								<hos-icon name="refresh-cw" />
+							</button>
+							<button
+								type="button"
+								class="round"
+								aria-label="Zoom out"
+								(click)="zoom(1.25)"
+							>
+								<hos-icon name="minimize-2" />
+							</button>
+							<button
+								type="button"
+								class="round"
+								aria-label="Zoom in"
+								(click)="zoom(0.8)"
+							>
+								<hos-icon name="maximize-2" />
+							</button>
+						</div>
+						<p class="hint">
+							{{
+								walking()
+									? "Drag to look around · Arrow keys change view · Esc leaves"
+									: "Drag to orbit · Scroll to zoom · Click a room"
+							}}
+						</p>
+					}
+				</div>
+			</div>
+		</hos-card>
+		<div class="hside">
 			@if (walking()) {
 				<nav class="steps" aria-label="Guided views">
-					<button type="button" aria-label="Previous view" (click)="visit(stop() - 1)">‹</button>
+					<button
+						type="button"
+						class="round"
+						aria-label="Previous view"
+						(click)="visit(stop() - 1)"
+					>
+						<hos-icon name="chevron-left" />
+					</button>
 					<b data-testid="guided-place" aria-live="polite">{{ place() }}</b>
-					<button type="button" aria-label="Next view" (click)="visit(stop() + 1)">›</button>
+					<button
+						type="button"
+						class="round"
+						aria-label="Next view"
+						(click)="visit(stop() + 1)"
+					>
+						<hos-icon name="chevron-right" />
+					</button>
 				</nav>
 			}
-			<section aria-labelledby="house-room">
-				<h2 id="house-room">Room control</h2>
-				<select aria-label="Select room" #roomChoice (change)="chooseRoomValue(roomChoice.value)">
-					@for (room of rooms; track room.name; let index = $index) {
-						<option [value]="index" [selected]="selected() === index">{{ room.name }}</option>
-					}
-				</select>
-				<div class="row">
-					<button type="button" [attr.aria-pressed]="level() > 0" (click)="toggleLight()">Light</button>
-					<button type="button" (click)="chooseRoom(selected())">Close-up</button>
-					<strong data-testid="room-level">{{ level() }}%</strong>
+			<hos-card>
+				<div class="room-panel">
+					<header class="card-head">
+						<h2 id="house-room">
+							<hos-icon name="lightbulb" />
+							Room control
+						</h2>
+					</header>
+					<hos-field label="Select room" controlId="house-room-select">
+						<select
+							id="house-room-select"
+							aria-label="Select room"
+							#roomChoice
+							(change)="chooseRoomValue(roomChoice.value)"
+						>
+							@for (room of rooms; track room.name; let index = $index) {
+								<option [value]="index" [selected]="selected() === index">
+									{{ room.name }}
+								</option>
+							}
+						</select>
+					</hos-field>
+					<div class="row">
+						<button
+							type="button"
+							class="toggle"
+							[attr.aria-pressed]="level() > 0"
+							(click)="toggleLight()"
+						>
+							Light
+						</button>
+						<hos-button type="button" (click)="chooseRoom(selected())"
+							>Close-up</hos-button
+						>
+					</div>
+					<label class="brightness" for="house-brightness">
+						Brightness {{ level() }}%
+						<span class="sr-only" data-testid="room-level"
+							>{{ level() }}%</span
+						>
+						<input
+							id="house-brightness"
+							#slider
+							type="range"
+							min="0"
+							max="100"
+							aria-label="Brightness"
+							[attr.aria-valuetext]="'Brightness ' + level() + '%'"
+							[value]="level()"
+							(input)="dim(slider.value)"
+						/>
+					</label>
+					<div class="actions">
+						<hos-button type="button" (click)="shades()">{{
+							state().shadesClosed ? "Raise shades" : "Lower shades"
+						}}</hos-button>
+						<button
+							type="button"
+							class="toggle"
+							[attr.aria-pressed]="state().fan"
+							(click)="fan()"
+						>
+							@if (state().fan) {
+								<hos-icon name="check" />
+							}
+							Fan
+						</button>
+						<hos-button type="button" (click)="garage()">{{
+							state().garageOpen ? "Close garage" : "Open garage"
+						}}</hos-button>
+					</div>
 				</div>
-				<input #slider type="range" min="0" max="100" aria-label="Brightness" [value]="level()" (input)="dim(slider.value)" />
-			</section>
-			<section aria-labelledby="house-devices">
-				<h2 id="house-devices">Fan, shades and garage</h2>
-				<div class="row">
-					<button type="button" (click)="shades()">{{ state().shadesClosed ? "Raise shades" : "Lower shades" }}</button>
-					<button type="button" [attr.aria-pressed]="state().fan" (click)="fan()">Fan</button>
-					<button type="button" (click)="garage()">{{ state().garageOpen ? "Close garage" : "Open garage" }}</button>
+			</hos-card>
+			<hos-card>
+				<div class="home-panel">
+					<header class="card-head">
+						<h2 id="house-scenes">
+							<hos-icon name="house" />
+							Whole home
+						</h2>
+					</header>
+					<p data-testid="lit-count" aria-live="polite">
+						{{ lit() }} of {{ rooms.length }} lights on
+					</p>
+					<div class="row">
+						<button
+							type="button"
+							class="toggle"
+							[attr.aria-pressed]="!state().night"
+							(click)="scenePreset('day')"
+						>
+							Day
+						</button>
+						<button
+							type="button"
+							class="toggle"
+							[attr.aria-pressed]="state().night"
+							(click)="scenePreset('evening')"
+						>
+							Evening
+						</button>
+						<hos-button type="button" (click)="scenePreset('off')"
+							>All lights off</hos-button
+						>
+					</div>
+					<div class="climate">
+						<button
+							type="button"
+							class="round"
+							aria-label="Lower temperature"
+							(click)="temperature(-1)"
+						>
+							−
+						</button>
+						<strong data-testid="temperature" aria-live="polite"
+							>{{ state().temperature }}°F</strong
+						>
+						<button
+							type="button"
+							class="round"
+							aria-label="Raise temperature"
+							(click)="temperature(1)"
+						>
+							+
+						</button>
+					</div>
 				</div>
-			</section>
-			<section aria-labelledby="house-scenes">
-				<h2 id="house-scenes">Whole home</h2>
-				<p data-testid="lit-count" aria-live="polite">{{ lit() }} of {{ rooms.length }} lights on</p>
-				<div class="row">
-					<button type="button" [attr.aria-pressed]="!state().night" (click)="scenePreset('day')">Day</button>
-					<button type="button" [attr.aria-pressed]="state().night" (click)="scenePreset('evening')">Evening</button>
-					<button type="button" (click)="scenePreset('off')">All lights off</button>
-				</div>
-			</section>
-			<section aria-labelledby="house-climate">
-				<h2 id="house-climate">Climate</h2>
-				<div class="row">
-					<button type="button" aria-label="Lower temperature" (click)="temperature(-1)">−</button>
-					<strong data-testid="temperature" aria-live="polite">{{ state().temperature }}°F</strong>
-					<button type="button" aria-label="Raise temperature" (click)="temperature(1)">+</button>
-				</div>
-			</section>
-			<p class="note">All controls are simulated and never reach a real device. Layout and finishes are approximate.</p>
-		</aside>
+			</hos-card>
+			<div class="footnote">
+				<hos-status-message
+					>All controls are simulated and never reach a real device. Layout and
+					finishes are approximate.</hos-status-message
+				>
+			</div>
+		</div>
 	</div>
 </section>

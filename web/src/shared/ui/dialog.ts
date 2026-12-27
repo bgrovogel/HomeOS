@@ -20,6 +20,8 @@ export class Dialog {
 	readonly heading = input.required<string>();
 	/** Whether the dialog is open. */
 	readonly open = input(false);
+	/** Widens the panel for media such as the camera viewer. */
+	readonly wide = input(false);
 	/** Emits when the dialog asks to close. */
 	readonly closed = output<void>();
 	protected readonly headingId = `hos-dialog-${++dialogCount}`;
