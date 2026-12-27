@@ -41,19 +41,18 @@ async function expectNoHorizontalOverflow(page: Page, label: string) {
 }
 
 async function seedGroceries(request: APIRequestContext) {
-	const current = await request.get("/api/v1/household/groceries");
-	expect(current.ok(), "The grocery list should be readable").toBe(true);
-	const items = (await current.json()) as { name: string; done: boolean }[];
-	if (items.some((item) => item.name === "Milk")) return;
-	const saved = await request.put("/api/v1/household/groceries", {
-		headers: { "If-Match": current.headers().etag ?? "" },
-		data: [
-			...items,
-			{ name: "Milk", done: false },
-			{ name: "Apples", done: true },
-		],
-	});
-	expect(saved.status(), "The sample grocery list should be saved").toBe(204);
+	for (let attempt = 0; attempt < 3; attempt += 1) {
+		const current = await request.get("/api/v1/household/groceries");
+		expect(current.ok(), "The grocery list should be readable").toBe(true);
+		const items = (await current.json()) as { name: string; done: boolean }[];
+		if (items.some((item) => item.name === "Oats")) return;
+		const saved = await request.put("/api/v1/household/groceries", {
+			headers: { "If-Match": current.headers().etag ?? "" },
+			data: [...items, { name: "Oats", done: false }],
+		});
+		if (saved.status() === 204) return;
+	}
+	expect(false, "The sample grocery list should include Oats").toBe(true);
 }
 
 test("Meals uses a Direction D week plan beside plan and review cards", async ({
@@ -144,7 +143,7 @@ test("Groceries and lists uses a Direction D add row and action pills", async ({
 		).toBeVisible();
 	}
 	await expect(
-		lists.getByRole("checkbox", { name: "Purchased Milk" }),
+		lists.getByRole("checkbox", { name: "Purchased Oats" }),
 		"Existing grocery rows should stay on the shared list",
 	).toBeVisible();
 });
@@ -279,11 +278,11 @@ for (const mode of ["light", "dark"] as const) {
 			`The document should apply ${mode} mode before the Lists scan`,
 		).toHaveAttribute("data-theme", mode);
 		await expect(
-			page.getByRole("checkbox", { name: "Purchased Milk" }),
+			page.getByRole("checkbox", { name: "Purchased Oats" }),
 			"The grocery list should finish loading before the axe scan",
 		).toBeVisible();
 		const lists = await new AxeBuilder({ page }).analyze();
-		await page.getByRole("button", { name: "Edit Milk" }).click();
+		await page.getByRole("button", { name: "Edit Oats" }).click();
 		await expect(
 			page.getByRole("dialog", { name: "Edit item" }),
 			"The grocery edit dialog should open before the axe scan",
@@ -357,18 +356,18 @@ test("Meal, recipe and grocery controls meet the 44 pixel touch target", async (
 	await page.goto("/#groceries");
 	const lists = page.getByRole("region", { name: "Groceries" });
 	await expectTouchTarget(
-		lists.getByRole("checkbox", { name: "Purchased Milk" }),
-		"Purchased Milk",
+		lists.getByRole("checkbox", { name: "Purchased Oats" }),
+		"Purchased Oats",
 	);
 	await expectTouchTarget(
-		lists.getByRole("button", { name: "Edit Milk" }),
-		"Edit Milk",
+		lists.getByRole("button", { name: "Edit Oats" }),
+		"Edit Oats",
 	);
 	await expectTouchTarget(
-		lists.getByRole("button", { name: "Remove Milk" }),
-		"Remove Milk",
+		lists.getByRole("button", { name: "Delete Oats" }),
+		"Delete Oats",
 	);
-	await lists.getByRole("button", { name: "Edit Milk" }).click();
+	await lists.getByRole("button", { name: "Edit Oats" }).click();
 	const editDialog = page.getByRole("dialog", { name: "Edit item" });
 	await expect(editDialog, "The grocery edit dialog should open").toBeVisible();
 	const editControls = editDialog.locator("button, input, select, textarea");

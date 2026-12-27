@@ -2,6 +2,7 @@
 	type="button"
 	[attr.type]="type()"
 	[disabled]="disabled()"
+	[attr.aria-label]="accessibleLabel() || null"
 	[class]="'hos-button hos-button-' + variant()"
 >
 	<ng-content />

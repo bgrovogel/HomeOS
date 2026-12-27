@@ -208,7 +208,7 @@ describe("Direction D Meals and Lists markup", () => {
 		expect(lists).toContain("data-list-card");
 		expect(lists).toContain("'Purchased ' + item.name");
 		expect(lists).toContain("'Edit ' + item.name");
-		expect(lists).toContain("'Remove ' + item.name");
+		expect(lists).toContain("'Delete ' + item.name");
 		expect(
 			lists,
 			"The shared grocery list has no profile owner, so no profile name belongs in the template",

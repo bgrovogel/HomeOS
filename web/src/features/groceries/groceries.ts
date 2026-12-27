@@ -1,5 +1,11 @@
 import { Component, computed, DestroyRef, inject, signal } from "@angular/core";
 import * as v from "valibot";
+import { Button } from "../../shared/ui/button";
+import { Card } from "../../shared/ui/card";
+import { Dialog } from "../../shared/ui/dialog";
+import { Field } from "../../shared/ui/field";
+import { Icon } from "../../shared/ui/icon";
+import { StatusMessage } from "../../shared/ui/status-message";
 import { addGroceries, type GroceryItem, pastedNames } from "./grocery-model";
 
 const endpoint = "/api/v1/household/groceries";
@@ -10,6 +16,7 @@ type HistoryEntry = Readonly<{ before: GroceryItem[]; after: GroceryItem[] }>;
 
 @Component({
 	selector: "homeos-groceries",
+	imports: [Button, Card, Dialog, Field, Icon, StatusMessage],
 	templateUrl: "./groceries.html",
 	styleUrl: "./groceries.css",
 })
@@ -18,6 +25,7 @@ export class Groceries {
 	protected readonly revision = signal("");
 	protected readonly busy = signal(false);
 	protected readonly hideChecked = signal(false);
+	protected readonly pasteOpen = signal(false);
 	protected readonly error = signal("");
 	protected readonly editing = signal<{
 		index: number;
@@ -34,6 +42,9 @@ export class Groceries {
 	);
 	protected readonly hasChecked = computed(() =>
 		this.items().some((item) => item.done),
+	);
+	protected readonly openCount = computed(
+		() => this.items().filter((item) => !item.done).length,
 	);
 	private readonly lifecycle = new AbortController();
 

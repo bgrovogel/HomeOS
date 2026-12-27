@@ -1,6 +1,13 @@
 import { Component, computed, DestroyRef, inject, signal } from "@angular/core";
 import * as v from "valibot";
 import { hosting } from "../../core/hosting";
+import { Button } from "../../shared/ui/button";
+import { Card } from "../../shared/ui/card";
+import { Chip } from "../../shared/ui/chip";
+import { Dialog } from "../../shared/ui/dialog";
+import { Field } from "../../shared/ui/field";
+import { Icon } from "../../shared/ui/icon";
+import { StatusMessage } from "../../shared/ui/status-message";
 import {
 	type Cookbook,
 	filterRecipes,
@@ -43,6 +50,7 @@ type Draft = { original: string | null; recipe: Recipe };
 
 @Component({
 	selector: "homeos-meals",
+	imports: [Button, Card, Chip, Dialog, Field, Icon, StatusMessage],
 	templateUrl: "./meals.html",
 	styleUrl: "./meals.css",
 })
@@ -68,6 +76,13 @@ export class Meals {
 	protected readonly days = computed(() =>
 		Array.from({ length: 7 }, (_, index) => shiftDay(this.start(), index)),
 	);
+	protected readonly weekRange = computed(() => {
+		const days = this.days();
+		const first = days[0];
+		const last = days[6];
+		if (!first || !last) return "";
+		return `${this.dayLabel(first)} – ${this.dayLabel(last)}`;
+	});
 	protected readonly visibleRecipes = computed(() =>
 		filterRecipes(
 			this.cookbook()?.recipes ?? [],
@@ -196,6 +211,12 @@ export class Meals {
 		this.removing.set(null);
 		if (this.draft()?.original === name) this.draft.set(null);
 		return this.write(removeRecipe(cookbook, name));
+	}
+
+	protected confirmRemove() {
+		const name = this.removing();
+		if (!name) return;
+		return this.remove(name);
 	}
 
 	protected planRecipe(recipe: Recipe) {
