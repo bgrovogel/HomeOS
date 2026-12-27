@@ -31,7 +31,6 @@ const LEGACY_VARIABLE_ALLOWLIST = new Set([
 	"src/features/cameras/camera-wall.css",
 	"src/features/cameras/local-camera-layout.css",
 	"src/features/house/house.css",
-	"src/features/meals/meals.css",
 	"src/features/profiles/profiles.css",
 ]);
 
