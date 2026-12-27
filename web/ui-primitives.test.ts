@@ -141,5 +141,9 @@ describe("shared primitive contracts", () => {
 			fieldCss,
 			"Field controls should keep a 44 px minimum height",
 		).toMatch(/min-height:\s*(?:44px|var\(--hos-touch-dense\))/);
+		expect(
+			fieldCss,
+			"Field placeholders should use the muted text token",
+		).toMatch(/::placeholder[\s\S]*--hos-text-muted/);
 	});
 });

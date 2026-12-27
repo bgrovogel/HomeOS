@@ -1,4 +1,6 @@
 import { Component, computed, DestroyRef, inject, input } from "@angular/core";
+import { Icon } from "../../shared/ui/icon";
+import type { IconName } from "../../shared/ui/icon-catalog";
 import { DeviceFeed } from "./device-feed";
 import {
 	type DeviceEntity,
@@ -18,14 +20,20 @@ type DeviceCard = keyof typeof titles;
 /** An Overview card summarizing Home Assistant states, favorites or weather. */
 @Component({
 	selector: "homeos-device-summary",
+	imports: [Icon],
 	templateUrl: "./device-summary.html",
-	styleUrl: "./devices.css",
+	styleUrl: "./device-summary.css",
 })
 export class DeviceSummary {
 	/** Chooses which Home Assistant summary the card displays. */
 	readonly kind = input.required<DeviceCard>();
 	protected readonly feed = inject(DeviceFeed);
 	protected readonly title = computed(() => titles[this.kind()]);
+	protected readonly icon = computed((): IconName => {
+		if (this.kind() === "favorites") return "star";
+		if (this.kind() === "weather") return "cloud";
+		return "cpu";
+	});
 	protected readonly entities = computed(
 		() => this.feed.snapshot()?.entities ?? [],
 	);

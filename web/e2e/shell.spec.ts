@@ -479,6 +479,8 @@ test.describe("shell accessibility", () => {
 			test(`${route.label} has no axe violations in ${mode} mode`, async ({
 				page,
 			}) => {
+				// The 3D house WebGL page can exceed the default 30 s before a full-document axe scan finishes.
+				if (route.id === "house") test.setTimeout(60_000);
 				// Arrange
 				await page.setViewportSize({ width: 1280, height: 800 });
 				await page.addInitScript((preference) => {
@@ -489,21 +491,20 @@ test.describe("shell accessibility", () => {
 				}, mode);
 				// Act
 				await page.goto(`/#${route.id}`);
+				await expect(
+					page.getByRole("heading", { level: 1 }),
+					"Each route should keep one primary heading in the new shell",
+				).toHaveCount(1, { timeout: 5000 });
 				if (route.id === "house") {
-					test.setTimeout(60_000);
 					await expect(
 						page.getByRole("heading", { level: 1, name: "3D house" }),
-						"The House heading should render before the accessibility scan",
+						"The House page should show its primary heading before the full-page axe scan",
 					).toBeVisible();
 					await expect(
 						page.locator("homeos-house[data-ready='true']"),
 						"The House page should expose a ready signal before the accessibility scan",
 					).toBeVisible();
 				}
-				await expect(
-					page.getByRole("heading", { level: 1 }),
-					"Each route should keep one primary heading in the new shell",
-				).toHaveCount(1, { timeout: 5000 });
 				if (route.id === "meals") {
 					const meals = page.getByRole("region", { name: "Meals" });
 					if (
