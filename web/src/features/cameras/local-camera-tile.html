@@ -1,20 +1,43 @@
 <article [attr.aria-label]="camera().name">
 	<div class="card-details">
-		<h2 #heading tabindex="-1">{{camera().name}}</h2>
-		<p role="status">{{status()}}</p>
-		<button type="button" (click)="open(player)" [disabled]="watching()">{{camera().live ? 'Watch live' : 'Watch image stream'}}</button>
+		<h2 #heading tabindex="-1">{{ camera().name }}</h2>
+		<p role="status">{{ status() }}</p>
+		<hos-button
+			type="button"
+			(click)="open(player)"
+			[disabled]="watching()"
+			>{{ camera().live ? "Watch live" : "Watch image stream" }}</hos-button
+		>
 		@if (watching()) {
-			<button type="button" (click)="close()">Close camera</button>
+			<hos-button type="button" (click)="close()">Close camera</hos-button>
 		}
 	</div>
 	<!-- biome-ignore lint/a11y/useMediaCaption: Camera playback starts muted. -->
-	<video #player [style.display]="!watching() || snapshot() ? 'none' : null" [muted]="true" autoplay controls playsinline
-		[attr.aria-label]="camera().name" (playing)="playing()"></video>
+	<video
+		#player
+		[style.display]="!watching() || snapshot() ? 'none' : null"
+		[muted]="true"
+		autoplay
+		controls
+		playsinline
+		[attr.aria-label]="camera().name"
+		(playing)="playing()"
+	></video>
 	@if (snapshot()) {
-		@if (!showingImages()) { <button type="button" (click)="retry(player)">Retry live</button> }
-		<img [src]="snapshot()" alt="{{camera().name + (showingImages() ? ' live image' : ' snapshot')}}" width="640" height="360" />
+		@if (!showingImages()) {
+			<hos-button type="button" (click)="retry(player)">Retry live</hos-button>
+		}
+		<img
+			[src]="snapshot()"
+			alt="{{ camera().name + (showingImages() ? ' live image' : ' snapshot') }}"
+			width="640"
+			height="360"
+		/>
 	}
-@if (!watching()) {
-	<homeos-local-camera-thumbnail [cameraKey]="camera().key" [cameraName]="camera().name"/>
-}
+	@if (!watching()) {
+		<homeos-local-camera-thumbnail
+			[cameraKey]="camera().key"
+			[cameraName]="camera().name"
+		/>
+	}
 </article>

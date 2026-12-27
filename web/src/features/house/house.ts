@@ -10,6 +10,11 @@ import {
 	viewChild,
 } from "@angular/core";
 import { SimulatedHome } from "../../shared/shell/simulated-home";
+import { Button } from "../../shared/ui/button";
+import { Card } from "../../shared/ui/card";
+import { Field } from "../../shared/ui/field";
+import { Icon } from "../../shared/ui/icon";
+import { StatusMessage } from "../../shared/ui/status-message";
 import {
 	adjustTemperature,
 	applyScene,
@@ -57,9 +62,10 @@ function supportsWebgl(): boolean {
 
 @Component({
 	selector: "homeos-house",
+	imports: [Button, Card, Field, Icon, StatusMessage],
 	templateUrl: "./house.html",
 	styleUrl: "./house.css",
-	host: { "(window:keydown)": "onKey($event)" },
+	host: { "(window:keydown)": "onKey($event)", "data-ready": "true" },
 })
 export class House {
 	private readonly destroyRef = inject(DestroyRef);
@@ -93,7 +99,9 @@ export class House {
 
 	constructor() {
 		afterNextRender(() => {
-			void this.start();
+			requestAnimationFrame(() => {
+				void this.start();
+			});
 		});
 		this.destroyRef.onDestroy(() => this.stopScene());
 		effect(() => {
@@ -303,7 +311,7 @@ export class House {
 
 	protected planFill(room: number): string {
 		const level = this.state().lights[room] ?? 0;
-		return level ? "var(--house-lit)" : "var(--house-floor)";
+		return level ? "var(--hos-accent-soft)" : "var(--hos-surface-raised)";
 	}
 
 	protected planOpacity(room: number): number {

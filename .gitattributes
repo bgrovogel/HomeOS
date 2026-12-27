@@ -3,3 +3,7 @@ web/**/*.woff2 binary
 web/**/*.woff binary
 web/**/*.ttf binary
 web/**/*.otf binary
+web/**/*.png binary
+web/**/*.webm binary
+web/**/*.jpg binary
+web/**/*.jpeg binary

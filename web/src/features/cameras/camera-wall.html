@@ -1,31 +1,63 @@
-<header class="wall-heading">
-	<h1>Cameras</h1>
-	<p>Simulated feeds for testing the camera dashboard.</p>
-</header>
-
-<section class="camera-grid" aria-label="Camera feeds">
-	@for (camera of cameras; track camera.id) {
-		<article>
-			<img [src]="camera.snapshot" alt="" width="640" height="360" />
-			<div class="card-details">
-				<div>
-					<h2>{{ camera.name }}</h2>
-					<p>{{ camera.stream ? "Live simulation" : "Snapshot only" }}</p>
-				</div>
-				<button type="button" (click)="open(camera, viewer)" [attr.aria-label]="'Open ' + camera.name">
-					Open
-				</button>
-			</div>
-		</article>
-	}
+<section class="cameras" aria-labelledby="cameras-heading">
+	<header class="page-head">
+		<div>
+			<h1 id="cameras-heading">Cameras</h1>
+			<p class="summary">Simulated feeds for testing the camera dashboard.</p>
+		</div>
+	</header>
+	<section class="camera-grid" data-camera-grid aria-label="Camera feeds">
+		@for (camera of cameras; track camera.id) {
+			<hos-card>
+				<article [class.offline]="camera.status === 'offline'">
+					<img
+						[src]="camera.snapshot"
+						alt=""
+						width="640"
+						height="360"
+					/>
+					<div class="card-details">
+						<div>
+							<h2>{{ camera.name }}</h2>
+							<p class="status-chip" [attr.data-camera-status]="camera.status">
+								@if (camera.status === "live") {
+									<span class="live-dot" aria-hidden="true"></span>
+								} @else {
+									<hos-icon [name]="chipIcon(camera.status)" />
+								}
+								{{ camera.statusLabel }}
+							</p>
+							<p>
+								{{
+									camera.status === "offline"
+										? "Offline"
+										: camera.stream
+											? "Live simulation"
+											: "Snapshot only"
+								}}
+							</p>
+							<p class="updated">{{ camera.updatedLabel }}</p>
+						</div>
+						<hos-button
+							type="button"
+							[accessibleLabel]="'Open ' + camera.name"
+							(click)="open(camera)"
+						>
+							Open
+						</hos-button>
+					</div>
+				</article>
+			</hos-card>
+		}
+	</section>
 </section>
 
-<dialog #viewer aria-labelledby="camera-viewer-title" (close)="closed()">
+<hos-dialog
+	[heading]="active()?.camera?.name ?? 'Camera'"
+	[open]="active() !== null"
+	[wide]="true"
+	(closed)="closed()"
+>
 	@if (active(); as session) {
-		<header class="viewer-heading">
-			<h2 id="camera-viewer-title">{{ session.camera.name }}</h2>
-			<button type="button" (click)="viewer.close()">Close</button>
-		</header>
 		<div class="viewport">
 			@if (playback() === "connecting" || playback() === "playing") {
 				@for (attempt of [session]; track attempt) {
@@ -47,14 +79,19 @@
 					></video>
 				}
 			} @else {
-				<img [src]="session.camera.snapshot" alt="{{ session.camera.name }} snapshot" width="640" height="360" />
+				<img
+					[src]="session.camera.snapshot"
+					alt="{{ session.camera.name }} snapshot"
+					width="640"
+					height="360"
+				/>
 			}
 		</div>
 		<div class="viewer-footer">
 			<p role="status">{{ playbackLabel[playback()] }}</p>
-			@if (playback() === "fallback") {
-				<button type="button" (click)="retry()">Retry live preview</button>
+			@if (session.camera.stream) {
+				<hos-button type="button" (click)="retry()">Retry live preview</hos-button>
 			}
 		</div>
 	}
-</dialog>
+</hos-dialog>

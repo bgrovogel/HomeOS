@@ -1,27 +1,34 @@
 import {
-	afterNextRender,
 	ChangeDetectionStrategy,
 	Component,
 	DestroyRef,
 	type ElementRef,
-	Injector,
 	inject,
 	signal,
 	viewChild,
 } from "@angular/core";
+import { Button } from "../../shared/ui/button";
+import { Card } from "../../shared/ui/card";
+import { Dialog } from "../../shared/ui/dialog";
+import { Icon } from "../../shared/ui/icon";
+
+type CameraStatus = "live" | "snapshot" | "offline";
 
 interface DemoCamera {
 	readonly id: string;
 	readonly name: string;
 	readonly snapshot: string;
 	readonly stream: string | null;
+	readonly status: CameraStatus;
+	readonly statusLabel: string;
+	readonly updatedLabel: string;
 }
 
 interface PreviewSession {
 	readonly camera: DemoCamera;
 }
 
-type Playback = "connecting" | "playing" | "fallback" | "snapshot";
+type Playback = "connecting" | "playing" | "fallback" | "snapshot" | "offline";
 
 const cameras: readonly DemoCamera[] = [
 	{
@@ -29,12 +36,27 @@ const cameras: readonly DemoCamera[] = [
 		name: "Demo entrance",
 		snapshot: "/camera-demo/entrance.png",
 		stream: "/camera-demo/entrance.webm",
+		status: "live",
+		statusLabel: "Live",
+		updatedLabel: "Updated 8s ago",
 	},
 	{
 		id: "courtyard",
 		name: "Demo courtyard",
 		snapshot: "/camera-demo/courtyard.png",
 		stream: null,
+		status: "snapshot",
+		statusLabel: "Snapshot",
+		updatedLabel: "Updated 15s ago",
+	},
+	{
+		id: "garden",
+		name: "Demo garden",
+		snapshot: "/camera-demo/courtyard.png",
+		stream: null,
+		status: "offline",
+		statusLabel: "Offline",
+		updatedLabel: "Last seen 12 min ago",
 	},
 ];
 
@@ -43,11 +65,13 @@ const playbackLabel: Record<Playback, string> = {
 	playing: "Live simulation",
 	fallback: "Live preview unavailable. Showing the last snapshot.",
 	snapshot: "Snapshot only",
+	offline: "This simulated camera is offline.",
 };
 
 /** Camera wall and single-stream viewer for the isolated Development profile. */
 @Component({
 	selector: "homeos-camera-wall",
+	imports: [Button, Card, Dialog, Icon],
 	templateUrl: "./camera-wall.html",
 	styleUrl: "./camera-wall.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -57,7 +81,6 @@ export class CameraWall {
 	protected readonly playbackLabel = playbackLabel;
 	protected readonly active = signal<PreviewSession | null>(null);
 	protected readonly playback = signal<Playback>("snapshot");
-	private readonly injector = inject(Injector);
 	private readonly player = viewChild<ElementRef<HTMLVideoElement>>("player");
 	private deadline: ReturnType<typeof setTimeout> | undefined;
 
@@ -65,16 +88,14 @@ export class CameraWall {
 		inject(DestroyRef).onDestroy(() => this.stop());
 	}
 
-	protected open(camera: DemoCamera, viewer: HTMLDialogElement) {
-		const session = this.start(camera);
-		afterNextRender(
-			{
-				write: () => {
-					if (this.active() === session) viewer.showModal();
-				},
-			},
-			{ injector: this.injector },
-		);
+	protected chipIcon(status: CameraStatus): string {
+		if (status === "snapshot") return "camera";
+		if (status === "offline") return "eye-off";
+		return "cctv";
+	}
+
+	protected open(camera: DemoCamera) {
+		this.start(camera);
 	}
 
 	protected retry() {
@@ -108,7 +129,13 @@ export class CameraWall {
 	private start(camera: DemoCamera) {
 		this.stop();
 		const session = { camera };
-		this.playback.set(camera.stream ? "connecting" : "snapshot");
+		this.playback.set(
+			camera.status === "offline"
+				? "offline"
+				: camera.stream
+					? "connecting"
+					: "snapshot",
+		);
 		this.active.set(session);
 		if (camera.stream) this.watch(session);
 		return session;

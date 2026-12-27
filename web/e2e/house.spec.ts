@@ -15,6 +15,10 @@ async function openHouse(page: Page) {
 		page.getByRole("heading", { level: 1, name: "3D house" }),
 		"The 3D house route should open with its primary heading",
 	).toBeVisible();
+	await expect(
+		page.locator("homeos-house[data-ready='true']"),
+		"The House page should expose a ready signal that does not wait for WebGL",
+	).toBeVisible();
 }
 
 async function traceHouseRequests(page: Page) {
@@ -187,12 +191,16 @@ test.describe("3D house with WebGL", () => {
 		// Arrange
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await openHouse(page);
+		await expect(
+			page.locator("[data-renderer]"),
+			"The scene should start the WebGL renderer before labels are checked",
+		).toHaveAttribute("data-renderer", "webgl", { timeout: 15000 });
 		const room = page.getByLabel("Select room");
 		const labels = page.getByTestId("room-labels");
 		await expect(
 			labels.getByRole("button", { name: "Kitchen" }),
 			"Room labels duplicate the room select, so they stay out of the tab order",
-		).toHaveAttribute("tabindex", "-1");
+		).toHaveAttribute("tabindex", "-1", { timeout: 15000 });
 		// Act
 		await labels.getByRole("button", { name: "Kitchen" }).click();
 		// Assert

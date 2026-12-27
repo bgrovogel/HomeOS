@@ -9,6 +9,9 @@ import {
 	input,
 	signal,
 } from "@angular/core";
+import { Button } from "../../shared/ui/button";
+import { Icon } from "../../shared/ui/icon";
+import { StatusMessage } from "../../shared/ui/status-message";
 import type { CameraShortcut } from "./camera-shortcut";
 import {
 	applyCameraLayout,
@@ -26,7 +29,7 @@ const cameraDragType = "application/x-homeos-camera";
 /** Lists only the approved cameras and gives each its own player. */
 @Component({
 	selector: "homeos-local-camera-wall",
-	imports: [LocalCameraTile],
+	imports: [Button, Icon, LocalCameraTile, StatusMessage],
 	providers: [CameraWallPlayback],
 	templateUrl: "./local-camera-wall.html",
 	styleUrls: ["./camera-wall.css", "./local-camera-layout.css"],
