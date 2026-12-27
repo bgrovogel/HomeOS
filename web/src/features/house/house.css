@@ -16,6 +16,18 @@
 .layout {
 	grid-template-columns: minmax(0, 1fr);
 }
+.hside {
+	align-content: start;
+}
+.room-panel,
+.home-panel {
+	display: grid;
+	gap: var(--hos-space-3);
+}
+.footnote {
+	color: var(--hos-text-muted);
+	font-size: var(--hos-font-size-xs);
+}
 .seg {
 	margin: 0;
 	padding: 0;
@@ -70,8 +82,8 @@ h2 {
 .stage {
 	position: relative;
 	overflow: hidden;
-	height: min(70vh, 54rem);
-	min-height: 20rem;
+	height: min(46vh, 26rem);
+	min-height: 16rem;
 	border-radius: var(--hos-radius-md);
 	background: var(--hos-surface-raised);
 	touch-action: none;
@@ -99,6 +111,18 @@ h2 {
 	background: var(--hos-accent-soft);
 	color: var(--hos-on-accent-soft);
 }
+.labels button[data-room="0"] {
+	margin: -8px 10px 0 0;
+}
+.labels button[data-room="16"] {
+	margin: 10px 0 0 10px;
+}
+.labels button[data-room="7"] {
+	margin: 8px 8px 0 0;
+}
+.labels button[data-room="11"] {
+	margin: -6px 0 0 10px;
+}
 .loading {
 	position: absolute;
 	inset: auto 0 45% 0;
@@ -113,7 +137,7 @@ h2 {
 .plan svg {
 	display: block;
 	width: 100%;
-	max-height: min(70vh, 54rem);
+	max-height: min(46vh, 26rem);
 }
 .plan rect {
 	stroke: var(--hos-border-strong);
@@ -149,6 +173,10 @@ h2 {
 	font: 700 var(--hos-font-size-sm) / 1.2 var(--hos-font-body);
 }
 .toggle {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--hos-space-2);
 	padding: 0 var(--hos-space-4);
 	border-radius: var(--hos-radius-pill);
 }
@@ -196,6 +224,18 @@ input:focus-visible,
 	color: var(--hos-text);
 	font: 700 var(--hos-font-size-sm) / 1.3 var(--hos-font-body);
 }
+.actions {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: var(--hos-space-2);
+}
+.actions hos-button {
+	display: grid;
+	width: 100%;
+}
+.actions .toggle {
+	width: 100%;
+}
 input[type="range"] {
 	accent-color: var(--hos-accent);
 	padding: 0;
@@ -222,6 +262,24 @@ input[type="range"] {
 }
 @media (max-width: 899px) {
 	.stage {
-		height: 42vh;
+		height: 18vh;
+		min-height: 9rem;
+	}
+	.plan svg {
+		max-height: 18vh;
+	}
+	.actions {
+		grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+	}
+	.plan text {
+		font-size: 4.4px;
+	}
+	.htools {
+		flex-wrap: wrap;
+		overflow-x: auto;
+	}
+	.labels button {
+		padding: 0 var(--hos-space-2);
+		font-size: var(--hos-font-size-xs);
 	}
 }

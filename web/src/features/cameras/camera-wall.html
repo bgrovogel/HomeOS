@@ -8,7 +8,7 @@
 	<section class="camera-grid" data-camera-grid aria-label="Camera feeds">
 		@for (camera of cameras; track camera.id) {
 			<hos-card>
-				<article>
+				<article [class.offline]="camera.status === 'offline'">
 					<img
 						[src]="camera.snapshot"
 						alt=""
@@ -18,7 +18,24 @@
 					<div class="card-details">
 						<div>
 							<h2>{{ camera.name }}</h2>
-							<p>{{ camera.stream ? "Live simulation" : "Snapshot only" }}</p>
+							<p class="status-chip" [attr.data-camera-status]="camera.status">
+								@if (camera.status === "live") {
+									<span class="live-dot" aria-hidden="true"></span>
+								} @else {
+									<hos-icon [name]="chipIcon(camera.status)" />
+								}
+								{{ camera.statusLabel }}
+							</p>
+							<p>
+								{{
+									camera.status === "offline"
+										? "Offline"
+										: camera.stream
+											? "Live simulation"
+											: "Snapshot only"
+								}}
+							</p>
+							<p class="updated">{{ camera.updatedLabel }}</p>
 						</div>
 						<hos-button
 							type="button"

@@ -185,6 +185,46 @@ describe("Direction D House and Cameras markup", () => {
 		).not.toMatch(PROFILE_NAME);
 	});
 
+	it("groups room controls, labels brightness and marks Fan without colour alone", () => {
+		// Arrange
+		const house = readFileSync("src/features/house/house.html", "utf8");
+		const styles = readFileSync("src/features/house/house.css", "utf8");
+		// Act
+		const brightnessLabel = /Brightness \{\{ level\(\) \}\}%/.test(house);
+		const valueText = house.includes("aria-valuetext");
+		const fanCue =
+			house.includes('name="check"') && house.includes("state().fan");
+		const actionGrid = house.includes('class="actions"');
+		// Assert
+		expect(
+			brightnessLabel,
+			"The brightness label should include the current percentage",
+		).toBe(true);
+		expect(
+			valueText,
+			"The brightness slider should expose aria-valuetext",
+		).toBe(true);
+		expect(
+			house,
+			"The loose unlabelled percentage should leave the Light row",
+		).not.toMatch(/data-testid="room-level">\{\{ level\(\) \}\}%<\/strong>/);
+		expect(fanCue, "Fan should show a check icon when it is pressed").toBe(
+			true,
+		);
+		expect(
+			actionGrid,
+			"Shade, fan and garage actions should sit in a wrap grid",
+		).toBe(true);
+		expect(
+			styles,
+			"The right column should stack cards from the top",
+		).toContain("align-content: start");
+		expect(
+			styles,
+			"The simulated-controls note should read as a muted footnote",
+		).toContain(".footnote");
+	});
+
 	it("renders camera tiles, the viewer dialog and local arrange tools", () => {
 		// Arrange
 		const wall = readFileSync("src/features/cameras/camera-wall.html", "utf8");
@@ -226,6 +266,20 @@ describe("Direction D House and Cameras markup", () => {
 		expect(wall, "Each tile should keep an Open action").toContain(
 			"'Open ' + camera.name",
 		);
+		expect(wall, "Each camera tile should show a status chip").toContain(
+			"status-chip",
+		);
+		expect(wall, "Each camera tile should show a last-updated time").toContain(
+			"updatedLabel",
+		);
+		expect(
+			wallSource,
+			"The Development wall should include a simulated offline camera",
+		).toContain("offline");
+		expect(
+			readFileSync("src/features/cameras/camera-wall.css", "utf8"),
+			"Desktop camera tiles should use three columns at 1600 px",
+		).toContain("repeat(3, minmax(0, 1fr))");
 		expect(wall, "The viewer should keep Retry live preview").toContain(
 			"Retry live preview",
 		);

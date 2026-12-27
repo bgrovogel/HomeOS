@@ -195,127 +195,139 @@
 				</nav>
 			}
 			<hos-card>
-				<header class="card-head">
-					<h2 id="house-room">
-						<hos-icon name="lightbulb" />
-						Room control
-					</h2>
-				</header>
-				<hos-field label="Select room" controlId="house-room-select">
-					<select
-						id="house-room-select"
-						aria-label="Select room"
-						#roomChoice
-						(change)="chooseRoomValue(roomChoice.value)"
-					>
-						@for (room of rooms; track room.name; let index = $index) {
-							<option [value]="index" [selected]="selected() === index">
-								{{ room.name }}
-							</option>
-						}
-					</select>
-				</hos-field>
-				<div class="row">
-					<button
-						type="button"
-						class="toggle"
-						[attr.aria-pressed]="level() > 0"
-						(click)="toggleLight()"
-					>
-						Light
-					</button>
-					<hos-button type="button" (click)="chooseRoom(selected())"
-						>Close-up</hos-button
-					>
-					<strong data-testid="room-level">{{ level() }}%</strong>
-				</div>
-				<label class="brightness" for="house-brightness">
-					Brightness
-					<input
-						id="house-brightness"
-						#slider
-						type="range"
-						min="0"
-						max="100"
-						aria-label="Brightness"
-						[value]="level()"
-						(input)="dim(slider.value)"
-					/>
-				</label>
-				<div class="row">
-					<hos-button type="button" (click)="shades()">{{
-						state().shadesClosed ? "Raise shades" : "Lower shades"
-					}}</hos-button>
-					<button
-						type="button"
-						class="toggle"
-						[attr.aria-pressed]="state().fan"
-						(click)="fan()"
-					>
-						Fan
-					</button>
-					<hos-button type="button" (click)="garage()">{{
-						state().garageOpen ? "Close garage" : "Open garage"
-					}}</hos-button>
+				<div class="room-panel">
+					<header class="card-head">
+						<h2 id="house-room">
+							<hos-icon name="lightbulb" />
+							Room control
+						</h2>
+					</header>
+					<hos-field label="Select room" controlId="house-room-select">
+						<select
+							id="house-room-select"
+							aria-label="Select room"
+							#roomChoice
+							(change)="chooseRoomValue(roomChoice.value)"
+						>
+							@for (room of rooms; track room.name; let index = $index) {
+								<option [value]="index" [selected]="selected() === index">
+									{{ room.name }}
+								</option>
+							}
+						</select>
+					</hos-field>
+					<div class="row">
+						<button
+							type="button"
+							class="toggle"
+							[attr.aria-pressed]="level() > 0"
+							(click)="toggleLight()"
+						>
+							Light
+						</button>
+						<hos-button type="button" (click)="chooseRoom(selected())"
+							>Close-up</hos-button
+						>
+					</div>
+					<label class="brightness" for="house-brightness">
+						Brightness {{ level() }}%
+						<span class="sr-only" data-testid="room-level"
+							>{{ level() }}%</span
+						>
+						<input
+							id="house-brightness"
+							#slider
+							type="range"
+							min="0"
+							max="100"
+							aria-label="Brightness"
+							[attr.aria-valuetext]="'Brightness ' + level() + '%'"
+							[value]="level()"
+							(input)="dim(slider.value)"
+						/>
+					</label>
+					<div class="actions">
+						<hos-button type="button" (click)="shades()">{{
+							state().shadesClosed ? "Raise shades" : "Lower shades"
+						}}</hos-button>
+						<button
+							type="button"
+							class="toggle"
+							[attr.aria-pressed]="state().fan"
+							(click)="fan()"
+						>
+							@if (state().fan) {
+								<hos-icon name="check" />
+							}
+							Fan
+						</button>
+						<hos-button type="button" (click)="garage()">{{
+							state().garageOpen ? "Close garage" : "Open garage"
+						}}</hos-button>
+					</div>
 				</div>
 			</hos-card>
 			<hos-card>
-				<header class="card-head">
-					<h2 id="house-scenes">
-						<hos-icon name="house" />
-						Whole home
-					</h2>
-				</header>
-				<p data-testid="lit-count" aria-live="polite">
-					{{ lit() }} of {{ rooms.length }} lights on
-				</p>
-				<div class="row">
-					<button
-						type="button"
-						class="toggle"
-						[attr.aria-pressed]="!state().night"
-						(click)="scenePreset('day')"
-					>
-						Day
-					</button>
-					<button
-						type="button"
-						class="toggle"
-						[attr.aria-pressed]="state().night"
-						(click)="scenePreset('evening')"
-					>
-						Evening
-					</button>
-					<hos-button type="button" (click)="scenePreset('off')"
-						>All lights off</hos-button
-					>
-				</div>
-				<div class="climate">
-					<button
-						type="button"
-						class="round"
-						aria-label="Lower temperature"
-						(click)="temperature(-1)"
-					>
-						−
-					</button>
-					<strong data-testid="temperature" aria-live="polite"
-						>{{ state().temperature }}°F</strong
-					>
-					<button
-						type="button"
-						class="round"
-						aria-label="Raise temperature"
-						(click)="temperature(1)"
-					>
-						+
-					</button>
+				<div class="home-panel">
+					<header class="card-head">
+						<h2 id="house-scenes">
+							<hos-icon name="house" />
+							Whole home
+						</h2>
+					</header>
+					<p data-testid="lit-count" aria-live="polite">
+						{{ lit() }} of {{ rooms.length }} lights on
+					</p>
+					<div class="row">
+						<button
+							type="button"
+							class="toggle"
+							[attr.aria-pressed]="!state().night"
+							(click)="scenePreset('day')"
+						>
+							Day
+						</button>
+						<button
+							type="button"
+							class="toggle"
+							[attr.aria-pressed]="state().night"
+							(click)="scenePreset('evening')"
+						>
+							Evening
+						</button>
+						<hos-button type="button" (click)="scenePreset('off')"
+							>All lights off</hos-button
+						>
+					</div>
+					<div class="climate">
+						<button
+							type="button"
+							class="round"
+							aria-label="Lower temperature"
+							(click)="temperature(-1)"
+						>
+							−
+						</button>
+						<strong data-testid="temperature" aria-live="polite"
+							>{{ state().temperature }}°F</strong
+						>
+						<button
+							type="button"
+							class="round"
+							aria-label="Raise temperature"
+							(click)="temperature(1)"
+						>
+							+
+						</button>
+					</div>
 				</div>
 			</hos-card>
-			<hos-status-message
-				>All controls are simulated and never reach a real device. Layout and
-				finishes are approximate.</hos-status-message
-			>
+			<div class="footnote">
+				<hos-status-message
+					>All controls are simulated and never reach a real device. Layout and
+					finishes are approximate.</hos-status-message
+				>
+			</div>
 		</div>
 	</div>
 </section>

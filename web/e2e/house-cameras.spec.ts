@@ -174,6 +174,41 @@ test("House uses Direction D house view, room control and whole-home cards", asy
 			`${name} should stay available on the house screen`,
 		).toBeVisible();
 	}
+	await expect(
+		house.getByText("Brightness 0%"),
+		"Brightness should show its labelled percentage beside the slider",
+	).toBeVisible();
+	await expect(
+		house.getByLabel("Brightness"),
+		"The brightness slider should announce the labelled percentage",
+	).toHaveAttribute("aria-valuetext", "Brightness 0%");
+	const fan = house.getByRole("button", { name: "Fan", exact: true });
+	await expect(
+		fan,
+		"Fan should start pressed in the simulated house",
+	).toHaveAttribute("aria-pressed", "true");
+	await expect(
+		fan.locator("hos-icon"),
+		"Pressed Fan should show a non-colour check cue",
+	).toBeVisible();
+	const roomCard = house.locator("hos-card").filter({
+		has: page.getByRole("heading", { name: /Room control/ }),
+	});
+	const homeCard = house.locator("hos-card").filter({
+		has: page.getByRole("heading", { name: /Whole home/ }),
+	});
+	const roomBox = await roomCard.boundingBox();
+	const homeBox = await homeCard.boundingBox();
+	expect(
+		(homeBox?.y ?? 0) - ((roomBox?.y ?? 0) + (roomBox?.height ?? 0)),
+		"Whole home should sit a uniform gap below Room control",
+	).toBeLessThanOrEqual(24);
+	const overview = house.getByRole("button", { name: "Overview", exact: true });
+	const overviewBox = await overview.boundingBox();
+	expect(
+		(overviewBox?.y ?? 0) + (overviewBox?.height ?? 0),
+		"The view toolbar should stay fully visible at 1600 by 1000",
+	).toBeLessThanOrEqual(1000);
 });
 
 test("Cameras uses Direction D tiles and a Soft Violet viewer", async ({
@@ -197,6 +232,31 @@ test("Cameras uses Direction D tiles and a Soft Violet viewer", async ({
 		cameras.getByRole("button", { name: "Open Demo entrance" }),
 		"The entrance tile should keep its Open action",
 	).toBeVisible();
+	await expect(
+		cameras.locator("[data-camera-status='live']"),
+		"The live camera should show a Live status chip",
+	).toContainText("Live");
+	await expect(
+		cameras.locator("[data-camera-status='snapshot']"),
+		"The snapshot camera should show a Snapshot status chip",
+	).toContainText("Snapshot");
+	await expect(
+		cameras.locator("[data-camera-status='offline']"),
+		"The offline simulated camera should show an Offline status chip",
+	).toContainText("Offline");
+	await expect(
+		cameras.getByText("Updated 8s ago"),
+		"Camera tiles should show the simulated last-updated time",
+	).toBeVisible();
+	const cameraColumns = await cameras
+		.locator("[data-camera-grid]")
+		.evaluate(
+			(grid) => getComputedStyle(grid).gridTemplateColumns.split(" ").length,
+		);
+	expect(
+		cameraColumns,
+		"The desktop camera grid should use three columns at 1600 px",
+	).toBe(3);
 	const decoded = await cameras
 		.locator("img")
 		.evaluateAll((images) =>
@@ -282,6 +342,33 @@ test("phone House and Cameras keep a readable single-column stack", async ({
 			(layout) =>
 				getComputedStyle(layout).gridTemplateColumns.split(" ").length,
 		);
+	const toolbar = house.getByRole("toolbar", { name: "View controls" });
+	await expect(
+		toolbar,
+		"The phone view toolbar should stay available",
+	).toBeVisible();
+	const toolbarBox = await toolbar.boundingBox();
+	const tabBar = page.getByRole("navigation", { name: "Dashboard tabs" });
+	const tabBox = await tabBar.boundingBox();
+	const overflow = await toolbar.evaluate((element) => {
+		const style = getComputedStyle(element);
+		return {
+			wrap: style.flexWrap,
+			overflowX: style.overflowX,
+		};
+	});
+	const planLabel = house.locator(".plan text").first();
+	await expect(
+		planLabel,
+		"The phone 2D plan should show a room label",
+	).toBeVisible();
+	const fontSize = await planLabel.evaluate((element) => {
+		const text = element as SVGTextElement;
+		const matrix = text.getScreenCTM();
+		return (
+			Number.parseFloat(getComputedStyle(text).fontSize) * (matrix?.a ?? 1)
+		);
+	});
 	await page.goto("/#cameras");
 	const tile = page
 		.locator("[data-camera-grid] article, [data-camera-grid] hos-card")
@@ -290,6 +377,24 @@ test("phone House and Cameras keep a readable single-column stack", async ({
 	const tileBox = await tile.boundingBox();
 	// Assert
 	expect(houseColumns, "Phone house should use one layout column").toBe(1);
+	expect(
+		(toolbarBox?.y ?? 0) + (toolbarBox?.height ?? 0),
+		"The phone view toolbar should sit above the tab bar",
+	).toBeLessThanOrEqual(tabBox?.y ?? 932);
+	expect(
+		overflow.wrap === "wrap" ||
+			overflow.overflowX === "auto" ||
+			overflow.overflowX === "scroll",
+		"The phone toolbar should wrap or scroll horizontally",
+	).toBe(true);
+	expect(
+		fontSize,
+		"Phone room labels should stay at least 12 CSS pixels",
+	).toBeGreaterThanOrEqual(12);
+	expect(
+		fontSize,
+		"Phone room labels should use a smaller size than the desktop chips",
+	).toBeLessThanOrEqual(16);
 	expect(
 		tileBox?.width ?? 0,
 		"The phone camera tile should use the readable column width",
