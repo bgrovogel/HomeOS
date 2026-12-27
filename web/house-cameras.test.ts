@@ -154,9 +154,9 @@ describe("Direction D House and Cameras markup", () => {
 			"The House heading should stay outside renderer conditionals",
 		).toMatch(/<h1 id="house-title">3D house<\/h1>/);
 		expect(
-			house,
+			source,
 			"House should expose a ready signal that does not depend on WebGL",
-		).toContain("data-house-ready");
+		).toContain('"data-ready": "true"');
 		expect(house, "The scene should sit in a House view card").toContain(
 			"House view",
 		);

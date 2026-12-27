@@ -1,14 +1,15 @@
 import {
-	afterNextRender,
 	ChangeDetectionStrategy,
 	Component,
 	DestroyRef,
 	type ElementRef,
-	Injector,
 	inject,
 	signal,
 	viewChild,
 } from "@angular/core";
+import { Button } from "../../shared/ui/button";
+import { Card } from "../../shared/ui/card";
+import { Dialog } from "../../shared/ui/dialog";
 
 interface DemoCamera {
 	readonly id: string;
@@ -48,6 +49,7 @@ const playbackLabel: Record<Playback, string> = {
 /** Camera wall and single-stream viewer for the isolated Development profile. */
 @Component({
 	selector: "homeos-camera-wall",
+	imports: [Button, Card, Dialog],
 	templateUrl: "./camera-wall.html",
 	styleUrl: "./camera-wall.css",
 	changeDetection: ChangeDetectionStrategy.OnPush,
@@ -57,7 +59,6 @@ export class CameraWall {
 	protected readonly playbackLabel = playbackLabel;
 	protected readonly active = signal<PreviewSession | null>(null);
 	protected readonly playback = signal<Playback>("snapshot");
-	private readonly injector = inject(Injector);
 	private readonly player = viewChild<ElementRef<HTMLVideoElement>>("player");
 	private deadline: ReturnType<typeof setTimeout> | undefined;
 
@@ -65,16 +66,8 @@ export class CameraWall {
 		inject(DestroyRef).onDestroy(() => this.stop());
 	}
 
-	protected open(camera: DemoCamera, viewer: HTMLDialogElement) {
-		const session = this.start(camera);
-		afterNextRender(
-			{
-				write: () => {
-					if (this.active() === session) viewer.showModal();
-				},
-			},
-			{ injector: this.injector },
-		);
+	protected open(camera: DemoCamera) {
+		this.start(camera);
 	}
 
 	protected retry() {

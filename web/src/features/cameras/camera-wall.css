@@ -1,78 +1,73 @@
 :host {
 	display: block;
+	min-width: 0;
+	font-family: var(--hos-font-body);
+	color: var(--hos-text);
 }
-
-.wall-heading {
-	margin: 1.2rem 0;
+.cameras,
+.camera-grid,
+article {
+	display: grid;
+	gap: var(--hos-space-3);
+	min-width: 0;
 }
-
+.page-head,
+.card-details,
+.viewer-footer {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--hos-space-2);
+}
+h1,
 h2,
 p {
 	margin: 0;
+	overflow-wrap: anywhere;
 }
-
+h1 {
+	font: 800 var(--hos-font-size-xl) / 1.15 var(--hos-font-display);
+}
 h2 {
-	font-size: 1rem;
+	font: 800 var(--hos-font-size-md) / 1.2 var(--hos-font-display);
 }
-
+.summary,
+.card-details p {
+	color: var(--hos-text-muted);
+}
 .camera-grid {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
-	gap: 1rem;
+	grid-template-columns: minmax(0, 1fr);
 }
-
-article,
-dialog {
-	background: var(--surface);
-	border: 1px solid var(--border);
-	border-radius: 0.9rem;
-	color: var(--text);
-}
-
 article {
 	overflow: hidden;
 }
-
-.card-details,
-.viewer-heading,
-.viewer-footer {
-	align-items: center;
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.65rem;
-	justify-content: space-between;
-	padding: 0.8rem;
-}
-
-.card-details p {
-	font-size: 0.88rem;
-}
-
 img,
 video {
 	aspect-ratio: 16 / 9;
-	background: #142126;
+	background: var(--hos-surface-raised);
 	display: block;
 	height: auto;
 	object-fit: contain;
 	width: 100%;
+	border-radius: var(--hos-radius-md);
 }
-
-dialog {
-	overflow: auto;
-	padding: 0;
-	width: min(48rem, calc(100% - 1.5rem));
+.viewport {
+	min-width: 0;
 }
-
-dialog::backdrop {
-	background: #09131be6;
+button,
+select {
+	min-height: var(--hos-touch-dense);
+	min-width: var(--hos-touch-dense);
+	font: inherit;
 }
-
-button {
-	min-height: 44px;
+button:focus-visible,
+select:focus-visible {
+	outline: 3px solid var(--hos-focus);
+	outline-offset: 2px;
 }
-
-button:focus-visible {
-	outline: 3px solid var(--text);
-	outline-offset: 3px;
+@media (min-width: 900px) {
+	.camera-grid {
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+	}
 }

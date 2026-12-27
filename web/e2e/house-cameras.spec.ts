@@ -121,7 +121,7 @@ test("House primary heading is ready before the scene finishes loading", async (
 		"The House heading should render without waiting for WebGL or scene chunks",
 	).toBeVisible();
 	await expect(
-		page.locator("[data-house-ready]"),
+		page.locator("homeos-house[data-ready='true']"),
 		"House should expose a ready signal that does not wait for the scene",
 	).toBeVisible();
 });
@@ -197,6 +197,20 @@ test("Cameras uses Direction D tiles and a Soft Violet viewer", async ({
 		cameras.getByRole("button", { name: "Open Demo entrance" }),
 		"The entrance tile should keep its Open action",
 	).toBeVisible();
+	const decoded = await cameras
+		.locator("img")
+		.evaluateAll((images) =>
+			images.every(
+				(image) =>
+					image instanceof HTMLImageElement &&
+					image.complete &&
+					image.naturalWidth > 0,
+			),
+		);
+	expect(
+		decoded,
+		"Development camera thumbnails should decode as local placeholder images",
+	).toBe(true);
 	await cameras.getByRole("button", { name: "Open Demo entrance" }).click();
 	const viewer = page.getByRole("dialog", { name: "Demo entrance" });
 	await expect(viewer, "The camera viewer should open").toBeVisible();
@@ -396,6 +410,7 @@ test("migrated house and camera fields keep a visible border", async ({
 		{ key: "b".repeat(64), name: "Sample courtyard", live: false },
 	]);
 	await page.goto("/#cameras");
+	await page.reload();
 	await page.getByRole("button", { name: "Arrange cameras" }).click();
 	// Assert
 	await expectBorders([page.getByLabel("Sample front entry tile width")]);

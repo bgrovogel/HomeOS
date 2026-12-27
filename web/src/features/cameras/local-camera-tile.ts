@@ -10,9 +10,9 @@ import {
 } from "@angular/core";
 import type Hls from "hls.js";
 import * as v from "valibot";
+import { Button } from "../../shared/ui/button";
 import { readCameraImages } from "./camera-image-frames";
 import { readCameraProof } from "./camera-pilot-proof";
-
 import { cameraPilotEndpoint, requestCamera } from "./camera-pilot-request";
 import type { CameraOpenMode } from "./camera-shortcut";
 import { CameraWallPlayback } from "./camera-wall-playback";
@@ -47,7 +47,7 @@ const streamShape = v.strictObject({ playlist: v.string() });
 /** Displays one approved household camera tile using same-origin, paired media requests. */
 @Component({
 	selector: "homeos-local-camera-tile",
-	imports: [LocalCameraThumbnail],
+	imports: [Button, LocalCameraThumbnail],
 	templateUrl: "./local-camera-tile.html",
 	styleUrl: "./camera-wall.css",
 })

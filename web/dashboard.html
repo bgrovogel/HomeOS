@@ -60,11 +60,7 @@
  }
 }
 @if(route() === 'house'){
- @defer (on immediate) {
   <homeos-house/>
- } @placeholder {
-  <p>Loading 3D house…</p>
- }
 }
  @if(route() === 'settings'){
   <header class="settings-intro">

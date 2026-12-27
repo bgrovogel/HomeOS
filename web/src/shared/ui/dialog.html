@@ -1,6 +1,7 @@
 <dialog
 	#panel
 	class="hos-dialog"
+	[class.wide]="wide()"
 	[attr.aria-labelledby]="headingId"
 	(cancel)="onCancel($event)"
 >

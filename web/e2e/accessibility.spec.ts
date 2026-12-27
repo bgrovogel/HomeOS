@@ -16,7 +16,7 @@ for (const route of routes) {
 		}
 		if (route.id === "house") {
 			await expect(
-				page.locator("[data-house-ready]"),
+				page.locator("homeos-house[data-ready='true']"),
 				"The House page should expose a ready signal before the accessibility scan",
 			).toBeVisible();
 		}
