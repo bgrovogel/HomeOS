@@ -203,6 +203,8 @@ test("the preview runner drops settings that would move the API off its loopback
 		ASPNETCORE_KESTREL__ENDPOINTS__Other__Url: "http://0.0.0.0:5389",
 		DOTNET_Kestrel__Endpoints__Extra__Url: "http://[::]:5390",
 		HTTP_PORTS: "5391",
+		"Kestrel:Endpoints:Colon:Url": "http://0.0.0.0:5393",
+		"DOTNET_Kestrel:Endpoints__Mixed:Url": "http://0.0.0.0:5394",
 		ASPNETCORE_HTTPS_PORTS: "5392",
 	}, { api: 5187, web: 5188 });
 

@@ -36,7 +36,8 @@ export function findDotnet(root = repositoryRoot, platform = process.platform, e
 }
 
 // Kestrel endpoint and port settings win over --urls, so inherited ones could open the API to the network.
-const listenerSetting = /^(ASPNETCORE_|DOTNET_)?(Kestrel__Endpoints__|HTTPS?_PORTS$)/i;
+// .NET reads ":" and "__" as the same separator.
+const listenerSetting = /^(ASPNETCORE_|DOTNET_)?(Kestrel:Endpoints:|HTTPS?_PORTS$)/i;
 
 /**
  * Environment for both children. The ports are written back so the Vite proxy targets this API,
@@ -45,7 +46,7 @@ const listenerSetting = /^(ASPNETCORE_|DOTNET_)?(Kestrel__Endpoints__|HTTPS?_POR
  */
 export function previewEnvironment(environment, ports) {
 	const result = { ...environment, HOMEOS_API_PORT: String(ports.api), HOMEOS_WEB_PORT: String(ports.web) };
-	for (const name of Object.keys(result).filter(name => listenerSetting.test(name))) delete result[name];
+	for (const name of Object.keys(result).filter(name => listenerSetting.test(name.replaceAll("__", ":")))) delete result[name];
 	if (ports.web !== 5188 && !environment.HomeOS__AllowedOrigins__2) {
 		result.HomeOS__AllowedOrigins__2 = "http://127.0.0.1:" + ports.web;
 		result.HomeOS__AllowedOrigins__3 = "http://localhost:" + ports.web;
