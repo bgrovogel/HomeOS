@@ -288,8 +288,11 @@ export class Assistant {
 			current.ok && revision
 				? await fetch("/api/v1/household/groceries/additions", {
 						method: "POST",
-						headers: { "Content-Type": "application/json" },
-						body: JSON.stringify({ revision, names: items }),
+						headers: {
+							"Content-Type": "application/json",
+							"If-Match": revision,
+						},
+						body: JSON.stringify({ names: items }),
 						signal: this.deadline(),
 					})
 				: null;

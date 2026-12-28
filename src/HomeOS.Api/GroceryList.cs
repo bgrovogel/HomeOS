@@ -37,12 +37,14 @@ internal sealed class GroceryList(HostingProfile profile)
         return Results.NoContent();
     }
 
-    internal IResult Add(GroceryAddition? addition, HttpContext context)
+    internal IResult Add(GroceryNames? proposed, HttpContext context)
     {
-        if (string.IsNullOrEmpty(addition?.Revision)) return Results.StatusCode(428);
-        if (addition.Names is not { Length: > 0 } names || names.Any(name => name is null) || names.All(string.IsNullOrWhiteSpace))
+        string expected = context.Request.Headers.IfMatch.ToString();
+        if (expected.Length == 0) return Results.StatusCode(428);
+        if (proposed?.Names is not { Length: > 0 } names || names.Any(name => name is null) || names.All(string.IsNullOrWhiteSpace))
             return Results.Problem(statusCode: 400, title: "Add one or more grocery names of up to 240 characters.");
 
+        var addition = new GroceryAddition(expected, names);
         using var connection = new SqliteConnection(profile.Connection);
         connection.Open();
         using SqliteTransaction transaction = connection.BeginTransaction();
