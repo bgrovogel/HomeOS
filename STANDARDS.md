@@ -51,7 +51,7 @@ Keep operational diagnostics local by default. Record analytics about household 
 - Record the local verification commands and their results, and link the CI run. Do not report results that were not run.
 - Get an independent review from Sentinel on every pull request.
 - Record the owner's approval as a GitHub pull request approval on the bot account's pull requests.
-- Merge into main only after Sentinel's review, the owner's approval and passing results from every CI job. Record any exception with owner and expiry.
+- Merge into main only after Sentinel's review, the owner's approval and passing results from every CI job that applies to the change. A job CI skipped because the change does not touch its area does not apply. A run skipped because the pull request is a draft or CI is disabled is not a pass. Record any exception with owner and expiry.
 - Temporary migration approval exception, granted by the repository owner (@bgrovogel) on December 14, 2026. The agent may merge reviewed migration pull requests without a separate owner approval for each PR. This expires when the owner withdraws it or before MIG-19 live cutover, whichever comes first. Review, verification and approval for live changes still apply.
 - GitHub does not enforce these rules on this repository, and branch protection is not enabled. Each contributor and coding agent follows them, and the reviewer checks them before merging. If a commit reaches main outside a pull request, report it to the owner and do not rewrite main's history.
 
@@ -68,7 +68,7 @@ Use Arrange, Act, Assert sections in every unit test. Use behavior-focused names
 | Experience | Chrome, axe, invalid responses, retry, touch and viewport checks | Keyboard and screen reader walkthrough, physical Pi and sustained streaming |
 | Security | Dependency audits, locked installs and synthetic fixtures | Permission matrix, cross-household denial, secret scanning and redaction checks |
 
-Fix defects with a failing regression test first. Submit focused changes with a backlog ID, test evidence, risk and rollback plan. Require review and both CI jobs before release. Record any exception with owner and expiry. Branch protection is a separate administrator setting. Adopt the same checks when replacing legacy code. Do not retire a working feature until parity and rollback are verified.
+Fix defects with a failing regression test first. Submit focused changes with a backlog ID, test evidence, risk and rollback plan. Require review and the applicable CI jobs before release. Record any exception with owner and expiry. Branch protection is a separate administrator setting. Adopt the same checks when replacing legacy code. Do not retire a working feature until parity and rollback are verified.
 
 ## Pi 5 acceptance
 
