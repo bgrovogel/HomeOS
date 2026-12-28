@@ -1,19 +1,46 @@
 name: HomeOS checks
+# Runs on pull requests only, so a change is not tested again after it is merged.
+# Stop a run: Cancel in the Actions tab, or convert the pull request to draft.
+# Turn all checks off: set the repository variable CI_DISABLED to true.
+# Run everything by hand: Actions > HomeOS checks > Run workflow.
 on:
-  push:
-    # PR branches run only through pull_request, so each PR commit runs once (#51).
-    # migration/profile-editor keeps push runs: merging a PR into it does not start a pull_request run on PR #28.
-    branches: [main, migration/profile-editor]
   pull_request:
-# Cancel an older run of the same pull request when a new commit arrives (#51).
-# Push runs use the run ID, so each gets its own group and is never cancelled or queued.
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+  workflow_dispatch:
+# A new commit, or converting to draft, cancels the older run of the same pull request (#51).
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
+  # Every other job needs this one, so skipping it skips the whole run.
+  changes:
+    if: vars.CI_DISABLED != 'true' && github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      legacy: ${{ steps.areas.outputs.legacy }}
+      tools: ${{ steps.areas.outputs.tools }}
+      dotnet: ${{ steps.areas.outputs.dotnet }}
+      mutation: ${{ steps.areas.outputs.mutation }}
+      web: ${{ steps.areas.outputs.web }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      # HEAD is the merge commit of a pull request, so HEAD^1 is its base.
+      - id: areas
+        run: node tools/ci-changes.mjs "${{ github.event_name == 'pull_request' && 'HEAD^1' || '--all' }}"
+      - run: node --test tools/check-docs.test.mjs tools/ci-changes.test.mjs
+
   checks:
+    needs: changes
+    if: needs.changes.outputs.legacy == 'true'
     runs-on: windows-latest
     timeout-minutes: 8
     steps:
@@ -27,11 +54,12 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm test
 
-  foundation:
+  # Get-CiNodeVersion in tools/pilot reads the last node-version in this file.
+  tools:
+    needs: changes
+    if: needs.changes.outputs.tools == 'true'
     runs-on: windows-latest
-    # Raised from 15 (#51): the slowest passing run took 13.8 min and push runs on
-    # MIG-17 and MIG-18 were cancelled at 15 min. 30 min is about twice the slowest pass.
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
         with:
@@ -45,4 +73,58 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - run: npm ci --prefix web --ignore-scripts
-      - run: ./Verify.ps1
+      - run: ./Verify.ps1 -Only tools
+
+  dotnet:
+    needs: changes
+    if: needs.changes.outputs.dotnet == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.101
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26.15.0
+      - run: ./Verify.ps1 -Only dotnet
+
+  mutation:
+    needs: changes
+    if: needs.changes.outputs.mutation == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.101
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26.15.0
+      - run: ./Verify.ps1 -Only mutation
+
+  web:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.101
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26.15.0
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --prefix web --ignore-scripts
+      - run: ./Verify.ps1 -Only web

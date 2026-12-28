@@ -314,6 +314,7 @@ After connection visibility in MIG-15, verify one authorized live Protect feed i
 - [ ] QA-14 Require passing checks before merge and document emergency rollback
 - [ ] QA-15 After migration, organize the repository by ownership. Group architecture, migration, setup, and verification docs under `docs/`; put legacy runtime files and tests in dedicated folders. Keep required root-level configuration and supported entry points discoverable, regenerate `MAP.md`, and verify links, CI, and startup.
 - [ ] QA-16 Reproduce recurring CI failures by job and platform, add targeted regression coverage where applicable, and record the verified fix or transient rerun in the owning PR.
+- [ ] QA-17 Keep CI short and controllable: run only the jobs a change needs, cancel superseded runs, allow checks to be turned off, and run mutation testing only for Core changes or by hand.
 
 <a id="idea"></a>
 
