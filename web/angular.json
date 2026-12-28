@@ -29,7 +29,7 @@
 								"output": "camera-demo"
 							},
 							{
-								"glob": "*.woff2",
+								"glob": "{*.woff2,*-OFL.txt}",
 								"input": "src/core/theme/fonts",
 								"output": "fonts"
 							},
@@ -39,7 +39,7 @@
 								"output": "."
 							},
 							{
-								"glob": "*.svg",
+								"glob": "{*.svg,LICENSE.txt}",
 								"input": "src/core/theme/icons",
 								"output": "icons"
 							},
