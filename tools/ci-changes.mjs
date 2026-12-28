@@ -9,11 +9,14 @@ const areas = ["legacy", "tools", "dotnet", "mutation", "web"];
 const rules = [
  [/^(\.github\/workflows\/checks\.yml|Verify\.ps1|tools\/ci-changes\.mjs)$/, areas],
  [/(\.md|^docs\/.*|^\.github\/.*|^\.git(ignore|attributes|leaks\.toml|leaksignore))$/, []],
- [/^web\/package(-lock)?\.json$/, ["tools", "web"]],
+ // Tool tests read these web files.
+ [/^web\/(package(-lock)?\.json|dev-ports\.ts)$/, ["tools", "web"]],
  [/^web\//, ["web"]],
  [/^src\/HomeOS\.Core\//, ["dotnet", "mutation", "web"]],
  [/^src\//, ["dotnet", "web"]],
  [/^tests\//, ["dotnet"]],
+ // Root ESLint, in the legacy job, also lints tool scripts.
+ [/^tools\/.*\.(js|mjs|cjs)$/, ["legacy", "tools"]],
  [/^tools\//, ["tools"]],
  [/^(global\.json|dotnet-tools\.json|Directory\.Build\.props|HomeOS\.slnx)$/, ["dotnet", "mutation", "web"]],
  [/^\.editorconfig$/, ["dotnet", "web"]],
