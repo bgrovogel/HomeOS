@@ -14,6 +14,8 @@ const cases = [
  ["Core code adds mutation testing", ["src/HomeOS.Core/Recurrence.cs"], only("dotnet", "mutation", "web")],
  ["C# tests do not run mutation testing", ["tests/HomeOS.Tests/ChoreApiTests.cs"], only("dotnet")],
  ["pilot scripts run the tool tests", ["tools/pilot/Start-Pilot.ps1"], only("tools")],
+ ["tool scripts also run root lint", ["tools/check-docs.mjs"], only("legacy", "tools")],
+ ["the port file a tool test reads also runs the tool tests", ["web/dev-ports.ts"], only("tools", "web")],
  ["the legacy dashboard runs legacy checks", ["server.mjs"], only("legacy")],
  ["the legacy page the preview spec reads also runs web", ["Household.html"], only("legacy", "web")],
  ["build settings run everything that builds .NET", ["Directory.Build.props"], only("dotnet", "mutation", "web")],

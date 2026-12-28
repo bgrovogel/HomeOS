@@ -106,7 +106,7 @@ Run node meals.test.mjs with the same setup as the calendar test.
 
 ## Regression checks
 
-Use Node 22.22 or later in the Node 22 series and installed Chrome. Run npm ci --ignore-scripts on a fresh checkout, then npm test. GitHub Actions runs this on pushes and pull requests. Do not use live household accounts as test fixtures.
+Use Node 22.22 or later in the Node 22 series and installed Chrome. Run npm ci --ignore-scripts on a fresh checkout, then npm test. GitHub Actions runs this on pull requests that change the legacy dashboard or tool scripts, and on manual runs. Do not use live household accounts as test fixtures.
 
 - npm run lint checks JavaScript modules and standalone browser scripts with ESLint. Inline HTML scripts are outside the lint scope.
 - npm run test:unit covers calendar feed parsing and mocked Home Assistant authentication.
