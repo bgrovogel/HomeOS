@@ -272,7 +272,7 @@ After connection visibility in MIG-15, verify one authorized live Protect feed i
 
 - [ ] OPS-01 Before LAN access, require authentication, authorization and session expiry on every route
 - [ ] OPS-02 Before LAN access, protect browser requests and set up trusted HTTPS on the local network
-  - The local preview runner now drops inherited Kestrel endpoint and port settings, which could move the API off loopback (#96). The rest of OPS-02 is open.
+  - The local preview runner now drops inherited Kestrel endpoint and port settings, which could move the API off loopback (#96). Development now refuses non-loopback listening addresses like Local and Hybrid (#66, owner decision). The rest of OPS-02 is open.
 - [ ] OPS-03 Pair approved displays, limit each station and allow revocation
 - [ ] OPS-04 Protect stored credentials and feed URLs and redact private details from logs
   - Part done: the new API's Data Protection key ring (PR #27, issue #8). The box stays open until every item below is done or decided. Tracking issue: #38. Use synthetic folders and data only; never read or change live private/ files.

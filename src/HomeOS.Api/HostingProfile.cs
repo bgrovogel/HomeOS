@@ -10,6 +10,8 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
     public bool Calendar => Name != "Cloud";
     /// <summary>Household profiles have no authentication, so they must stay reachable from this computer only.</summary>
     public bool LoopbackOnly => Name is "Local" or "Hybrid";
+    /// <summary>Development serves the same unauthenticated routes, so it may not listen beyond this computer either.</summary>
+    public bool ListensOnLoopbackOnly => Name != "Cloud";
 
     public static HostingProfile Load(IConfiguration config)
     {
@@ -38,7 +40,7 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
     {
         services.AddSingleton(this);
         // Checks the addresses the server bound once startup has finished, whatever configuration or code chose them.
-        if (LoopbackOnly) services.AddHostedService<BoundAddressGuard>();
+        if (ListensOnLoopbackOnly) services.AddHostedService<BoundAddressGuard>();
         if (!Calendar) return;
         if (Samples)
         {
