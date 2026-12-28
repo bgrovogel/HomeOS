@@ -21,7 +21,6 @@
 		controls
 		playsinline
 		[attr.aria-label]="camera().name"
-		(playing)="playing()"
 	></video>
 	@if (canRetry()) {
 		<hos-button type="button" (click)="retry(player)">Retry live</hos-button>

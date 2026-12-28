@@ -231,7 +231,7 @@ After connection visibility in MIG-15, verify one authorized live Protect feed i
 - [ ] CAM-01 Verify all seven listed camera and entry devices and label their actual locations
 - [x] CAM-02 Let each screen select Snapshot or Live feed when opening pinned Overview cameras. Preferences are saved in the browser, alongside camera layout and pins.
 - [ ] CAM-03 Measure live startup time, stream limits and Pi performance before raising the two-stream cap
-- [ ] CAM-04 **Recover frozen feeds and clearly label stale images and fallback modes.** Paired image streams fall back after 30 seconds without a frame. Browser tests cover retry, failed snapshots and expired pairing. Still open for stalled HLS playback after startup and live verification.
+- [ ] CAM-04 **Recover frozen feeds and clearly label stale images and fallback modes.** Paired image streams and HLS video request a labeled snapshot after 30 seconds without progress. Browser tests cover stalled playback, retry, failed snapshots and expired pairing. Live camera verification remains open.
 - [ ] CAM-05 Show doorbell calls on chosen displays with quiet hours
 - [ ] CAM-06 Verify supported two-way talk, mute controls and speaker routing
 - [ ] CAM-07 Offer PTZ presets and controls where supported
