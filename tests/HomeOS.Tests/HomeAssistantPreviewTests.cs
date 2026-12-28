@@ -17,7 +17,7 @@ public sealed class HomeAssistantPreviewTests
     {
         // Arrange
         await using var app = new IsolatedHost();
-        using HttpClient client = app.CreateClient();
+        using HttpClient client = app.WithWebHostBuilder(builder => builder.UseSetting("HomeOS:HomeAssistant:AllowManualToken", "true")).CreateClient();
 
         // Act
         using HttpResponseMessage linked = await client.PutAsJsonAsync(Connection, new { url = "http://homeassistant.test:8123", token = "preview-token", confirmUnencryptedHttp = true });
@@ -38,7 +38,7 @@ public sealed class HomeAssistantPreviewTests
     {
         // Arrange
         await using var app = new IsolatedHost();
-        using HttpClient client = app.CreateClient();
+        using HttpClient client = app.WithWebHostBuilder(builder => builder.UseSetting("HomeOS:HomeAssistant:AllowManualToken", "true")).CreateClient();
 
         // Act
         using HttpResponseMessage linked = await client.PutAsJsonAsync(Connection, new { url = "http://homeassistant.test:8123", token = "sample-offline", confirmUnencryptedHttp = true });

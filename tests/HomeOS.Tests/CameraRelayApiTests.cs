@@ -33,6 +33,7 @@ public sealed class CameraRelayApiTests
             await using WebApplicationFactory<Program> app = root.WithWebHostBuilder(builder =>
             {
                 builder.UseSetting("HomeOS:CameraPilot:PairingCode", Code);
+                builder.UseSetting("HomeOS:HomeAssistant:AllowManualToken", "true");
                 builder.UseSetting("HomeOS:CameraPilot:AllowedEntity", "camera.sample_entry");
             });
             using HttpClient browser = app.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri(BrowserOrigin) });
@@ -104,6 +105,7 @@ public sealed class CameraRelayApiTests
             await using WebApplicationFactory<Program> app = root.WithWebHostBuilder(builder =>
             {
                 builder.UseSetting("HomeOS:CameraPilot:PairingCode", Code);
+                builder.UseSetting("HomeOS:HomeAssistant:AllowManualToken", "true");
                 builder.UseSetting("HomeOS:CameraPilot:AllowedEntities", "camera.images,camera.sample_entry");
             });
             using HttpClient browser = app.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri(BrowserOrigin) });
@@ -191,6 +193,7 @@ public sealed class CameraRelayApiTests
             await using WebApplicationFactory<Program> app = root.WithWebHostBuilder(builder =>
             {
                 builder.UseSetting("HomeOS:CameraPilot:PairingCode", Code);
+                builder.UseSetting("HomeOS:HomeAssistant:AllowManualToken", "true");
                 builder.UseSetting("HomeOS:CameraPilot:AllowedEntities", "camera.sample_entry,camera.other,camera.third,camera.images");
             });
             using HttpClient browser = app.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri(BrowserOrigin) });

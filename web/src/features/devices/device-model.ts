@@ -11,6 +11,7 @@ const snapshotShape = v.strictObject({
 	status: v.picklist(["disconnected", "connecting", "updated", "stale"]),
 	updatedAt: v.nullable(v.string()),
 	accountLinking: v.boolean(),
+	manualToken: v.optional(v.boolean(), false),
 	connectionMethod: v.optional(
 		v.picklist(["none", "account", "token", "unknown"]),
 		"unknown",

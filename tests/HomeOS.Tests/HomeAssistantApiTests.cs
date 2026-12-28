@@ -115,6 +115,29 @@ public sealed class HomeAssistantApiTests
         }
     }
 
+    [TestCase(null)]
+    [TestCase(false)]
+    public async Task ManualTokenLinkIsRefusedUnlessTheServerAllowsIt(bool? setting)
+    {
+        // Arrange
+        var fake = new FakeHomeAssistant();
+        await using var app = new HomeAssistantHost(fake, manualToken: setting);
+        using HttpClient client = app.CreateClient();
+
+        // Act
+        using HttpResponseMessage linked = await LinkTokenAsync(client);
+        JsonElement snapshot = await ReadAsync(client);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(linked.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "A long-lived token needs the server's permission.");
+            Assert.That(snapshot.GetProperty("manualToken").GetBoolean(), Is.False, "The dashboard should know not to offer the token form.");
+            Assert.That(snapshot.GetProperty("status").GetString(), Is.EqualTo("disconnected"), "A refused link must not be saved.");
+            Assert.That(fake.Requests, Is.Empty, "A refused token must not be sent anywhere.");
+        }
+    }
+
     [TestCase(false, "disconnected")]
     [TestCase(true, "updated")]
     public async Task RemoteHttpManualLinkRequiresExplicitConfirmation(bool previouslyLinked, string expectedStatus)

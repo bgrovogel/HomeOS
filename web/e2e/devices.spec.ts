@@ -339,3 +339,33 @@ test("devices explain how to link when Home Assistant is disconnected", async ({
 		"Search is hidden while disconnected",
 	).toHaveCount(0);
 });
+
+test("Settings offers the manual token form only when the server allows it", async ({
+	page,
+}) => {
+	// Arrange
+	await page.route("**/api/v1/devices", (route) =>
+		route.fulfill({
+			json: {
+				status: "disconnected",
+				connectionMethod: "none",
+				updatedAt: null,
+				accountLinking: true,
+				manualToken: false,
+				entities: [],
+			},
+		}),
+	);
+	// Act
+	await page.goto("/#settings");
+	const card = page.getByRole("region", { name: "Home Assistant" });
+	await expect(
+		card.getByRole("button", { name: "Link account" }),
+		"Account linking stays available",
+	).toBeVisible();
+	// Assert
+	await expect(
+		card.getByText("Manual token", { exact: true }),
+		"The token form is hidden when the server refuses tokens",
+	).toHaveCount(0);
+});
