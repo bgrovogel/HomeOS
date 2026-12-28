@@ -19,3 +19,7 @@ The Local wall uses the pinned light build of hls.js to play Home Assistant's HL
 On a Local pilot with camera access enabled, open **Overview → Cameras → Choose cameras** and check the feeds to pin. Use **Panel order → Cameras widget position** to move the widget. **Display settings → Cameras width** sets it to Compact or Full, and **Show Cameras on Overview** toggles visibility. **Reset layout** restores the layout, and **Clear camera pins** removes the selections.
 
 Under **Choose cameras**, set **Open pinned cameras with** to **Live feed** or **Snapshot**. The browser saves this preference for the current screen. Selecting a thumbnail focuses that feed on the Cameras page. Snapshot mode shows the current preview with playback available when you choose it. The wall uses the same session, playback limits and fallback as any other camera tile. Overview refreshes only the pinned previews while the widget is visible. Pins contain opaque keys and are saved in this browser. Camera access still requires pairing this tab through Home Assistant Settings.
+
+### Image stream recovery
+
+If a paired image stream stops delivering frames for 30 seconds, HomeOS removes the frozen image and requests a snapshot. **Retry live** reconnects even if the snapshot fails. If pairing has expired, pair the browser again in Settings. This deadline measures arrivals from the image relay. A camera sending repeated copies of the same picture still counts as active.
