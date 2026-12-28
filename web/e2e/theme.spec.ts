@@ -140,6 +140,10 @@ for (const mode of ["light", "dark"] as const) {
 			page.locator("html"),
 			`The document should apply ${mode} mode`,
 		).toHaveAttribute("data-theme", mode);
+		await expect(
+			page.getByRole("heading", { level: 1 }),
+			"The overview should render before its scan",
+		).toBeVisible();
 		const result = await new AxeBuilder({ page }).analyze();
 		expect(
 			result.violations,
