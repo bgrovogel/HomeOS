@@ -1275,15 +1275,18 @@ test("groceries support bulk paste, rename, hide, clear, undo and redo", async (
 		"Undo should restore the cleared purchased item",
 	).toBeChecked();
 	await list.getByRole("button", { name: "Redo" }).click();
+	await expect(milk, "Redo should finish saving before the reload").toHaveCount(
+		0,
+	);
 	await page.reload();
-	await expect(
-		milk,
-		"Redo should persist the removal after a reload",
-	).toHaveCount(0);
 	await expect(
 		list.getByText("Pears", { exact: true }),
 		"Clearing checked items must preserve unchecked groceries",
 	).toBeVisible();
+	await expect(
+		milk,
+		"Redo should persist the removal after a reload",
+	).toHaveCount(0);
 });
 
 test("a stale grocery screen keeps its draft and reloads newer groceries", async ({
