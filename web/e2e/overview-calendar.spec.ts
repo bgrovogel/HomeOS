@@ -177,12 +177,20 @@ for (const mode of ["light", "dark"] as const) {
 			page.locator("html"),
 			`The document should apply ${mode} mode before the Overview scan`,
 		).toHaveAttribute("data-theme", mode);
+		await expect(
+			page.getByRole("heading", { level: 1 }),
+			"Overview should render before its scan",
+		).toBeVisible();
 		const overview = await new AxeBuilder({ page }).analyze();
 		await page.goto("/#calendar");
 		await expect(
 			page.locator("html"),
 			`The document should apply ${mode} mode before the Calendar scan`,
 		).toHaveAttribute("data-theme", mode);
+		await expect(
+			page.getByRole("heading", { level: 1, name: "Calendar" }),
+			"Calendar should render before its scan",
+		).toBeVisible();
 		const calendar = await new AxeBuilder({ page }).analyze();
 		// Assert
 		expect(
