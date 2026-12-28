@@ -20,6 +20,8 @@ On a Local pilot with camera access enabled, open **Overview → Cameras → Cho
 
 Under **Choose cameras**, set **Open pinned cameras with** to **Live feed** or **Snapshot**. The browser saves this preference for the current screen. Selecting a thumbnail focuses that feed on the Cameras page. Snapshot mode shows the current preview with playback available when you choose it. The wall uses the same session, playback limits and fallback as any other camera tile. Overview refreshes only the pinned previews while the widget is visible. Pins contain opaque keys and are saved in this browser. Camera access still requires pairing this tab through Home Assistant Settings.
 
-### Image stream recovery
+### Stream recovery
+
+After live video starts, the paired tile checks the playback clock. If the clock stops moving for 30 seconds, HomeOS closes the stream and requests a snapshot. This also applies when you leave playback paused for 30 seconds. Select **Retry live** to reconnect. A camera can send a static picture with advancing timestamps and still count as active.
 
 If a paired image stream stops delivering frames for 30 seconds, HomeOS removes the frozen image and requests a snapshot. **Retry live** reconnects even if the snapshot fails. If pairing has expired, pair the browser again in Settings. This deadline measures arrivals from the image relay. A camera sending repeated copies of the same picture still counts as active.

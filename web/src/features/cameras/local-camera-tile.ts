@@ -141,6 +141,7 @@ export class LocalCameraTile {
 			stream.on(Player.Events.ERROR, (_, event) => {
 				if (event.fatal) void this.fallback(attempt);
 			});
+			this.monitorVideo(player, attempt);
 			stream.loadSource(playlist);
 			stream.attachMedia(player);
 			void player.play().catch(() => undefined);
@@ -149,10 +150,24 @@ export class LocalCameraTile {
 		}
 	}
 
-	protected playing() {
-		if (!this.stream) return;
-		clearTimeout(this.deadline);
-		this.status.set("Live video");
+	private monitorVideo(player: HTMLVideoElement, attempt: AbortController) {
+		let lastTime: number | undefined;
+		const progress = () => {
+			if (player.currentTime === lastTime) return;
+			lastTime = player.currentTime;
+			this.waitForFrame(attempt);
+		};
+		player.addEventListener(
+			"playing",
+			() => {
+				this.status.set("Live video");
+				progress();
+				player.addEventListener("timeupdate", progress, {
+					signal: attempt.signal,
+				});
+			},
+			{ once: true, signal: attempt.signal },
+		);
 	}
 
 	protected retry(player: HTMLVideoElement) {

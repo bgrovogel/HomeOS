@@ -390,10 +390,7 @@ test("closing one approved camera keeps the neighboring tile open", async ({
 		.toEqual([`/api/v1/camera-pilot/cameras/${first}/stream`]);
 });
 
-test("camera tile order and width persist without releasing the open tile", async ({
-	page,
-}) => {
-	// Arrange
+async function prepareVideoWall(page: import("@playwright/test").Page) {
 	await page.route("**/api/v1/capabilities", (route) =>
 		route.fulfill({
 			json: { profile: "Local", calendar: true, cameraPilot: true },
@@ -418,6 +415,79 @@ test("camera tile order and width persist without releasing the open tile", asyn
 			json: { playlist: "/api/v1/camera-pilot/media/sample/index.m3u8" },
 		}),
 	);
+}
+
+test("a stalled HLS tile switches to a snapshot only after playback stops advancing", async ({
+	page,
+}) => {
+	// Arrange
+	await page.clock.install();
+	await prepareVideoWall(page);
+	await page.route("**/camera-player/hls.light.min.js", (route) =>
+		route.fulfill({
+			contentType: "text/javascript",
+			body: `window.Hls = class {
+				static isSupported() { return true; }
+				static Events = { ERROR: "error" };
+				on() {}
+				loadSource() {}
+				attachMedia(video) {
+					video.dispatchEvent(new Event("playing"));
+				}
+				destroy() {}
+			};`,
+		}),
+	);
+	await page.route("**/api/v1/camera-pilot/cameras/*/snapshot", (route) =>
+		route.fulfill({
+			path: "src/features/cameras/demo/entrance.png",
+			contentType: "image/png",
+		}),
+	);
+	await page.goto("/#cameras");
+	const entry = page.getByRole("article", { name: "Entry" });
+	await entry.getByRole("button", { name: "Watch live" }).click();
+	const live = entry.getByText("Live video", { exact: true });
+	await expect(live, "The HLS player starts before the stall").toBeVisible();
+
+	// Act
+	await page.clock.fastForward(20_000);
+	await entry.locator("video").evaluate((video: HTMLVideoElement) => {
+		video.currentTime = 20;
+		video.dispatchEvent(new Event("timeupdate"));
+	});
+	await page.clock.fastForward(12_000);
+	await expect(
+		live,
+		"Playback progress extends the startup deadline",
+	).toBeVisible();
+	await entry.locator("video").dispatchEvent("timeupdate");
+	await page.clock.fastForward(19_000);
+
+	// Assert
+	await expect(
+		entry.getByText("Showing a snapshot"),
+		"Repeated events with a frozen playback clock must stop reporting live",
+	).toBeVisible();
+	await expect(
+		entry.getByRole("img", { name: "Entry snapshot" }),
+		"A labeled still replaces the frozen video",
+	).toBeVisible();
+	await entry.getByRole("button", { name: "Retry live" }).press("Enter");
+	await expect(live, "Keyboard retry starts a fresh player").toBeVisible();
+	await entry.getByRole("button", { name: "Close camera" }).click();
+	await page.clock.fastForward(31_000);
+	await expect(
+		entry.getByText("Ready", { exact: true }),
+		"Closing disarms the playback deadline",
+	).toBeVisible();
+});
+
+test("camera tile order and width persist without releasing the open tile", async ({
+	page,
+}) => {
+	// Arrange
+	await prepareVideoWall(page);
 	await page.route("**/camera-player/hls.light.min.js", (route) =>
 		route.fulfill({
 			contentType: "text/javascript",
