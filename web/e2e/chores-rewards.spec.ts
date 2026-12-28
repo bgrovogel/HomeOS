@@ -445,3 +445,104 @@ test("Chores completion toggles and library actions meet the 44 pixel touch targ
 	await expectTouchTarget(edit, "Edit Feed cat");
 	await expectTouchTarget(remove, "Remove Feed cat");
 });
+
+test("a future open chore shows no completed check icon", async ({
+	page,
+	request,
+}) => {
+	// Arrange
+	await seedHousehold(request);
+	await page.setViewportSize({ width: 1600, height: 1000 });
+	await page.goto("/#chores");
+	const chores = page.getByRole("region", { name: "Chores" });
+	await expect(
+		chores.getByText("Water plants").first(),
+		"The sample schedule should load before choosing a future date",
+	).toBeVisible();
+	// Act
+	await chores.getByLabel("Chore date").fill("2028-03-05");
+	await expect(
+		chores.getByLabel("Chore date"),
+		"Chores should keep the chosen future date",
+	).toHaveValue("2028-03-05");
+	await expect(
+		chores.getByText("Water plants").first(),
+		"The daily family chore should still appear on the future date",
+	).toBeVisible();
+	const openRow = chores
+		.locator(".chore-row")
+		.filter({ hasText: "Water plants" })
+		.first();
+	// Assert
+	await expect(
+		openRow.getByText("Open"),
+		"A future chore that is not completed should still read Open",
+	).toBeVisible();
+	await expect(
+		chores.getByText("0 of 1 done").first(),
+		"A person card with one open future chore should still report 0 of 1 done",
+	).toBeVisible();
+	await expect(
+		openRow.locator(".toggle.done"),
+		"An open future chore should not show the completed check icon",
+	).toHaveCount(0);
+	await expect(
+		openRow.locator("hos-icon"),
+		"An open future chore should not render the circle-check icon",
+	).toHaveCount(0);
+	await expect(
+		openRow.locator(".toggle.pending"),
+		"An open future chore should show an empty pending circle",
+	).toHaveCount(1);
+	await expect(
+		openRow.locator(".toggle.pending"),
+		"The pending circle should stay hidden from assistive technology",
+	).toHaveAttribute("aria-hidden", "true");
+	await expect(
+		openRow.getByRole("button"),
+		"A future open chore should not expose a Complete button",
+	).toHaveCount(0);
+	await chores.getByLabel("Chore date").fill("2028-02-29");
+	await expect(
+		chores.getByRole("button", { name: "Complete Water plants" }),
+		"Today's open chore should keep its Complete button",
+	).toBeVisible();
+});
+
+for (const mode of ["light", "dark"] as const) {
+	test(`future open chores pass axe in ${mode} mode`, async ({
+		page,
+		request,
+	}) => {
+		// Arrange
+		await seedHousehold(request);
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await seedTheme(page, mode);
+		await page.goto("/#chores");
+		const chores = page.getByRole("region", { name: "Chores" });
+		await expect(
+			page.locator("html"),
+			`The document should apply ${mode} mode before the future Chores scan`,
+		).toHaveAttribute("data-theme", mode);
+		await expect(
+			chores.getByText("Water plants").first(),
+			"The chore schedule should finish loading before choosing a future date",
+		).toBeVisible();
+		// Act
+		await chores.getByLabel("Chore date").fill("2028-03-05");
+		await expect(
+			chores.getByText("Water plants").first(),
+			"The future schedule should finish loading before the axe scan",
+		).toBeVisible();
+		await expect(
+			chores.locator(".toggle.pending").first(),
+			"Future open chores should show the pending circle before the axe scan",
+		).toBeVisible();
+		const scan = await new AxeBuilder({ page }).analyze();
+		// Assert
+		expect(
+			scan.violations,
+			`Future open chores should pass axe checks in ${mode} mode`,
+		).toEqual([]);
+	});
+}

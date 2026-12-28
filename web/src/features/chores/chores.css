@@ -213,6 +213,9 @@ h2 {
 	background: var(--hos-accent-soft);
 	color: var(--hos-on-accent-soft);
 }
+.toggle.pending {
+	cursor: default;
+}
 .sr-only {
 	position: absolute;
 	width: 1px;
