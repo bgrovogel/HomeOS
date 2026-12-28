@@ -23,10 +23,10 @@
 		[attr.aria-label]="camera().name"
 		(playing)="playing()"
 	></video>
+	@if (canRetry()) {
+		<hos-button type="button" (click)="retry(player)">Retry live</hos-button>
+	}
 	@if (snapshot()) {
-		@if (!showingImages()) {
-			<hos-button type="button" (click)="retry(player)">Retry live</hos-button>
-		}
 		<img
 			[src]="snapshot()"
 			alt="{{ camera().name + (showingImages() ? ' live image' : ' snapshot') }}"

@@ -613,49 +613,57 @@ test("paired camera tiles show thumbnails that refresh automatically", async ({
 	expect(reads.length, "Leaving the camera wall stops polling").toBe(4);
 });
 
-test("the paired wall plays successive frames from an image camera", async ({
-	page,
-}) => {
-	// Arrange
+async function prepareImageCamera(
+	page: import("@playwright/test").Page,
+	stall: boolean,
+) {
 	const png = await readFile("src/features/cameras/demo/entrance.png");
 	const header = Buffer.alloc(5);
 	header[0] = 2;
 	header.writeUInt32BE(png.length, 1);
 	const bytes = [...header, ...png];
-	await page.addInitScript((frame) => {
-		sessionStorage.setItem(
-			"homeos.cameraPilot.proof",
-			"abcdef0123456789".repeat(3),
-		);
-		const fetchNormally = window.fetch;
-		window.fetch = (input, init) => {
-			if (typeof input !== "string" || !input.endsWith("/images"))
-				return fetchNormally(input, init);
-			const source = new ReadableStream<Uint8Array>({
-				start(controller) {
-					controller.enqueue(Uint8Array.from(frame.slice(0, 3)));
-					controller.enqueue(Uint8Array.from(frame.slice(3)));
-					const next = setInterval(
-						() => controller.enqueue(Uint8Array.from(frame)),
-						300,
-					);
-					init?.signal?.addEventListener(
-						"abort",
-						() => {
-							clearInterval(next);
-							controller.close();
-						},
-						{ once: true },
-					);
-				},
-			});
-			return Promise.resolve(
-				new Response(source, {
-					headers: { "Content-Type": "application/octet-stream" },
-				}),
+	await page.addInitScript(
+		({ frame, stall }) => {
+			sessionStorage.setItem(
+				"homeos.cameraPilot.proof",
+				"abcdef0123456789".repeat(3),
 			);
-		};
-	}, bytes);
+			const fetchNormally = window.fetch;
+			window.fetch = (input, init) => {
+				if (typeof input !== "string" || !input.endsWith("/images"))
+					return fetchNormally(input, init);
+				const source = new ReadableStream<Uint8Array>({
+					start(controller) {
+						controller.enqueue(Uint8Array.from(frame.slice(0, 3)));
+						controller.enqueue(Uint8Array.from(frame.slice(3)));
+						const next = stall
+							? setTimeout(
+									() => controller.enqueue(Uint8Array.from(frame)),
+									20_000,
+								)
+							: setInterval(
+									() => controller.enqueue(Uint8Array.from(frame)),
+									300,
+								);
+						init?.signal?.addEventListener(
+							"abort",
+							() => {
+								clearInterval(next);
+								controller.close();
+							},
+							{ once: true },
+						);
+					},
+				});
+				return Promise.resolve(
+					new Response(source, {
+						headers: { "Content-Type": "application/octet-stream" },
+					}),
+				);
+			};
+		},
+		{ frame: bytes, stall },
+	);
 	await page.route("**/api/v1/capabilities", (route) =>
 		route.fulfill({
 			json: { profile: "Local", calendar: true, cameraPilot: true },
@@ -676,6 +684,97 @@ test("the paired wall plays successive frames from an image camera", async ({
 		route.fulfill({ status: 204 }),
 	);
 	await page.goto("/#cameras");
+}
+
+test("a frozen image stream falls back after the last frame and supports retry", async ({
+	page,
+}) => {
+	// Arrange
+	await page.clock.install();
+	await prepareImageCamera(page, true);
+	await page.getByRole("button", { name: "Watch image stream" }).click();
+	const image = page.getByRole("img", { name: "Entry live image" });
+	await expect(image, "The camera starts with a live frame").toBeVisible();
+	const first = await image.getAttribute("src");
+
+	// Act
+	await page.clock.fastForward(21_000);
+	await expect(
+		image,
+		"The second frame renews the deadline",
+	).not.toHaveAttribute("src", first ?? "");
+	await page.clock.fastForward(12_000);
+	await expect(
+		image,
+		"A recent frame survives the original deadline",
+	).toBeVisible();
+	await page.clock.fastForward(20_000);
+
+	// Assert
+	await expect(
+		page.getByText("Showing a snapshot"),
+		"A stalled feed switches to a labeled still",
+	).toBeVisible();
+	await expect(image, "The frozen frame loses its live label").toHaveCount(0);
+	await page.getByRole("button", { name: "Retry live" }).click();
+	await expect(image, "Retry starts a fresh stream").toBeVisible();
+
+	await page.route("**/api/v1/camera-pilot/cameras/*/snapshot", (route) =>
+		route.fulfill({ status: 503 }),
+	);
+	await page.clock.fastForward(21_000);
+	await page.clock.fastForward(31_000);
+	await expect(
+		page.getByText("Camera feed and snapshot are unavailable."),
+		"A failed fallback reports both failures",
+	).toBeVisible();
+	await expect(
+		page.getByRole("img", { name: "Entry snapshot" }),
+		"The frozen frame cannot stand in for a failed snapshot",
+	).toHaveCount(0);
+	await page.getByRole("button", { name: "Retry live" }).click();
+	await expect(image, "The feed is retryable without a snapshot").toBeVisible();
+});
+
+test("an expired pairing removes the frozen frame and directs the viewer to pair again", async ({
+	page,
+}) => {
+	// Arrange
+	await page.clock.install();
+	await prepareImageCamera(page, true);
+	await page.getByRole("button", { name: "Watch image stream" }).click();
+	await expect(
+		page.getByRole("img", { name: "Entry live image" }),
+		"The camera starts paired",
+	).toBeVisible();
+	await page.route("**/api/v1/camera-pilot/cameras/*/snapshot", (route) =>
+		route.fulfill({ status: 401 }),
+	);
+
+	// Act
+	await page.clock.fastForward(21_000);
+	await page.clock.fastForward(31_000);
+
+	// Assert
+	await expect(
+		page.getByRole("status").filter({ hasText: "Pair this browser again" }),
+		"The viewer explains how to restore access",
+	).toBeVisible();
+	await expect(
+		page.getByRole("article", { name: "Entry" }).getByRole("img"),
+		"Expired access clears the last frame",
+	).toHaveCount(0);
+	await expect(
+		page.getByRole("button", { name: "Retry live" }),
+		"Retry requires pairing first",
+	).toHaveCount(0);
+});
+
+test("the paired wall plays successive frames from an image camera", async ({
+	page,
+}) => {
+	// Arrange
+	await prepareImageCamera(page, false);
 
 	// Act
 	await page.getByRole("button", { name: "Watch image stream" }).click();

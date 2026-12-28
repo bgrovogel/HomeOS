@@ -64,6 +64,7 @@ export class LocalCameraTile {
 	protected readonly watching = signal(false);
 	protected readonly snapshot = signal("");
 	protected readonly showingImages = signal(false);
+	protected readonly canRetry = signal(false);
 	private readonly proof = readCameraProof();
 	private readonly playback = inject(CameraWallPlayback);
 	private stream: Hls | undefined;
@@ -89,7 +90,7 @@ export class LocalCameraTile {
 		this.request = attempt;
 		this.watching.set(true);
 		this.status.set("Connecting to live camera…");
-		this.deadline = setTimeout(() => void this.fallback(attempt), 30_000);
+		this.waitForFrame(attempt);
 		try {
 			await this.playback.open(attempt.signal, () =>
 				this.request === attempt
@@ -166,6 +167,7 @@ export class LocalCameraTile {
 	private async closeStream(status: string) {
 		if (!this.watching()) return;
 		this.watching.set(false);
+		this.canRetry.set(false);
 		this.disposePlayback();
 		if (this.request) {
 			this.playback.release(this.request.signal);
@@ -205,9 +207,14 @@ export class LocalCameraTile {
 		return queued;
 	}
 
+	private waitForFrame(attempt: AbortController) {
+		clearTimeout(this.deadline);
+		this.deadline = setTimeout(() => void this.fallback(attempt), 30_000);
+	}
+
 	private showImage(frame: Blob, attempt: AbortController) {
 		if (attempt.signal.aborted) return;
-		clearTimeout(this.deadline);
+		this.waitForFrame(attempt);
 		this.setStill(frame);
 		this.showingImages.set(true);
 		this.status.set("Live images");
@@ -233,6 +240,7 @@ export class LocalCameraTile {
 		const still = new AbortController();
 		this.request = still;
 		this.showingImages.set(false);
+		this.setStill();
 		this.status.set("Loading snapshot…");
 		try {
 			await this.stopRelay();
@@ -241,15 +249,21 @@ export class LocalCameraTile {
 				"GET",
 				AbortSignal.any([still.signal, AbortSignal.timeout(8000)]),
 			);
-			if (response.status === 401 && !still.signal.aborted) this.setStill();
+			if (still.signal.aborted) return;
+			if (response.status === 401) {
+				this.status.set("Pair this browser again to refresh.");
+				return;
+			}
 			if (!response.ok) throw new Error();
 			const body = await response.blob();
 			if (still.signal.aborted) return;
 			this.setStill(body);
 			this.status.set("Showing a snapshot");
+			this.canRetry.set(true);
 		} catch {
-			if (!still.signal.aborted)
-				this.status.set("Camera feed and snapshot are unavailable.");
+			if (still.signal.aborted) return;
+			this.status.set("Camera feed and snapshot are unavailable.");
+			this.canRetry.set(true);
 		}
 	}
 
