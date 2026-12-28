@@ -334,6 +334,10 @@ for (const mode of ["light", "dark"] as const) {
 			page.locator("html"),
 			`The document should apply ${mode} mode before the Rewards scan`,
 		).toHaveAttribute("data-theme", mode);
+		await expect(
+			page.getByRole("heading", { level: 1, name: "Rewards" }),
+			"Rewards should render its heading before the axe scan",
+		).toBeVisible();
 		const rewards = await new AxeBuilder({ page }).analyze();
 		await page.getByRole("button", { name: "Add reward" }).click();
 		await expect(
