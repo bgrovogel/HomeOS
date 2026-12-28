@@ -191,3 +191,23 @@ test("the preview runner stops before starting anything when a port is busy or t
 		rmSync(built, { recursive: true, force: true });
 	}
 });
+
+test("the preview runner drops settings that would move the API off its loopback address", async () => {
+	// Arrange
+	const { previewEnvironment } = await import("./run-preview.mjs");
+
+	// Act
+	const result = previewEnvironment({
+		PATH: "x",
+		Kestrel__Endpoints__Http__Url: "http://0.0.0.0:5387",
+		ASPNETCORE_KESTREL__ENDPOINTS__Other__Url: "http://0.0.0.0:5389",
+		DOTNET_Kestrel__Endpoints__Extra__Url: "http://[::]:5390",
+		HTTP_PORTS: "5391",
+		"Kestrel:Endpoints:Colon:Url": "http://0.0.0.0:5393",
+		"DOTNET_Kestrel:Endpoints__Mixed:Url": "http://0.0.0.0:5394",
+		ASPNETCORE_HTTPS_PORTS: "5392",
+	}, { api: 5187, web: 5188 });
+
+	// Assert
+	assert.deepEqual(Object.keys(result).sort(), ["HOMEOS_API_PORT", "HOMEOS_WEB_PORT", "PATH"]);
+});
