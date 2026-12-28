@@ -141,8 +141,12 @@ test("agenda matches legacy filtering, ordering and recurrence on synthetic even
 			response.ok(),
 			"The agenda endpoint should accept each synthetic day and owner combination",
 		).toBe(true);
+		// Other specs share the preview API, so compare only the events seeded above.
+		const seeded = parseAgenda(await response.json()).filter((item) =>
+			["practice", "lesson", "holiday"].includes(item.id),
+		);
 		expect(
-			parseAgenda(await response.json()),
+			seeded,
 			"The new agenda should match legacy filtering, recurrence, and ordering",
 		).toEqual(expected);
 	}

@@ -42,6 +42,12 @@ import type { HouseScene } from "./house-scene";
 
 type Renderer = "loading" | "webgl" | "plan";
 const planSetting = "homeos.preview.house.plan.v1";
+/** Names too wide for their rooms on the 2D plan. The room list keeps them in full. */
+const planNames: Partial<Record<string, string>> = {
+	"Bedroom 2": "Bed 2",
+	"Bedroom 3": "Bed 3",
+	"Bedroom 4": "Bed 4",
+};
 
 function readPlanChoice(): boolean {
 	try {
@@ -307,6 +313,10 @@ export class House {
 		}
 		this.webglMissing.set(false);
 		void this.start();
+	}
+
+	protected planName(name: string) {
+		return planNames[name] ?? name;
 	}
 
 	protected planFill(room: number): string {

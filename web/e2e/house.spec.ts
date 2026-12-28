@@ -539,3 +539,67 @@ for (const theme of ["dark", "light"] as const) {
 		).toBeGreaterThanOrEqual(12);
 	});
 }
+
+for (const [width, height] of [
+	[1600, 1000],
+	[1280, 800],
+	[430, 932],
+] as const) {
+	test(`keeps 2D plan labels apart and inside the plan at ${width}x${height}`, async ({
+		page,
+	}) => {
+		// Arrange
+		await page.addInitScript(() => {
+			localStorage.setItem("homeos.preview.house.plan.v1", "true");
+		});
+		await page.setViewportSize({ width, height });
+		// Act
+		await openHouse(page);
+		await expect(
+			page.locator(".plan text").first(),
+			"The plan should label its rooms",
+		).toBeVisible();
+		// Assert
+		const problems = await page.locator(".plan svg").evaluate((plan) => {
+			const rooms = [...plan.querySelectorAll("rect")].map((room) =>
+				room.getBoundingClientRect(),
+			);
+			const edge = {
+				left: Math.min(...rooms.map((room) => room.left)),
+				right: Math.max(...rooms.map((room) => room.right)),
+			};
+			const labels = [...plan.querySelectorAll("text")].map((label) => ({
+				name: label.textContent?.trim(),
+				box: label.getBoundingClientRect(),
+			}));
+			const spilling = [...plan.querySelectorAll("g:has(text)")]
+				.filter((group) => {
+					const room = group.querySelector("rect")?.getBoundingClientRect();
+					const box = group.querySelector("text")?.getBoundingClientRect();
+					return (
+						room && box && (box.left < room.left || box.right > room.right)
+					);
+				})
+				.map((group) => `${group.textContent?.trim()} is wider than its room`);
+			const collisions = labels.flatMap(({ name, box }, index) => {
+				const clipped =
+					box.left < edge.left || box.right > edge.right
+						? [`${name} is cut off`]
+						: [];
+				const overlapping = labels
+					.slice(index + 1)
+					.filter(
+						({ box: other }) =>
+							box.left < other.right &&
+							other.left < box.right &&
+							box.top < other.bottom &&
+							other.top < box.bottom,
+					)
+					.map((other) => `${name} overlaps ${other.name}`);
+				return [...clipped, ...overlapping];
+			});
+			return [...spilling, ...collisions];
+		});
+		expect(problems, "Every room name should be readable").toEqual([]);
+	});
+}
