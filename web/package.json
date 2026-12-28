@@ -3,7 +3,7 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"build": "tsc --noEmit && ng build",
+		"build": "tsc --noEmit && ng build && node -e \"require('node:fs').copyFileSync('dist/3rdpartylicenses.txt', 'dist/browser/3rdpartylicenses.txt')\"",
 		"test": "vitest run --coverage",
 		"e2e": "playwright test",
 		"preview": "vite preview --outDir dist/browser --host 127.0.0.1 --strictPort",
