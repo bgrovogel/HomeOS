@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 
 namespace HomeOS.Tests;
@@ -205,11 +206,11 @@ public sealed class CommandApiTests
         string revision = seeded.Headers.ETag!.Tag;
 
         // Act
-        using HttpResponseMessage added = await client.PostAsJsonAsync(Additions, new { revision, names = AddedNames });
-        using HttpResponseMessage stale = await client.PostAsJsonAsync(Additions, new { revision, names = LateNames });
-        using HttpResponseMessage unversioned = await client.PostAsJsonAsync(Additions, new { revision = "", names = LateNames });
-        using HttpResponseMessage invalid = await client.PostAsJsonAsync(Additions, new { revision = added.Headers.ETag?.Tag, names = ControlNames });
-        using HttpResponseMessage empty = await client.PostAsJsonAsync(Additions, new { revision = added.Headers.ETag?.Tag, names = Array.Empty<string>() });
+        using HttpResponseMessage added = await Add(client, revision, AddedNames);
+        using HttpResponseMessage stale = await Add(client, revision, LateNames);
+        using HttpResponseMessage unversioned = await Add(client, null, LateNames);
+        using HttpResponseMessage invalid = await Add(client, added.Headers.ETag?.Tag, ControlNames);
+        using HttpResponseMessage empty = await Add(client, added.Headers.ETag?.Tag, []);
         string list = await client.GetStringAsync(Groceries);
 
         // Assert
@@ -223,5 +224,40 @@ public sealed class CommandApiTests
             Assert.That(empty.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), "An addition needs at least one name.");
             Assert.That(list, Is.EqualTo("""[{"name":"Milk","done":false},{"name":"Eggs","done":false}]"""), "Existing items reopen and new items are appended once.");
         }
+    }
+
+    [Test]
+    public async Task SimpleContentTypesCannotWriteOrReadThroughMigrationRoutes(
+        [Values("/api/v1/household/groceries/additions", "/api/v1/assistant/commands")] string route,
+        [Values("text/plain", "application/x-www-form-urlencoded")] string contentType)
+    {
+        // Arrange
+        await using IsolatedHost host = new();
+        using HttpClient client = host.CreateClient();
+        using HttpResponseMessage initial = await client.GetAsync(Groceries);
+        string before = await initial.Content.ReadAsStringAsync();
+        using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(route, UriKind.Relative))
+        {
+            Content = new StringContent("""{"names":["Milk"],"text":"move lesson to friday","today":"2028-02-29"}""", Encoding.UTF8, contentType),
+        };
+        request.Headers.TryAddWithoutValidation("If-Match", initial.Headers.ETag!.Tag);
+
+        // Act
+        using HttpResponseMessage response = await client.SendAsync(request);
+        string after = await client.GetStringAsync(Groceries);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.UnsupportedMediaType), "A request a page can send without a preflight must be refused.");
+            Assert.That(after, Is.EqualTo(before), "A refused request must not change the grocery list.");
+        }
+    }
+
+    private static async Task<HttpResponseMessage> Add(HttpClient client, string? revision, string[] names)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, Additions) { Content = JsonContent.Create(new { names }) };
+        if (revision is not null) request.Headers.TryAddWithoutValidation("If-Match", revision);
+        return await client.SendAsync(request);
     }
 }

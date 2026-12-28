@@ -39,7 +39,8 @@ public sealed class MigrationRouteGuardTests
         await using var app = new IsolatedHost();
         using HttpClient client = app.CreateClient();
         (string revision, string before) = await CurrentList(client);
-        using HttpRequestMessage request = Post(Additions, new { revision, names = ForeignMilk }, origin: origin);
+        using HttpRequestMessage request = Post(Additions, new { names = ForeignMilk }, origin: origin);
+        request.Headers.TryAddWithoutValidation("If-Match", revision);
 
         // Act
         using HttpResponseMessage response = await client.SendAsync(request);
@@ -61,7 +62,7 @@ public sealed class MigrationRouteGuardTests
         // Arrange
         await using var app = new IsolatedHost();
         using HttpClient client = app.CreateClient();
-        object body = route == Additions ? new { revision = "items-0", names = ReboundMilk } : CommandBody();
+        object body = route == Additions ? new { names = ReboundMilk } : CommandBody();
         using HttpRequestMessage request = Post(route, body, host, origin: "http://" + host);
         (_, string before) = await CurrentList(client);
 
@@ -100,7 +101,8 @@ public sealed class MigrationRouteGuardTests
         await using var app = new IsolatedHost();
         using HttpClient client = app.CreateClient();
         (string revision, _) = await CurrentList(client);
-        using HttpRequestMessage addition = Post(Additions, new { revision, names = PreviewMilk }, "localhost", origin);
+        using HttpRequestMessage addition = Post(Additions, new { names = PreviewMilk }, "localhost", origin);
+        addition.Headers.TryAddWithoutValidation("If-Match", revision);
         using HttpRequestMessage command = Post(Commands, CommandBody(), "localhost", origin);
 
         // Act
