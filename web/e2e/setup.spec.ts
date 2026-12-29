@@ -224,12 +224,28 @@ test("removing display trust clears the camera wall in another tab", async ({
 			json: [{ key: "a".repeat(64), name: "Entry", live: true }],
 		}),
 	);
-	await page.goto("/#settings/home-assistant");
-	await page.evaluate(() =>
+	await page.addInitScript(() =>
 		localStorage.setItem("homeos.cameraPilot.proof", "a".repeat(48)),
 	);
+	await page.goto("/#settings/home-assistant");
+	const removal = page.getByRole("button", { name: "Remove camera access" });
+	await expect(
+		removal,
+		"The original browser is paired before another tab opens",
+	).toBeVisible();
 	const wall = await context.newPage();
+	await wall.route("**/api/v1/camera-pilot/cameras/*/snapshot", (route) =>
+		route.fulfill({
+			path: "src/features/cameras/demo/entrance.png",
+			contentType: "image/png",
+		}),
+	);
+	const ready = wall.waitForResponse(
+		(response) =>
+			response.url().endsWith("/camera-pilot/cameras") && response.ok(),
+	);
 	await wall.goto("/#cameras");
+	await ready;
 	const entry = wall.getByRole("article", { name: "Entry" });
 	await expect(
 		entry,
