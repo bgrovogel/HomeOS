@@ -94,6 +94,20 @@ main[data-spacing="spacious"] {
 	border-bottom: 1px solid var(--hos-border);
 	color: var(--hos-accent);
 }
+.hidden-count {
+	display: inline-block;
+	margin-inline-start: var(--hos-space-2);
+	color: var(--hos-text-muted);
+	font: 600 var(--hos-font-size-sm) / 1.5 var(--hos-font-display);
+}
+.panel-recovery {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--hos-space-3);
+	padding: var(--hos-space-4) var(--hos-space-4) 0;
+}
 .preference-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));

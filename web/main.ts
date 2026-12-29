@@ -243,9 +243,15 @@ class CalendarPreview {
 		"House & weather": this.readSetting("visible.House & weather") !== "false",
 		Cameras: this.readSetting("visible.Cameras") !== "false",
 	});
-	protected readonly overviewIsEmpty = computed(
-		() => !this.panels().some((panel) => this.visible()[panel]),
+	protected readonly hiddenPanels = computed(() =>
+		this.panels().filter((panel) => !this.visible()[panel]),
 	);
+
+	protected showAllPanels() {
+		for (const panel of this.hiddenPanels()) {
+			this.setVisible(panel, true);
+		}
+	}
 
 	protected cardKind(panel: Panel) {
 		if (panel === "Chores today") return "chores" as const;

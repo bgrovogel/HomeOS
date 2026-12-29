@@ -1,5 +1,52 @@
 import { expect, test } from "./fixtures";
 
+test("recover hidden panels without resetting the layout", async ({ page }) => {
+	// Arrange
+	await page.setViewportSize({ width: 320, height: 800 });
+	await page.goto("/");
+	const settings = page.getByText("Display settings", { exact: true });
+	await settings.click();
+	const width = page.getByLabel("Calendar width", { exact: true });
+	await width.selectOption("compact");
+	await page.getByLabel("Show Calendar on Overview").uncheck();
+	await page.getByLabel("Show Groceries left on Overview").uncheck();
+
+	// Act
+	await page.reload();
+	const summary = page
+		.locator("summary")
+		.filter({ hasText: "Display settings" });
+	await expect(summary, "Collapsed settings flag hidden panels").toContainText(
+		"3 panels hidden",
+	);
+	await summary.press("Enter");
+	await expect(
+		page.getByText(/^Hidden on Overview:/),
+		"Name the missing panels",
+	).toContainText("Calendar");
+	expect(
+		await page.evaluate(() => document.documentElement.scrollWidth),
+		"Fit a small phone",
+	).toBeLessThanOrEqual(320);
+	await page.getByRole("button", { name: "Show all panels" }).press("Space");
+
+	// Assert
+	await expect(summary, "Keep keyboard focus after recovery").toBeFocused();
+	await expect(summary, "No panels are hidden").toHaveText("Display settings");
+	await expect(width, "Recovering panels preserves custom widths").toHaveValue(
+		"compact",
+	);
+	await page.reload();
+	await expect(
+		page.getByRole("article", { name: "Calendar", exact: true }),
+		"Calendar stays visible",
+	).toBeVisible();
+	await expect(
+		page.getByRole("article", { name: "Groceries left", exact: true }),
+		"Groceries left stay visible",
+	).toBeVisible();
+});
+
 test("settings use the shared controls without overflowing narrow or wide screens", async ({
 	page,
 }) => {

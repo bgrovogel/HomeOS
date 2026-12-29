@@ -110,7 +110,10 @@ test("applies a light theme for the session when browser storage is blocked", as
 	});
 	await page.goto("/");
 	// Act
-	await page.getByText("Display settings", { exact: true }).press("Enter");
+	await page
+		.locator("summary")
+		.filter({ hasText: "Display settings" })
+		.press("Enter");
 	await page.getByLabel("Theme", { exact: true }).selectOption("light");
 	// Assert
 	await expect(

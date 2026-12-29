@@ -172,7 +172,7 @@ Within each stage, take one user-visible improvement or defect at a time. Keep b
 - [ ] UI-06 Save layouts by screen and profile with optional sync between screens
 - [ ] UI-07 Add layout templates, preview, undo, reset, backup and restore
 - [ ] UI-08 Prevent accidental wall-screen edits with a layout lock
-- [ ] UI-09 Keep hidden widgets discoverable and recoverable
+- [ ] **UI-09** Keep hidden widgets discoverable and recoverable. [Checks](MIGRATION.md#ui-09-hidden-overview-panels).
 - [ ] UI-10 Test phone, tablet, portrait wall display and desktop layouts at large text sizes
 - [ ] UI-11 Support dark, light, high-contrast and reduced-motion preferences
 - [ ] UI-12 Show consistent offline, stale, empty, loading and retry states
@@ -186,7 +186,7 @@ Within each stage, take one user-visible improvement or defect at a time. Keep b
 - [x] UI-20 Open screens pick up other screens' changes every ten seconds while visible (#135). A failed background refresh keeps the last result; only the calendar says so.
 - [x] UI-21 Screens left open past midnight move to the new day; a day chosen on purpose stays (#136).
 - [x] UI-22 [#149](https://github.com/bgrovogel/HomeOS/pull/149) Align Settings, display permissions and Overview controls with the shared UI. Verify light and dark themes, mobile and wall widths, touch and keyboard navigation. [Checks](MIGRATION.md#ui-22-settings-and-overview-controls).
-- [ ] **UI-23** Migrate the remaining legacy styling in Profiles, Ask HomeOS and the global stylesheet. Remove the remaining colour and variable exceptions from the theme checks after migration.
+- [x] UI-23 [#151](https://github.com/bgrovogel/HomeOS/pull/151) Migrate the remaining legacy styling in Profiles, Ask HomeOS and the global stylesheet. Remove the remaining colour and variable exceptions from the theme checks after migration.
 
 <a id="voice"></a>
 
