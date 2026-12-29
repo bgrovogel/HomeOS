@@ -16,6 +16,96 @@ public sealed class CameraPilotAccessTests
     private static readonly Uri Session = new("/api/v1/camera-pilot/session", UriKind.Relative);
 
     [Test]
+    public async Task TrustedDisplaySurvivesRestartButRevokedCredentialsStayDenied()
+    {
+        // Arrange
+        DirectoryInfo folder = Directory.CreateTempSubdirectory("homeos-display-");
+        try
+        {
+            string database = Path.Combine(folder.CreateSubdirectory("data").FullName, "local.db");
+            string household = Guid.NewGuid().ToString();
+            string ring = Path.Combine(folder.FullName, "keys");
+            var clock = new FakeTimeProvider();
+            string proof = new('a', 48);
+            string cookie;
+            await using (var initial = new IsolatedHost("Local", database, household, keyRing: ring))
+            {
+                await using WebApplicationFactory<Program> app = DisplayHost(initial, clock, allowPairing: true);
+                using HttpClient browser = DisplayBrowser(app);
+                using HttpResponseMessage paired = await browser.PostAsJsonAsync(Session, new { code = Code, proof, trusted = true });
+                Assert.That(paired.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), "The operator can approve the display.");
+                cookie = paired.Headers.GetValues("Set-Cookie").Single().Split(';')[0];
+                Assert.That(paired.Headers.GetValues("Set-Cookie").Single(), Does.Contain("max-age=31536000").And.Contain("httponly").And.Contain("samesite=strict"),
+                    "A trusted browser needs a durable cookie.");
+            }
+
+            // Act
+            clock.Advance(TimeSpan.FromDays(15));
+            await using (var other = new IsolatedHost("Local", database, Guid.NewGuid().ToString(), keyRing: ring))
+            {
+                await using WebApplicationFactory<Program> app = DisplayHost(other, clock);
+                using HttpClient browser = DisplayBrowser(app, cookie, proof);
+                using HttpResponseMessage denied = await browser.GetAsync(Session);
+                Assert.That(denied.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), "Trust belongs to one household.");
+            }
+            await using (var restarted = new IsolatedHost("Local", database, household, keyRing: ring))
+            {
+                await using WebApplicationFactory<Program> app = DisplayHost(restarted, clock);
+                using HttpClient browser = DisplayBrowser(app, cookie, proof);
+                using HttpClient wrong = DisplayBrowser(app, cookie, new string('b', 48));
+                using HttpResponseMessage refused = await wrong.DeleteAsync(Session);
+                using HttpResponseMessage ready = await browser.GetAsync(Session);
+                using HttpResponseMessage catalog = await browser.GetAsync(new Uri("/api/v1/camera-pilot/cameras", UriKind.Relative));
+                using HttpResponseMessage revoked = await browser.DeleteAsync(Session);
+                using HttpResponseMessage rejected = await browser.GetAsync(new Uri("/api/v1/camera-pilot/cameras", UriKind.Relative));
+                using (Assert.EnterMultipleScope())
+                {
+                    Assert.That(ready.Headers.GetValues("X-HomeOS-Camera-Access").Single(), Is.EqualTo("trusted"), "Settings distinguishes the grant.");
+                    Assert.That(catalog.Headers.Contains("Set-Cookie"), Is.True, "Opening the wall renews the cookie.");
+                    Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), "Cookie alone cannot remove a display.");
+                    Assert.That(ready.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), "Trusted cameras outlive the original host.");
+                    Assert.That(revoked.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), "Settings revokes this display.");
+                    Assert.That(rejected.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), "The catalog immediately denies old credentials.");
+                }
+            }
+
+            // Assert
+            await using var final = new IsolatedHost("Local", database, household, keyRing: ring);
+            await using WebApplicationFactory<Program> restored = DisplayHost(final, clock);
+            using HttpClient replay = DisplayBrowser(restored, cookie, proof);
+            using HttpResponseMessage deniedAfterRestart = await replay.GetAsync(Session);
+            Assert.That(deniedAfterRestart.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), "Revocation survives restart.");
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            folder.Delete(true);
+        }
+    }
+
+    private static WebApplicationFactory<Program> DisplayHost(IsolatedHost root, TimeProvider clock, bool allowPairing = false) =>
+        root.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("HomeOS:CameraPilot:Enabled", "true");
+            if (allowPairing) builder.UseSetting("HomeOS:CameraPilot:PairingCode", Code);
+            builder.ConfigureServices(services => services.AddSingleton(clock));
+        });
+
+    private static HttpClient DisplayBrowser(WebApplicationFactory<Program> app, string? cookie = null, string? proof = null)
+    {
+        HttpClient browser = app.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri(Origin),
+            HandleCookies = false
+        });
+        browser.DefaultRequestHeaders.Add("Origin", Origin);
+        browser.DefaultRequestHeaders.Add("Sec-Fetch-Site", "same-origin");
+        if (cookie is not null) browser.DefaultRequestHeaders.Add("Cookie", cookie);
+        if (proof is not null) browser.DefaultRequestHeaders.Add("X-HomeOS-Camera-Proof", proof);
+        return browser;
+    }
+
+    [Test]
     public async Task CameraPairingIsUnavailableOutsideLocalEvenWithACode()
     {
         // Arrange

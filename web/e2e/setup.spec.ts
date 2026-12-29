@@ -110,6 +110,221 @@ test("dashboard controls stay available without crowding the header", async ({
 	).toBeVisible();
 });
 
+test("a rejected pairing in a second tab preserves the first display's revocable access", async ({
+	page,
+	context,
+}) => {
+	// Arrange
+	let grant = "";
+
+	let publishedEarly = false;
+	await context.route("**/api/v1/capabilities", (route) =>
+		route.fulfill({
+			json: { profile: "Local", calendar: true, cameraPilot: true },
+		}),
+	);
+	await context.route("**/api/v1/camera-pilot/session", async (route) => {
+		const request = route.request();
+		if (request.method() === "POST") {
+			if (request.postDataJSON().trusted) {
+				publishedEarly = await page.evaluate(
+					() => localStorage.getItem("homeos.cameraPilot.proof") !== null,
+				);
+				grant = request.postDataJSON().proof;
+				return route.fulfill({ status: 204 });
+			}
+			await page
+				.getByRole("button", { name: "Remove camera access" })
+				.waitFor();
+			return route.fulfill({ status: 401 });
+		}
+		const allowed =
+			grant && request.headers()["x-homeos-camera-proof"] === grant;
+		if (request.method() === "DELETE" && allowed) grant = "";
+		return route.fulfill({
+			status: allowed ? 204 : 401,
+			headers: grant ? { "X-HomeOS-Camera-Access": "trusted" } : {},
+		});
+	});
+	const settings = "/#settings/home-assistant";
+	await page.goto(settings);
+	const second = await context.newPage();
+	await second.goto(settings);
+	const button = { name: "Pair this browser" };
+	await second.getByLabel("One-time code").fill("a".repeat(48));
+	await page.getByLabel("One-time code").fill("b".repeat(48));
+	await page.getByRole("checkbox", { name: "Trust this display" }).check();
+	const removal = page.getByRole("button", { name: "Remove camera access" });
+	const region = page.getByRole("region", { name: "Camera pilot access" });
+
+	// Act
+	const refused = second.waitForResponse(
+		(response) =>
+			response.status() === 401 &&
+			response.request().method() === "POST" &&
+			response.url().endsWith("/camera-pilot/session"),
+	);
+	const pending = second.waitForRequest(
+		(request) =>
+			request.method() === "POST" &&
+			request.url().endsWith("/camera-pilot/session"),
+	);
+	await second.getByRole("button", button).click();
+	await pending;
+	await page.getByRole("button", button).click();
+	await expect(removal, "The first display is paired").toBeVisible();
+	await refused;
+	await second.close();
+	await page.bringToFront();
+	await page.reload();
+
+	// Assert
+	await expect(
+		region.getByRole("status"),
+		"Rejected pairing leaves the approval in place",
+	).toContainText("Trusted display");
+	expect(publishedEarly, "New proof is private until enrollment succeeds").toBe(
+		false,
+	);
+	const revoked = page.waitForResponse(
+		(response) =>
+			response.request().method() === "DELETE" &&
+			response.url().endsWith("/camera-pilot/session"),
+	);
+	await removal.click();
+	expect(
+		(await revoked).status(),
+		"Revocation reaches the server with the approved credential",
+	).toBe(204);
+	await expect(
+		region.getByRole("status"),
+		"The surviving approval can still be removed",
+	).toContainText("unpaired");
+	expect(grant, "The server accepted removal with its original proof").toBe("");
+});
+
+test("removing display trust clears the camera wall in another tab", async ({
+	page,
+	context,
+}) => {
+	// Arrange
+	await context.route("**/api/v1/capabilities", (route) =>
+		route.fulfill({
+			json: { profile: "Local", calendar: true, cameraPilot: true },
+		}),
+	);
+	await context.route("**/api/v1/camera-pilot/session", (route) =>
+		route.fulfill({
+			status: 204,
+			headers: { "X-HomeOS-Camera-Access": "trusted" },
+		}),
+	);
+	await context.route("**/api/v1/camera-pilot/cameras", (route) =>
+		route.fulfill({
+			json: [{ key: "a".repeat(64), name: "Entry", live: true }],
+		}),
+	);
+	await page.addInitScript(() =>
+		localStorage.setItem("homeos.cameraPilot.proof", "a".repeat(48)),
+	);
+	await page.goto("/#settings/home-assistant");
+	const removal = page.getByRole("button", { name: "Remove camera access" });
+	await expect(
+		removal,
+		"The original browser is paired before another tab opens",
+	).toBeVisible();
+	const wall = await context.newPage();
+	await wall.route("**/api/v1/camera-pilot/cameras/*/snapshot", (route) =>
+		route.fulfill({
+			path: "src/features/cameras/demo/entrance.png",
+			contentType: "image/png",
+		}),
+	);
+	const ready = wall.waitForResponse(
+		(response) =>
+			response.url().endsWith("/camera-pilot/cameras") && response.ok(),
+	);
+	await wall.goto("/#cameras");
+	await ready;
+	const entry = wall.getByRole("article", { name: "Entry" });
+	await expect(
+		entry,
+		"The other tab displays the approved camera",
+	).toBeVisible();
+
+	// Act
+	await page.getByRole("button", { name: "Remove camera access" }).click();
+
+	// Assert
+	await expect(
+		entry,
+		"Removing trust discards previously rendered camera tiles",
+	).toHaveCount(0);
+	await expect(
+		wall.getByText(/Camera access changed in another tab/i).first(),
+		"The wall explains why playback ended",
+	).toBeVisible();
+	await wall.close();
+});
+
+test("a trusted camera display works without tab storage until Settings revokes it", async ({
+	page,
+}) => {
+	// Arrange
+	let approved = "";
+	await page.route("**/api/v1/capabilities", (route) =>
+		route.fulfill({
+			json: { profile: "Local", calendar: true, cameraPilot: true },
+		}),
+	);
+	await page.route("**/api/v1/camera-pilot/session", (route) => {
+		const request = route.request();
+		if (request.method() === "POST" && request.postDataJSON().trusted === true)
+			approved = request.postDataJSON().proof;
+		const allowed =
+			approved && request.headers()["x-homeos-camera-proof"] === approved;
+		if (request.method() === "DELETE" && allowed) approved = "";
+		return route.fulfill({
+			status: allowed || request.method() === "POST" ? 204 : 401,
+			headers: approved ? { "X-HomeOS-Camera-Access": "trusted" } : {},
+		});
+	});
+	await page.goto("/#settings/home-assistant");
+	const panel = page.getByRole("region", { name: "Camera pilot access" });
+
+	// Act
+	await panel.getByLabel("One-time code").fill("0123456789abcdef".repeat(3));
+	await panel
+		.getByRole("checkbox", { name: "Trust this display" })
+		.check({ timeout: 3000 });
+	await panel.getByRole("button", { name: "Pair this browser" }).click();
+
+	// Assert
+	await expect(
+		panel.getByRole("status"),
+		"Settings identifies a trusted display",
+	).toContainText("Trusted display");
+	await page.evaluate(() => sessionStorage.clear());
+	await page.reload();
+	await expect(
+		panel.getByRole("status"),
+		"Access outlives the original tab storage",
+	).toContainText("Trusted display");
+	await panel.getByRole("button", { name: "Remove camera access" }).click();
+	await expect(
+		panel.getByRole("status"),
+		"Revoke removes the grant",
+	).toHaveText("This browser is unpaired.");
+	expect(
+		approved,
+		"The server receives the matching proof for revocation",
+	).toBe("");
+	await expect(
+		panel.getByRole("checkbox", { name: "Trust this display" }),
+		"New sessions default to temporary access",
+	).not.toBeChecked();
+});
+
 test("local camera viewer pairing stays in Settings", async ({ page }) => {
 	// Arrange
 	let paired = false;

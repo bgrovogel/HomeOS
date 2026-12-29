@@ -12,6 +12,7 @@ import {
 import { Button } from "../../shared/ui/button";
 import { Icon } from "../../shared/ui/icon";
 import { StatusMessage } from "../../shared/ui/status-message";
+import { watchCameraTrust } from "./camera-pilot-proof";
 import type { CameraShortcut } from "./camera-shortcut";
 import {
 	applyCameraLayout,
@@ -173,6 +174,13 @@ export class LocalCameraWall {
 	constructor() {
 		const lifecycle = new AbortController();
 		inject(DestroyRef).onDestroy(() => lifecycle.abort());
+		watchCameraTrust(lifecycle.signal, () => {
+			lifecycle.abort();
+			this.cameras.set([]);
+			this.status.set(
+				"Camera access changed in another tab. Reload to check access.",
+			);
+		});
 		void this.load(lifecycle.signal);
 	}
 

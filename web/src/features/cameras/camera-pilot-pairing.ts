@@ -1,8 +1,11 @@
-import { Component, signal } from "@angular/core";
+import { Component, DestroyRef, inject, signal } from "@angular/core";
 import {
-	cameraProofKey,
+	checkCameraStorage,
+	clearCameraProof,
 	createCameraProof,
 	readCameraProof,
+	saveCameraProof,
+	watchCameraTrust,
 } from "./camera-pilot-proof";
 
 const endpoint = "/api/v1/camera-pilot/session";
@@ -10,6 +13,7 @@ const messages = {
 	checking: "Checking camera access…",
 	unpaired: "This browser is unpaired.",
 	paired: "This browser is paired.",
+	trusted: "Trusted display. Camera access stays on until you remove it.",
 	unavailable: "Camera pairing could not be checked.",
 } as const;
 type PairingState = keyof typeof messages;
@@ -26,6 +30,9 @@ export class CameraPilotPairing {
 	protected readonly messages = messages;
 
 	constructor() {
+		const lifetime = new AbortController();
+		inject(DestroyRef).onDestroy(() => lifetime.abort());
+		watchCameraTrust(lifetime.signal, () => void this.refresh());
 		void this.refresh();
 	}
 
@@ -33,10 +40,14 @@ export class CameraPilotPairing {
 		this.state.set("checking");
 		this.error.set("");
 		try {
-			const response = await this.request("GET");
+			const response = await this.request("GET", readCameraProof());
+			const trusted =
+				response.headers.get("X-HomeOS-Camera-Access") === "trusted";
 			this.state.set(
 				response.ok
-					? "paired"
+					? trusted
+						? "trusted"
+						: "paired"
 					: response.status === 401
 						? "unpaired"
 						: "unavailable",
@@ -46,12 +57,12 @@ export class CameraPilotPairing {
 		}
 	}
 
-	protected async pair(field: HTMLInputElement) {
+	protected async pair(field: HTMLInputElement, trusted: boolean) {
 		const code = field.value.trim();
 		field.value = "";
 		await this.change(
 			"POST",
-			"paired",
+			trusted ? "trusted" : "paired",
 			"That code was declined. Check whether it expired or was already used.",
 			code,
 		);
@@ -75,25 +86,45 @@ export class CameraPilotPairing {
 		this.busy.set(true);
 		this.error.set("");
 		try {
-			const response = await this.request(method, code);
-			if (response.ok || (method === "DELETE" && response.status === 401)) {
-				if (method === "DELETE") sessionStorage.removeItem(cameraProofKey);
-				this.state.set(state);
-			} else {
-				if (method === "POST") sessionStorage.removeItem(cameraProofKey);
-				this.error.set(failure);
+			const trusted = state === "trusted";
+			const proof = method === "POST" ? createCameraProof() : readCameraProof();
+			if (!proof) {
+				await this.refresh();
+				return;
 			}
+			if (method === "POST") checkCameraStorage(trusted);
+			const response = await this.request(method, proof, code, trusted);
+			const expiredTab =
+				method === "DELETE" &&
+				response.status === 401 &&
+				this.state() === "paired";
+			if (!response.ok && !expiredTab) {
+				this.error.set(failure);
+				return;
+			}
+			if (method === "POST") {
+				saveCameraProof(proof, trusted);
+			} else {
+				clearCameraProof(proof);
+			}
+			this.state.set(state);
 		} catch {
-			this.error.set("Could not reach HomeOS. Try again.");
+			this.error.set(
+				method === "DELETE"
+					? "Removal was not confirmed. Check access again before leaving this display."
+					: "Check that HomeOS is running and browser storage is allowed, then try again.",
+			);
 		} finally {
 			this.busy.set(false);
 		}
 	}
 
-	private request(method: "GET" | "POST" | "DELETE", code?: string) {
-		const proof = code === undefined ? readCameraProof() : createCameraProof();
-		if (code !== undefined && proof !== null)
-			sessionStorage.setItem(cameraProofKey, proof);
+	private request(
+		method: "GET" | "POST" | "DELETE",
+		proof: string | null,
+		code?: string,
+		trusted = false,
+	) {
 		return fetch(endpoint, {
 			method,
 			cache: "no-store",
@@ -102,7 +133,7 @@ export class CameraPilotPairing {
 				? { headers: { "X-HomeOS-Camera-Proof": proof ?? "" } }
 				: {
 						headers: { "Content-Type": "application/json" },
-						body: JSON.stringify({ code, proof }),
+						body: JSON.stringify({ code, proof, trusted }),
 					}),
 		});
 	}
