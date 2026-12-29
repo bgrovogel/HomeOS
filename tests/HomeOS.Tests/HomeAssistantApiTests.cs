@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Hosting;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -169,6 +170,29 @@ public sealed class HomeAssistantApiTests
             Assert.That(snapshot.GetProperty("manualToken").GetBoolean(), Is.False, "The dashboard should know not to offer the token form.");
             Assert.That(snapshot.GetProperty("status").GetString(), Is.EqualTo("disconnected"), "A refused link must not be saved.");
             Assert.That(fake.Requests, Is.Empty, "A refused token must not be sent anywhere.");
+        }
+    }
+
+    [TestCase("")]
+    [TestCase("1")]
+    [TestCase("yes")]
+    public async Task AnUnreadableManualTokenSettingCountsAsOff(string setting)
+    {
+        // Arrange
+        var fake = new FakeHomeAssistant();
+        await using var app = new HomeAssistantHost(fake, manualToken: null);
+        using HttpClient client = app.Factory.WithWebHostBuilder(builder =>
+            builder.UseSetting("HomeOS:HomeAssistant:AllowManualToken", setting)).CreateClient();
+
+        // Act
+        using HttpResponseMessage status = await client.GetAsync(Devices);
+        using HttpResponseMessage linked = await LinkTokenAsync(client);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(status.StatusCode, Is.EqualTo(HttpStatusCode.OK), "A typo in the setting must not break the device pages.");
+            Assert.That(linked.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "Only the word true turns manual tokens on.");
         }
     }
 

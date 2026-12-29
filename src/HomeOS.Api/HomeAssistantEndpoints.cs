@@ -80,7 +80,7 @@ internal static class HomeAssistantEndpoints
 
     // A long-lived token carries all of that user's rights, so pasting one is off unless the server allows it.
     private static bool ManualTokenAllowed(IConfiguration config) =>
-        config.GetValue<bool>("HomeOS:HomeAssistant:AllowManualToken");
+        string.Equals(config["HomeOS:HomeAssistant:AllowManualToken"], "true", StringComparison.OrdinalIgnoreCase);
 
     private static DeviceStatus Describe(DeviceSnapshot snapshot, HomeAssistantAccount account, IConfiguration config, HostingProfile profile) =>
         new(snapshot.Status, snapshot.ConnectionMethod, snapshot.UpdatedAt, account.Server is not null, ManualTokenAllowed(config),
