@@ -1,6 +1,6 @@
 # One hub with paired screens (issue #9)
 
-Status: **proposed**. Nothing here is built until the owner approves it.
+Status: **approved** by the owner on December 29, 2026, including the recovery, backup and availability points.
 
 ## Why
 
@@ -40,6 +40,8 @@ The legacy dashboard admits only the browser its launcher opened. The new API ad
 
 A code works once, for five minutes, and repeated wrong guesses are refused for a while.
 
+**Recovery.** A command run on the hub issues a new code, so losing every paired device never locks the household out. Another removes all devices at once, for a stolen phone when no other screen is at hand.
+
 **Access.** Every API route requires a paired device. The exceptions are pairing itself, the health check, the web client's files and the Home Assistant sign-in return. A test lists every route, so a new one cannot be left open by mistake. The existing origin and host checks stay.
 
 **Removal.** Settings lists paired devices with their names and last use. Removing one takes effect on its next request and closes its camera streams. A device unused for 90 days must pair again.
@@ -47,6 +49,10 @@ A code works once, for five minutes, and repeated wrong guesses are refused for 
 **Network.** Listening on the home network is a setting, off by default. When on, the hub refuses to start without encryption and pairing, and never serves plain HTTP to the network. Nothing is forwarded from the router.
 
 **Encryption.** The hub creates its own certificate authority. Each phone and Pi installs its certificate once. The hub is reached by its computer name ending in `.local`.
+
+**Availability.** The hub starts after a restart without anyone signing in and is set not to sleep. A screen that cannot reach it says so and does not present old data as current.
+
+**Backups.** The hub backs up its data and keys every day to a second drive or computer, and a restore is rehearsed on a copy before the switch-over (OPS-05).
 
 **Cameras.** The app-wide pairing replaces the separate camera pilot pairing.
 
@@ -61,10 +67,10 @@ A program running on the hub under the same user account can read the hub's file
 Each step ships and is reviewed on its own.
 
 1. **Pairing on one computer.** Closes the gap with the legacy dashboard. Nothing is opened to the network.
-2. **Home network.** The hub serves the client over encrypted connections; a phone pairs.
+2. **Home network.** The hub serves the client over encrypted connections, starts by itself and stays awake; a phone pairs.
 3. **Pi screens.** Kiosk setup, and the operating system checklist: automatic updates, locked-down remote login, firewall allowing only HomeOS.
 
-Switching over from the legacy dashboard needs step 1 at least.
+Switching over from the legacy dashboard needs step 1 and a rehearsed backup and restore.
 
 ## Checks
 
