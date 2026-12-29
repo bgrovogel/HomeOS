@@ -38,6 +38,7 @@ const boardShape = v.object({
 	history: v.array(entryShape),
 });
 const endpoint = "/api/v1/household/rewards";
+const loadFailed = "Could not load rewards.";
 type Offer = v.InferOutput<typeof offerShape>;
 type Entry = v.InferOutput<typeof entryShape>;
 type Action = {
@@ -91,6 +92,12 @@ export class Rewards {
 	protected switchOwner(owner: string) {
 		this.cancel();
 		this.owner.set(owner);
+	}
+
+	/** A retry the person asked for shows that it is loading. */
+	protected retryNow() {
+		this.shown = "";
+		this.retry();
 	}
 
 	protected retry() {
@@ -189,8 +196,9 @@ export class Rewards {
 
 	private async load(owner: string, signal: AbortSignal) {
 		// A repeat of the profile on screen refreshes in place, keeping any message.
-		const repeat = this.shown === owner && untracked(this.board) !== null;
+		const repeat = this.shown === owner;
 		if (!repeat) {
+			this.shown = "";
 			this.loading.set(true);
 			this.error.set("");
 			this.board.set(null);
@@ -208,17 +216,20 @@ export class Rewards {
 			if (!signal.aborted) {
 				this.shown = owner;
 				this.board.set(board);
+				if (untracked(this.error) === loadFailed) this.error.set("");
 			}
 			await this.loadBalances(signal);
 		} catch {
-			if (!signal.aborted && !repeat) this.error.set("Could not load rewards.");
+			if (signal.aborted) return;
+			this.shown = owner;
+			if (!repeat) this.error.set(loadFailed);
 		} finally {
 			if (!signal.aborted) this.loading.set(false);
 		}
 	}
 
 	private async loadBalances(signal: AbortSignal) {
-		const next = new Map<string, number>();
+		const next = new Map(untracked(this.balances));
 		await Promise.all(
 			this.owners().map(async (owner) => {
 				try {

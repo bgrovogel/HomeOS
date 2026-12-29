@@ -56,7 +56,7 @@
 		<hos-status-message>Loading chores…</hos-status-message>
 	} @else if (error()) {
 		<hos-status-message tone="danger">Could not load chores.</hos-status-message>
-		<hos-button type="button" (click)="retry()">Retry</hos-button>
+		<hos-button type="button" (click)="retryNow()">Retry</hos-button>
 	} @else if (items().length) {
 		<div class="person-grid" data-person-grid>
 			@for (group of groups(); track group.person) {

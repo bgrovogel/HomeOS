@@ -1,7 +1,7 @@
 import {
 	Component,
 	computed,
-	type ElementRef,
+	ElementRef,
 	effect,
 	inject,
 	input,
@@ -104,9 +104,15 @@ export class Agenda {
 	);
 	protected readonly reload = signal(0);
 	private shown = "";
+	private loaded = false;
+	private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
 	constructor() {
-		whileVisible(() => this.reload.update((version) => version + 1));
+		whileVisible(() => {
+			// The overview keeps a hidden calendar mounted; it need not poll.
+			if (this.host.nativeElement.closest("[hidden]")) return;
+			this.reload.update((version) => version + 1);
+		});
 		followToday(this.today, this.day);
 		effect(() => {
 			const settings = this.settings();
@@ -131,6 +137,11 @@ export class Agenda {
 			void this.load(query, controller.signal);
 			void this.checkFeeds(controller.signal);
 		});
+	}
+	/** A retry the person asked for shows that it is loading. */
+	protected retryNow() {
+		this.shown = "";
+		this.reload.update((version) => version + 1);
 	}
 	protected update(change: Partial<ReturnType<typeof preferences>>) {
 		this.settings.update((current) => ({ ...current, ...change }));
@@ -180,6 +191,8 @@ export class Agenda {
 		// A repeat of the period on screen refreshes in place, without blanking it.
 		const repeat = this.shown === query.toString();
 		if (!repeat) {
+			this.shown = "";
+			this.loaded = false;
 			this.entries.set([]);
 			this.message.set("Loading…");
 		}
@@ -191,15 +204,17 @@ export class Agenda {
 			const result = parseAgenda(await response.json());
 			if (signal.aborted) return;
 			this.shown = query.toString();
+			this.loaded = true;
 			this.entries.set(result);
 			this.message.set(result.length ? "" : "No events in this period.");
 		} catch {
-			if (!signal.aborted)
-				this.message.set(
-					repeat
-						? "Could not refresh the calendar."
-						: "Could not load the calendar.",
-				);
+			if (signal.aborted) return;
+			this.shown = query.toString();
+			this.message.set(
+				this.loaded
+					? "Could not refresh the calendar."
+					: "Could not load the calendar.",
+			);
 		}
 	}
 }

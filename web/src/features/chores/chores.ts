@@ -118,6 +118,11 @@ export class Chores {
 			void this.load(query, controller.signal);
 		});
 		followToday(this.today, this.day);
+		// A confirmation opened for one day must not act on another.
+		effect(() => {
+			this.day();
+			untracked(() => this.undoTarget.set(null));
+		});
 		whileVisible(() => {
 			if (!this.saving() && !untracked(this.loading)) this.retry();
 		});
@@ -133,6 +138,12 @@ export class Chores {
 			this.undoTarget.set(null);
 			this.day.set(value);
 		}
+	}
+
+	/** A retry the person asked for shows that it is loading. */
+	protected retryNow() {
+		this.shown = "";
+		this.retry();
 	}
 
 	protected retry() {
@@ -191,9 +202,10 @@ export class Chores {
 
 	private async load(query: URLSearchParams, signal: AbortSignal) {
 		// A repeat of the day on screen refreshes in place, without blanking it.
-		const repeat =
-			this.shown === query.toString() && !untracked(() => this.error());
+		const key = query.toString();
+		const repeat = this.shown === key;
 		if (!repeat) {
+			this.shown = "";
 			this.loading.set(true);
 			this.error.set(false);
 			this.items.set([]);
@@ -206,12 +218,15 @@ export class Chores {
 			if (!response.ok) throw new Error();
 			const items = v.parse(occurrences, await response.json());
 			if (!signal.aborted) {
-				this.shown = query.toString();
+				this.shown = key;
 				this.items.set(items);
+				this.error.set(false);
 			}
 			await this.loadBalances(signal);
 		} catch {
-			if (!signal.aborted && !repeat) this.error.set(true);
+			if (signal.aborted) return;
+			this.shown = key;
+			if (!repeat) this.error.set(true);
 		} finally {
 			if (!signal.aborted) this.loading.set(false);
 		}
@@ -219,7 +234,7 @@ export class Chores {
 
 	private async loadBalances(signal: AbortSignal) {
 		const owners = ["Family", ...this.profileNames()];
-		const next = new Map<string, number>();
+		const next = new Map(untracked(this.balances));
 		await Promise.all(
 			owners.map(async (owner) => {
 				try {

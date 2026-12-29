@@ -5,7 +5,6 @@ import {
 	inject,
 	input,
 	signal,
-	untracked,
 } from "@angular/core";
 import * as v from "valibot";
 import { hosting } from "../../core/hosting";
@@ -65,7 +64,7 @@ export class OverviewCard {
 		inject(hosting)?.profile === "Development",
 	);
 	private readonly version = signal(0);
-	private shown: Card | undefined;
+	private shown = "";
 	protected readonly card = computed(() => cards[this.kind()]);
 	protected readonly icon = computed((): IconName => {
 		if (this.kind() === "chores") return "star";
@@ -93,8 +92,10 @@ export class OverviewCard {
 
 	private async load(kind: Card, day: string, signal: AbortSignal) {
 		// A refresh of a card already showing keeps its figures until new ones arrive.
-		const repeat = this.shown === kind && untracked(this.summary) !== null;
+		const key = `${kind} ${day}`;
+		const repeat = this.shown === key;
 		if (!repeat) {
+			this.shown = "";
 			this.summary.set(null);
 			this.unavailable.set(false);
 		}
@@ -106,12 +107,14 @@ export class OverviewCard {
 			if (!response.ok) throw new Error();
 			const data: unknown = await response.json();
 			if (!signal.aborted) {
-				this.shown = kind;
+				this.shown = key;
 				this.summary.set(this.summarize(kind, data, day));
 				this.unavailable.set(false);
 			}
 		} catch {
-			if (!signal.aborted && !repeat) this.unavailable.set(true);
+			if (signal.aborted) return;
+			this.shown = key;
+			if (!repeat) this.unavailable.set(true);
 		}
 	}
 

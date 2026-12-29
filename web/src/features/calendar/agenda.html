@@ -99,7 +99,7 @@
 	}
 	<p aria-live="polite">{{ message() }}</p>
 	@if (message() === "Could not load the calendar.") {
-		<hos-button type="button" (click)="reload.set(reload() + 1)"
+		<hos-button type="button" (click)="retryNow()"
 			>Retry calendar</hos-button
 		>
 	}
@@ -120,7 +120,7 @@
 				>
 					<time [attr.datetime]="dateKey">{{ formatDay(dateKey) }}</time>
 				</button>
-				@for (event of grouped().get(dateKey); track $index) {
+				@for (event of grouped().get(dateKey); track event.id + '|' + event.time) {
 					@if (event.readOnly) {
 						<span class="entry" [attr.data-person]="slotFor(event.person)"
 							><b>{{ event.name }}</b> {{ event.time?.slice(0, 5) || "All day" }}

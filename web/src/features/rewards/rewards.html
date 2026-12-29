@@ -126,7 +126,7 @@
 		<hos-status-message>Loading rewards…</hos-status-message>
 	} @else {
 		<hos-status-message tone="danger">Could not load rewards.</hos-status-message>
-		<hos-button type="button" (click)="retry()">Retry rewards</hos-button>
+		<hos-button type="button" (click)="retryNow()">Retry rewards</hos-button>
 	}
 	@if (error()) {
 		<hos-status-message tone="danger">{{ error() }}</hos-status-message>

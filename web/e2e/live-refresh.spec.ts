@@ -265,3 +265,264 @@ test("a meal week left open past midnight moves to the new day", async ({
 		"The week should start on the new day",
 	).toBeVisible();
 });
+
+const chore = {
+	id: "dishes",
+	name: "Dishes",
+	person: "Family",
+	points: 1,
+	completed: true,
+};
+
+/** Fails every read of one endpoint until told to recover. */
+async function flaky(page: Page, url: string, value: unknown) {
+	const state = { broken: true, reads: 0 };
+	await page.route(url, (route) => {
+		state.reads += 1;
+		return state.broken
+			? route.fulfill({ status: 503 })
+			: route.fulfill({ headers: { etag: '"1"' }, json: value });
+	});
+	return {
+		set(broken: boolean) {
+			state.broken = broken;
+		},
+		reads: () => state.reads,
+	};
+}
+
+test("an undo left open over midnight is withdrawn", async ({ page }) => {
+	// Arrange
+	await installAsLocal(page);
+	await shared(page, "**/api/v1/household/chores/agenda?*", [chore]);
+	await page.goto("/#chores");
+	await page.getByRole("button", { name: /Undo.*Dishes/ }).click();
+	const dialog = page.getByRole("dialog");
+	await expect(dialog, "Undo should ask for confirmation").toBeVisible();
+
+	// Act
+	await page.clock.runFor(20_000);
+
+	// Assert
+	await expect(
+		dialog,
+		"The confirmation must not carry yesterday's chore into today",
+	).toBeHidden();
+});
+
+test("a refresh never moves focus onto a different grocery", async ({
+	page,
+}) => {
+	// Arrange
+	await page.clock.install();
+	const item = (name: string) => ({ name, done: false });
+	const list = await shared(page, "**/api/v1/household/groceries", [
+		item("Oats"),
+		item("Pears"),
+		item("Milk"),
+	]);
+	await page.goto("/#groceries");
+	const remove = page.getByRole("button", { name: "Delete Pears" });
+	await remove.focus();
+
+	// Act
+	list.change([item("Pears"), item("Milk")]);
+	await page.clock.runFor(11_000);
+	await expect(
+		page.getByText("Oats"),
+		"The refresh should have arrived",
+	).toBeHidden();
+
+	// Assert
+	await expect(
+		remove,
+		"Enter must still act on the item the person chose",
+	).toBeFocused();
+});
+
+test("a refresh never moves focus onto a different appointment", async ({
+	page,
+}) => {
+	// Arrange
+	await page.clock.install();
+	const event = (id: string, name: string) => ({
+		id,
+		name,
+		person: "Family",
+		time: null,
+		occurrence: "2028-02-29",
+		readOnly: false,
+	});
+	const agenda = await shared(page, "**/api/v1/calendar/agenda?*", [
+		event("kite", "Kite parade"),
+	]);
+	await page.goto("/#calendar");
+	const kite = page.getByRole("button", { name: /Kite parade/ }).first();
+	await kite.focus();
+
+	// Act
+	agenda.change([event("dentist", "Dentist"), event("kite", "Kite parade")]);
+	await page.clock.runFor(11_000);
+	await expect(
+		page.getByText("Dentist"),
+		"The refresh should have arrived",
+	).toBeVisible();
+
+	// Assert
+	await expect(kite, "Focus should stay on the chosen event").toBeFocused();
+});
+
+for (const screen of [
+	{
+		route: "chores",
+		url: "**/api/v1/household/chores/agenda?*",
+		value: [],
+		retry: "Retry",
+	},
+	{
+		route: "rewards",
+		url: "**/api/v1/household/rewards?*",
+		value: { balance: 0, rewards: [], history: [] },
+		retry: "Retry rewards",
+	},
+	{
+		route: "calendar",
+		url: "**/api/v1/calendar/agenda?*",
+		value: [],
+		retry: "Retry calendar",
+	},
+]) {
+	test(`${screen.route} that failed to load stays still and recovers`, async ({
+		page,
+	}) => {
+		// Arrange
+		await page.clock.install();
+		const source = await flaky(page, screen.url, screen.value);
+		await page.goto(`/#${screen.route}`);
+		const retry = page.getByRole("button", { name: screen.retry, exact: true });
+		await retry.focus();
+		const reads = source.reads();
+
+		// Act
+		await page.clock.runFor(21_000);
+
+		// Assert
+		await expect
+			.poll(source.reads, { message: "It should keep trying" })
+			.toBeGreaterThan(reads);
+		await expect(
+			retry,
+			"A background attempt must not take away the Retry button",
+		).toBeFocused();
+
+		// Act
+		source.set(false);
+		await page.clock.runFor(11_000);
+
+		// Assert
+		await expect(
+			retry,
+			"A successful background attempt should clear the error",
+		).toBeHidden();
+	});
+}
+
+test("overview does not show yesterday's dinner under today's title", async ({
+	page,
+}) => {
+	// Arrange
+	await installAsLocal(page);
+	let broken = false;
+	await page.route("**/api/v1/household/cookbook", (route) =>
+		broken
+			? route.fulfill({ status: 503 })
+			: route.fulfill({
+					json: {
+						recipes: [],
+						meals: [{ day: "2028-03-01", name: "Rice", portions: 4 }],
+					},
+				}),
+	);
+	await page.goto("/");
+	const card = page.getByRole("article", { name: "Tonight's dinner" });
+	await expect(card, "Tonight's dinner should load").toContainText("Rice");
+
+	// Act
+	broken = true;
+	await page.clock.runFor(20_000);
+
+	// Assert
+	await expect(card, "An old day's figures must not remain").toContainText(
+		"Summary unavailable",
+	);
+});
+
+test("a balance that fails to refresh keeps its last value", async ({
+	page,
+}) => {
+	// Arrange
+	await page.clock.install();
+	let broken = false;
+	await page.route("**/api/v1/capabilities", (route) =>
+		route.fulfill({
+			json: { profile: "Development", calendar: true, owners: ["Alex"] },
+		}),
+	);
+	await page.route("**/api/v1/household/rewards?*", (route) =>
+		broken && route.request().url().includes("Alex")
+			? route.fulfill({ status: 503 })
+			: route.fulfill({
+					json: { balance: broken ? 8 : 7, rewards: [], history: [] },
+				}),
+	);
+	await page.goto("/#rewards");
+	const alex = page.getByRole("button", { name: /Alex/ });
+	await expect(alex, "The balance should load").toContainText("7");
+
+	// Act
+	broken = true;
+	await page.clock.runFor(11_000);
+
+	// Assert
+	await expect(
+		page.getByRole("button", { name: /Family/ }),
+		"The refreshed balances should have arrived",
+	).toContainText("8");
+	await expect(alex, "A failed request must not read as zero").toContainText(
+		"7",
+	);
+});
+
+test("a hidden page does not poll", async ({ page }) => {
+	// Arrange
+	await page.clock.install();
+	const list = await shared(page, "**/api/v1/household/groceries", []);
+	await page.goto("/#groceries");
+	await expect.poll(list.reads, { message: "The list should load" }).toBe(1);
+
+	// Act
+	await page.evaluate(() =>
+		Object.defineProperty(document, "hidden", { get: () => true }),
+	);
+	await page.clock.runFor(30_000);
+
+	// Assert
+	expect(list.reads(), "A hidden page should stay quiet").toBe(1);
+});
+
+test("an open rename keeps the list it was opened from", async ({ page }) => {
+	// Arrange
+	await page.clock.install();
+	const list = await shared(page, "**/api/v1/household/groceries", [
+		{ name: "Oats", done: false },
+	]);
+	await page.goto("/#groceries");
+	await page.getByRole("button", { name: "Edit Oats" }).click();
+	const reads = list.reads();
+
+	// Act
+	await page.clock.runFor(30_000);
+
+	// Assert
+	expect(list.reads(), "An open rename should pause the refresh").toBe(reads);
+});
