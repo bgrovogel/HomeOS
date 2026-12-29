@@ -47,36 +47,52 @@ function lineIssues(
 }
 
 // Each pattern captures, as its last matching group, text that can set a colour.
-const STRING = "(?:`[^`]*`|\"[^\"]*\"|'[^']*')";
 const MARKUP_STYLES = [
 	/<style[^>]*>([\s\S]*?)<\/style>/gi,
 	/(?<![\w.-])style\s*=\s*(?:"([^"]*)"|'([^']*)')/gi,
 	/\[style[\w.-]*\]\s*=\s*(?:"([^"]*)"|'([^']*)')/gi,
 ];
-const SOURCE_STYLES = [
-	// An array of strings is matched string by string, so a "]" inside CSS does not end it.
-	new RegExp(
-		`\\bstyles?\\s*:\\s*(\\[\\s*(?:${STRING}\\s*,?\\s*)*\\]|${STRING})`,
-		"g",
-	),
-	...MARKUP_STYLES,
-];
+// Comments and strings are read whole, so a bracket inside either is not counted.
+const TOKEN =
+	/\/\*[\s\S]*?\*\/|\/\/[^\n]*|`(?:\\[\s\S]|[^`\\])*`|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|[[\](){}]|[,;]/g;
+
+/** Every string in the value of a `styles` or `style` property, whatever surrounds it. */
+function propertyStrings(source: string) {
+	const spans: [number, number][] = [];
+	for (const property of source.matchAll(/\bstyles?\s*:/g)) {
+		const value = new RegExp(TOKEN);
+		value.lastIndex = property.index + property[0].length;
+		let depth = 0;
+		for (let token = value.exec(source); token; token = value.exec(source)) {
+			const [text] = token;
+			if (/^["'`]/.test(text))
+				spans.push([token.index + 1, token.index + text.length - 1]);
+			else if ("[({".includes(text)) depth++;
+			else if ("])}".includes(text)) depth--;
+			// The value ends where its property does.
+			if (depth < 0 || (depth === 0 && (text === "," || text === ";"))) break;
+		}
+	}
+	return spans;
+}
 
 /** Blanks everything but style text, keeping line breaks so failures name a line. */
 function styleText(path: string, source: string): string {
 	if (path.endsWith(".css")) return source;
 	const kept = source.replace(/[^\n]/g, " ").split("");
-	const patterns = path.endsWith(".ts") ? SOURCE_STYLES : MARKUP_STYLES;
-	for (const pattern of patterns) {
+	const spans = path.endsWith(".ts") ? propertyStrings(source) : [];
+	for (const pattern of MARKUP_STYLES) {
 		for (const match of source.matchAll(
 			new RegExp(pattern, `${pattern.flags}d`),
 		)) {
 			const group = match.findLastIndex((text) => text !== undefined);
-			const [start, end] = match.indices?.[group] ?? [0, 0];
-			for (let index = start; index < end; index++)
-				kept[index] = source[index] ?? " ";
-			if (kept[end] === " ") kept[end] = ";";
+			spans.push(match.indices?.[group] ?? [0, 0]);
 		}
+	}
+	for (const [start, end] of spans) {
+		for (let index = start; index < end; index++)
+			kept[index] = source[index] ?? " ";
+		if (kept[end] === " ") kept[end] = ";";
 	}
 	const text = kept.join("");
 	// A bound style holds an expression, where the colour is a quoted word.
@@ -145,6 +161,15 @@ describe("theme colour conventions", () => {
 		["a.html", "<p style='color: red'>x</p>"],
 		["a.html", "<STYLE>.a { color: red }</STYLE>"],
 		["a.html", "<p [style.color]=\"'red'\">x</p>"],
+		["a.ts", "@Component({ styles: [shared, '.a{color:#ff0000}'] })"],
+		["a.ts", "@Component({ styles: [ /* [base] */ '.a{color:#ff0000}' ] })"],
+		["a.ts", "@Component({ styles: [\n// ] base\n'.a{color:#ff0000}'] })"],
+		[
+			"a.ts",
+			"@Component({ styles: ['.a::after{content:\\'x\\'} .b{color:red}'] })",
+		],
+		["a.ts", "@Component({ styles: ['.a{}' + '.b{color:red}'] })"],
+		["a.ts", "@Component({ styles: [theme[0], '.a{color:red}'] })"],
 	])("finds the raw colour in %s: %s", (path, source) => {
 		// Act
 		const found = rawColors(path, source);
@@ -216,7 +241,10 @@ describe("theme colour conventions", () => {
 		const found = new Map(
 			files.map((file) => [file, rawColors(file, readFileSync(file, "utf8"))]),
 		);
-		const issues = [...found]
+		const issues = [
+			...new Set([...found.keys(), ...LEGACY_COLOR_COUNTS.keys()]),
+		]
+			.map((file) => [file, found.get(file) ?? []] as const)
 			.filter(
 				([file, colors]) =>
 					colors.length !== (LEGACY_COLOR_COUNTS.get(file) ?? 0),
