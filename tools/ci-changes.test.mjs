@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { areasFor } from "./ci-changes.mjs";
+import { areasFor, mutationScope } from "./ci-changes.mjs";
 
 const none = { legacy: false, tools: false, dotnet: false, mutation: false, web: false };
 const all = { legacy: true, tools: true, dotnet: true, mutation: true, web: true };
@@ -34,3 +34,21 @@ for (const [name, files, expected] of cases) {
   assert.deepEqual(areas, expected, name + ": " + files.join(", "));
  });
 }
+
+test("mutation testing covers only the changed core files", () => {
+ // Arrange
+ const files = ["src/HomeOS.Core/CommandInterpreter.cs", "src/HomeOS.Api/Program.cs", "README.md", "tests/HomeOS.Tests/CommandApiTests.cs"];
+ // Act
+ const scope = mutationScope(files);
+ // Assert
+ assert.deepEqual(scope, ["**/CommandInterpreter.cs"], "other Core files have nothing new to prove");
+});
+
+test("a change to how mutation testing is run covers everything", () => {
+ // Arrange
+ const changes = [["Verify.ps1", "src/HomeOS.Core/Money.cs"], ["Directory.Build.props"], ["README.md"], []];
+ // Act
+ const scopes = changes.map(mutationScope);
+ // Assert
+ assert.deepEqual(scopes, [[], [], [], []], "an empty scope means every file");
+});

@@ -1,6 +1,8 @@
 param(
     [ValidateSet('tools','dotnet','mutation','web')]
-    [string[]]$Only = @('tools','dotnet','mutation','web')
+    [string[]]$Only = @('tools','dotnet','mutation','web'),
+    # Narrows mutation testing to the Core files changed since this commit.
+    [string]$MutationBase
 )
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
@@ -41,7 +43,16 @@ if ($Only -contains 'dotnet') {
 if ($Only -contains 'mutation') {
     Invoke-Check dotnet @('tool','restore')
     Push-Location tests/HomeOS.Tests
-    try { Invoke-Check dotnet @('stryker','-p','HomeOS.Core.csproj','-t','mtp','-b','80') }
+    try {
+        $stryker = @('stryker','-p','HomeOS.Core.csproj','-t','mtp','-b','80')
+        # Hosted runners have few cores, and the default uses only half of them.
+        if ($env:CI) { $stryker += @('-c', [Environment]::ProcessorCount) }
+        if ($MutationBase) {
+            foreach ($file in @(node ../../tools/ci-changes.mjs --mutation-scope $MutationBase)) { $stryker += @('-m', $file) }
+            if ($LASTEXITCODE -ne 0) { throw 'Could not work out which files changed' }
+        }
+        Invoke-Check dotnet $stryker
+    }
     finally { Pop-Location }
 }
 if ($Only -contains 'web') {
