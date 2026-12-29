@@ -136,7 +136,6 @@ test("a rejected pairing in a second tab preserves the first display's revocable
 			await page
 				.getByRole("button", { name: "Remove camera access" })
 				.waitFor();
-
 			return route.fulfill({ status: 401 });
 		}
 		const allowed =
@@ -159,6 +158,12 @@ test("a rejected pairing in a second tab preserves the first display's revocable
 	const region = page.getByRole("region", { name: "Camera pilot access" });
 
 	// Act
+	const refused = second.waitForResponse(
+		(response) =>
+			response.status() === 401 &&
+			response.request().method() === "POST" &&
+			response.url().endsWith("/camera-pilot/session"),
+	);
 	const pending = second.waitForRequest(
 		(request) =>
 			request.method() === "POST" &&
@@ -168,11 +173,9 @@ test("a rejected pairing in a second tab preserves the first display's revocable
 	await pending;
 	await page.getByRole("button", button).click();
 	await expect(removal, "The first display is paired").toBeVisible();
-
-	await expect(
-		second.getByRole("button", { name: "Remove camera access" }),
-		"The stale tab sees the approval",
-	).toBeVisible();
+	await refused;
+	await second.close();
+	await page.bringToFront();
 	await page.reload();
 
 	// Assert
@@ -183,13 +186,21 @@ test("a rejected pairing in a second tab preserves the first display's revocable
 	expect(publishedEarly, "New proof is private until enrollment succeeds").toBe(
 		false,
 	);
+	const revoked = page.waitForResponse(
+		(response) =>
+			response.request().method() === "DELETE" &&
+			response.url().endsWith("/camera-pilot/session"),
+	);
 	await removal.click();
+	expect(
+		(await revoked).status(),
+		"Revocation reaches the server with the approved credential",
+	).toBe(204);
 	await expect(
 		region.getByRole("status"),
 		"The surviving approval can still be removed",
 	).toContainText("unpaired");
 	expect(grant, "The server accepted removal with its original proof").toBe("");
-	await second.close();
 });
 
 test("removing display trust clears the camera wall in another tab", async ({
