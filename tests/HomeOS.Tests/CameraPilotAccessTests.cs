@@ -17,6 +17,41 @@ public sealed class CameraPilotAccessTests
     private const string Code = "9ba654f321c00f5ff78f2bc4d16a3ebc2cb329d61ece11ae";
     private static readonly Uri Session = new("/api/v1/camera-pilot/session", UriKind.Relative);
 
+    [TestCase("invalid", true)]
+    [TestCase("", false)]
+    [TestCase(Code, true)]
+    [TestCase(Code, false)]
+    public async Task UnsafeOperatorConfigurationCannotEnrollDisplays(string manager, bool trusted)
+    {
+        // Arrange
+        DirectoryInfo folder = Directory.CreateTempSubdirectory("display-rights-");
+        try
+        {
+            string database = Path.Combine(folder.CreateSubdirectory("data").FullName, "pilot.db");
+            string household = Guid.NewGuid().ToString();
+            string keys = Path.Combine(folder.FullName, "keys");
+            await using var root = new IsolatedHost("Local", database, household, keyRing: keys);
+            await using WebApplicationFactory<Program> app = root.WithWebHostBuilder(builder =>
+            {
+                builder.UseSetting("HomeOS:CameraPilot:PairingCode", Code);
+                builder.UseSetting("HomeOS:CameraPilot:ManagerCode", manager);
+            });
+            using HttpClient viewer = DisplayBrowser(app);
+            string proof = new('e', 48);
+
+            // Act
+            using HttpResponseMessage result = await viewer.PostAsJsonAsync(Session, new { code = Code, proof, trusted });
+
+            // Assert
+            Assert.That(result.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), "Invalid or shared operator codes must block enrollment.");
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            folder.Delete(true);
+        }
+    }
+
     [Test]
     public async Task OnlyTheOperatorCanListRestrictAndRevokeAPairedDisplay()
     {

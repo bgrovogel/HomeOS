@@ -9,7 +9,7 @@ internal sealed class CameraPilotAccess(IConfiguration configuration, TimeProvid
     private readonly DateTimeOffset codeDeadline = clock.GetUtcNow().AddMinutes(5);
     private readonly byte[]? manager = Hash(configuration["HomeOS:CameraPilot:ManagerCode"]);
     private CameraDisplay? temporary;
-    private byte[]? pairingHash = Hash(configuration["HomeOS:CameraPilot:PairingCode"]);
+    private byte[]? pairingHash = EnrollmentHash(configuration);
     private byte[]? sessionHash;
     private byte[]? mediaProofHash;
     private string? sessionOrigin;
@@ -89,6 +89,17 @@ internal sealed class CameraPilotAccess(IConfiguration configuration, TimeProvid
     private bool Current(string? token, string origin) =>
         clock.GetUtcNow() < sessionDeadline && string.Equals(origin, sessionOrigin, StringComparison.OrdinalIgnoreCase)
             && Matches(sessionHash, token);
+
+    private static byte[]? EnrollmentHash(IConfiguration settings)
+    {
+        string? pairing = settings["HomeOS:CameraPilot:PairingCode"];
+        string? configured = settings["HomeOS:CameraPilot:ManagerCode"];
+        if (configured is null) return Hash(pairing);
+
+        // A malformed or shared operator code must never fall back to broad legacy enrollment.
+        byte[]? operatorHash = Hash(configured);
+        return operatorHash is null || Matches(operatorHash, pairing) ? null : Hash(pairing);
+    }
 
     private static bool Matches(byte[]? digest, string? code) =>
         digest is not null && Hash(code) is { } presented && CryptographicOperations.FixedTimeEquals(digest, presented);

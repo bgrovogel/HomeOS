@@ -6,7 +6,7 @@
       <hos-button [disabled]="busy()" (click)="lock()">Lock</hos-button>
     </div>
     <p>Management locks after two minutes of inactivity. Saving stops active streams on that display.</p>
-    @for(display of list.displays; track display.version){
+    @for(display of list.displays; track display){
       <form (submit)="$event.preventDefault();save(display,label.value,editor)" #editor>
         <fieldset [disabled]="busy()">
           <legend>{{display.name}}</legend>

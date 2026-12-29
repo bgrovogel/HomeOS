@@ -10,7 +10,7 @@ Real camera access depends on the paired-device authorization and media-route po
 
 The Local profile accepts either temporary pairing or explicit trust. In **Settings → Home Assistant → Camera pilot access**, enter the one-time code. For a dedicated display select **Trust this display** before **Pair this browser**. Leave it unchecked for a one-hour session in the original tab. Restarting the API ends temporary sessions.
 
-For setup, supply a fresh random 24-byte hexadecimal code through the private launch environment as `HomeOS__CameraPilot__PairingCode`. Keep codes out of configuration files, logs and Git. One code works once per process during its first five minutes. Set `HomeOS__CameraPilot__Enabled=true` for normal Local starts without an enrollment code. Set it to false to turn off the pilot. Keep the approved camera list configured.
+For setup, supply a fresh random 24-byte hexadecimal code through the private launch environment as `HomeOS__CameraPilot__PairingCode`. Keep codes out of configuration files, logs and Git. A malformed management code or one matching the pairing code blocks new enrollment. One code works once per process during its first five minutes. Set `HomeOS__CameraPilot__Enabled=true` for normal Local starts without an enrollment code. Set it to false to turn off the pilot. Keep the approved camera list configured.
 
 Trust applies to the assigned cameras across tabs of this profile on the same origin. Use **Camera pilot access → Remove camera access** for self-removal. Removing a display closes its streams and persists across restarts.
 

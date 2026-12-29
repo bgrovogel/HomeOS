@@ -54,6 +54,17 @@ test("the operator can grant a camera to another display and confirm removal", a
 	await page.getByRole("button", { name: "Manage displays" }).click();
 	await page.getByLabel("Display name").fill("Kitchen");
 	await page.getByLabel("Entry", { exact: true }).check();
+	await page.getByRole("button", { name: "Refresh" }).click();
+	await expect(
+		page.getByLabel("Display name"),
+		"Refresh must discard a draft rename",
+	).toHaveValue(row.name);
+	await expect(
+		page.getByLabel("Entry", { exact: true }),
+		"Refresh must discard unsaved permissions",
+	).not.toBeChecked();
+	await page.getByLabel("Display name").fill("Kitchen");
+	await page.getByLabel("Entry", { exact: true }).check();
 	await page.getByRole("button", { name: "Save access" }).click();
 
 	// Assert
