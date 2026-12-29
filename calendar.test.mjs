@@ -67,6 +67,26 @@ await p.waitForFunction(()=>!!db)
 assert.equal(await p.locator('[data-period=day]').getAttribute('aria-pressed'),'true')
 console.log('Month end, edits, exceptions, end date, removal, mobile and persistence passed')
 
+const context=await b.newContext();await context.addCookies(await p.context().cookies())
+const wall=await context.newPage(),shots=[],held=[]
+wall.on('pageerror',e=>errors.push(e.message))
+await wall.clock.install()
+let holding=false
+const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64')
+await wall.route('**/data',async route=>{const data=await(await route.fetch()).json();await route.fulfill({json:{...data,ha:'Updated now',devices:[{id:'camera.sample',camera:'camera.sample',name:'Sample camera',group:'Cameras',value:'idle',native:true}]}})})
+await wall.route(/\/camera\/snapshot\//,route=>{shots.push(1);if(holding)held.push(route);else return route.fulfill({contentType:'image/png',headers:{'Cache-Control':'private, no-store'},body:png})})
+await wall.goto(url+'/#cameras')
+await wall.waitForFunction(()=>document.querySelector('#wall .stamp')?.textContent.startsWith('Snapshot'))
+const first=shots.length
+await wall.clock.fastForward(5500)
+await wall.waitForTimeout(300)
+assert.equal(shots.length,first+1,'idle pictures refresh every five seconds')
+holding=true
+for(let i=0;i<3;i++){await wall.clock.fastForward(5500);await wall.waitForTimeout(300)}
+assert.equal(shots.length,first+2,'a slow camera is not asked again while its picture is still loading')
+for(const route of held)await route.abort()
+console.log('Camera pictures refresh and wait for slow cameras')
+
 assert.deepEqual(errors,[])
 }finally{await b.close();proc.kill()}
 

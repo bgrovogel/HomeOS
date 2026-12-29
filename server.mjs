@@ -101,7 +101,7 @@ if(req.url==='/listen'&&req.method==='POST'){
  return
 }
 // Accept only same-origin requests for known camera entities.
-const camera=req.url.match(/^\/camera\/(snapshot|stream)\/(camera\.[a-z0-9_]+)$/)
+const camera=req.url.match(/^\/camera\/(snapshot|stream)\/(camera\.[a-z0-9_]+)(?:\?at=\d+)?$/)
 if(camera&&req.method==='GET'){
  const [,mode,id]=camera
  const c=cfg.ha

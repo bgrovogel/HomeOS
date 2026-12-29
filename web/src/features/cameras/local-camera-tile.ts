@@ -125,7 +125,9 @@ export class LocalCameraTile {
 			if (this.request !== attempt || attempt.signal.aborted) return;
 			if (!Player.isSupported()) throw new Error();
 			const stream = new Player({
-				lowLatencyMode: false,
+				lowLatencyMode: true,
+				backBufferLength: 4,
+				maxBufferLength: 8,
 				xhrSetup: (xhr, address) => {
 					const url = new URL(address, location.origin);
 					if (

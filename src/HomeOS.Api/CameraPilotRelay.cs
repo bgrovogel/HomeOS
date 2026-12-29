@@ -114,7 +114,7 @@ internal sealed partial class CameraPilotRelay(
         }
     }
 
-    internal async Task<IResult> MediaAsync(Guid version, string id, CancellationToken token)
+    internal async Task<IResult> MediaAsync(Guid version, string id, IQueryCollection asked, CancellationToken token)
     {
         HomeAssistantLink? current = store.Read();
         Uri resource;
@@ -130,7 +130,7 @@ internal sealed partial class CameraPilotRelay(
             resource = session.Resources[id];
         }
 
-        using HttpResponseMessage response = await client.GetAsync(resource, token);
+        using HttpResponseMessage response = await client.GetAsync(LowDelayRequest(resource, asked), token);
         if (!response.IsSuccessStatusCode)
         {
             LogMediaRejected(logger, (int)response.StatusCode);
@@ -146,6 +146,21 @@ internal sealed partial class CameraPilotRelay(
             session.Expires = clock.GetUtcNow().AddSeconds(90);
             return text is null ? Segment(resource, bytes!) : Manifest(session, resource, text);
         }
+    }
+
+    private static readonly string[] LowDelayNames = ["_HLS_msn", "_HLS_part", "_HLS_skip"];
+
+    // A low-delay player asks the playlist to wait for the next part. Only those well formed requests pass on.
+    private static Uri LowDelayRequest(Uri resource, IQueryCollection asked)
+    {
+        if (!resource.AbsolutePath.EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase)) return resource;
+        string[] passed = [.. LowDelayNames
+            .Select(name => (name, value: asked[name].ToString()))
+            .Where(pair => pair.name == "_HLS_skip" ? pair.value is "YES" or "v2" : pair.value.Length is > 0 and < 12 && pair.value.All(char.IsAsciiDigit))
+            .Select(pair => $"{pair.name}={pair.value}")];
+        if (passed.Length == 0) return resource;
+        string query = string.Join('&', new[] { resource.Query.TrimStart('?') }.Concat(passed).Where(part => part.Length > 0));
+        return new UriBuilder(resource) { Query = query }.Uri;
     }
 
     private IResult Manifest(CameraPilotStreamLease session, Uri resource, string text)

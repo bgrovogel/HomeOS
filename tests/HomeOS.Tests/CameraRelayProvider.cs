@@ -11,6 +11,9 @@ internal sealed class CameraRelayProvider(string scenario) : IAsyncDisposable
 {
     private WebApplication? server;
     internal Func<CancellationToken, Task>? PauseStreamRequests { get; set; }
+    /// <summary>The query strings the playlist was asked for, in order.</summary>
+    internal System.Collections.Concurrent.ConcurrentQueue<string> ManifestQueries { get; } = new();
+
     internal TaskCompletionSource ImageProviderStopped { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
     internal string Origin => server!.Urls.Single();
 
@@ -28,7 +31,11 @@ internal sealed class CameraRelayProvider(string scenario) : IAsyncDisposable
              {"entity_id":"camera.images","state":"idle","attributes":{"friendly_name":"Sample image camera","supported_features":0}}]
             """, "application/json"));
         app.Map("/api/websocket", NegotiateAsync);
-        app.MapGet("/api/hls/sample/manifest.m3u8", Manifest);
+        app.MapGet("/api/hls/sample/manifest.m3u8", (HttpRequest request) =>
+        {
+            ManifestQueries.Enqueue(request.QueryString.Value ?? "");
+            return Manifest();
+        });
         app.MapGet("/api/hls/sample/segment/1.m4s", () => Results.Bytes([1, 2, 3], "video/mp4"));
         app.MapGet("/api/camera_proxy/camera.sample_entry", Snapshot);
         app.MapGet("/api/camera_proxy_stream/camera.images", ImagesAsync);

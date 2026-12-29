@@ -5,6 +5,8 @@ namespace HomeOS.Api;
 /// <summary>Owns the opaque media references and idle deadline of one camera relay.</summary>
 internal sealed class CameraPilotStreamLease(HomeAssistantLink link, DateTimeOffset expires, CancellationTokenSource? imageStop = null)
 {
+    // Low-delay playlists name many short parts; this keeps well over one playlist's worth.
+    private const int ResourceLimit = 600;
     private const string MediaPath = "/api/v1/camera-pilot/media/";
     internal HomeAssistantLink Link { get; } = link;
     internal DateTimeOffset Expires { get; set; } = expires;
@@ -14,6 +16,7 @@ internal sealed class CameraPilotStreamLease(HomeAssistantLink link, DateTimeOff
     internal TaskCompletionSource? ImageClosed { get; } =
         imageStop is null ? null : new(TaskCreationOptions.RunContinuationsAsynchronously);
     internal Dictionary<string, Uri> Resources { get; } = [];
+    private readonly Queue<string> issued = [];
 
     internal string Remember(Uri resource)
     {
@@ -21,9 +24,11 @@ internal sealed class CameraPilotStreamLease(HomeAssistantLink link, DateTimeOff
         {
             if (value == resource) return MediaPath + key;
         }
-        if (Resources.Count >= 256) Resources.Remove(Resources.Keys.First());
+        // A dictionary reuses freed slots, so the queue is what knows which reference is oldest.
+        if (issued.Count >= ResourceLimit) Resources.Remove(issued.Dequeue());
         string id = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(18));
         Resources.Add(id, resource);
+        issued.Enqueue(id);
         return MediaPath + id;
     }
 }

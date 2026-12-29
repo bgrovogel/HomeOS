@@ -72,7 +72,8 @@ function feeds(){return info?.devices.filter(x=>x.camera)||[]}
 function picture(img,cam,mode,caption){
  img.onload=()=>caption.textContent=mode==='stream'?'Live view':'Snapshot · '+new Date().toLocaleTimeString()
  img.onerror=()=>caption.textContent=mode==='stream'?'Stream unavailable. Try Snapshot.':'No picture available'
- img.src='/camera/'+mode+'/'+cam.camera
+ // The browser reuses a picture it already has for the same address, so each request gets its own.
+ img.src='/camera/'+mode+'/'+cam.camera+'?at='+Date.now()
 }
 let playback=null,watchdog,sessionId=0
 function release(){
@@ -163,7 +164,7 @@ function renderCameras(force=false){
  if(!force&&signature===key)return
  stopWall();signature=key
  $('reload').hidden=!cams.length
- $('camNote').textContent=cams.length?'Tap to expand · Watch here plays up to two feeds · Other previews refresh every 15 seconds':'Home Assistant · Camera sources'
+ $('camNote').textContent=cams.length?'Tap to expand · Watch here plays up to two feeds · Other previews refresh every 5 seconds':'Home Assistant · Camera sources'
  $('wall').replaceChildren()
  if(!cams.length){
  $('wall').innerHTML='<article class=empty>'+icon('cameras')+'<h2>No camera feeds yet</h2><p>Finish UniFi Protect setup in Home Assistant. Enabled camera entities will appear here automatically.</p><a class=pill href="#settings">Connection settings →</a></article>'
@@ -184,9 +185,11 @@ setInterval(()=>{
  if(page!=='cameras'||active||document.hidden||customizing)return
  for(const tile of $('wall').querySelectorAll('.tile:not([hidden])')){
   const cam=feeds().find(c=>c.camera===tile.dataset.key)
-  if(cam&&!playing.has(cam.camera)&&cam.value!=='unavailable')picture(tile.querySelector('img'),cam,'snapshot',tile.querySelector('.stamp'))
+  const img=tile.querySelector('img')
+  // A picture still loading is left alone, or a slow camera would never finish one.
+  if(cam&&!playing.has(cam.camera)&&cam.value!=='unavailable'&&!(img.getAttribute('src')&&!img.complete))picture(img,cam,'snapshot',tile.querySelector('.stamp'))
  }
-},15000)
+},5000)
 const storageKey='homeos.layouts.v2'
 let prefs={}
 // Keep the existing shared layout key intact when adding personal views.

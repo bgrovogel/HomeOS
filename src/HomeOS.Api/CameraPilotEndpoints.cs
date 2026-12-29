@@ -37,7 +37,7 @@ internal static class CameraPilotEndpoints
             return Results.NoContent();
         });
         routes.MapGet("/media/{id}", (HttpContext context, string id, CameraPilotAccess access, CameraPilotRelay relay) =>
-            RelayAsync(context, access, null, (viewer, token) => relay.MediaAsync(viewer.Version, id, token)));
+            RelayAsync(context, access, null, (viewer, token) => relay.MediaAsync(viewer.Version, id, context.Request.Query, token)));
     }
 
     private static async Task ImageStreamAsync(HttpContext context, string key, CameraPilotAccess access, CameraPilotRelay relay,
