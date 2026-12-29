@@ -1,10 +1,11 @@
 import * as v from "valibot";
 
 const entityShape = v.strictObject({
+	id: v.string(),
 	name: v.string(),
 	value: v.string(),
 	group: v.string(),
-	camera: v.optional(v.nullable(v.string()), null),
+	camera: v.boolean(),
 	native: v.boolean(),
 });
 const snapshotShape = v.strictObject({
@@ -70,7 +71,31 @@ export function healthText(
 }
 
 export function favoriteKey(entity: DeviceEntity): string {
-	return JSON.stringify([entity.group, entity.name, entity.camera || ""]);
+	return entity.id;
+}
+
+/**
+ * Stars used to be saved as [group, name, camera]. Replaces each one that still matches a device
+ * with that device's identifier, and returns the same list when there is nothing to move.
+ */
+export function migrateFavorites(
+	favorites: string[],
+	entities: readonly DeviceEntity[],
+): string[] {
+	let moved = false;
+	const next = favorites.flatMap((entry) => {
+		const ids = entities
+			.filter(
+				(entity) =>
+					entry.startsWith(
+						JSON.stringify([entity.group, entity.name]).slice(0, -1),
+					) && entry.startsWith("["),
+			)
+			.map((entity) => entity.id);
+		moved ||= ids.length > 0;
+		return ids.length ? ids : [entry];
+	});
+	return moved ? [...new Set(next)] : favorites;
 }
 
 export function readFavorites(raw: string | null): string[] {

@@ -44,29 +44,29 @@ public sealed class EntitySummaryTests
         new("Front door", "idle", "Cameras", "camera.front_door", Native: true),
         new("Garage", "unavailable", "Cameras", "camera.garage"),
         new("Yard", "idle", "Cameras", "camera.yard"),
-        new("Robot", "docked", "Cleaning"),
-        new("Bedroom fan", "off", "Climate"),
-        new("Hallway", "heat", "Climate"),
-        new("Nursery", "on", "Climate"),
-        new("Garage door", "closed", "Covers"),
-        new("attic", "off", "Lights"),
-        new("Porch light", "on", "Lights"),
-        new("lock.front", "locked", "Locks"),
-        new("Living room", "playing", "Media"),
-        new("Television", "on", "Media"),
-        new("Phone", "home", "Network"),
-        new("Blank unit", "5", "Sensors"),
-        new("Outdoor temperature", "71.5 °F", "Sensors"),
-        new("Printer toner", "80 %", "Sensors"),
-        new("Window", "unavailable", "Sensors"),
-        new("Dryer mode", "auto", "Settings"),
-        new("Speaker volume", "30 %", "Settings"),
-        new("switch.fan_power", "off", "Switches"),
-        new("Backup failed", "off", "System"),
-        new("Next dawn", "2028-02-29T12:00:00+00:00", "System"),
-        new("Forecast", "partlycloudy · 72.5°F", "Weather"),
-        new("Quiet sky", "clear-night mph", "Weather"),
-        new("Station", "sunny · 68", "Weather"),
+        new("Robot", "docked", "Cleaning", "vacuum.robot"),
+        new("Bedroom fan", "off", "Climate", "fan.bedroom"),
+        new("Hallway", "heat", "Climate", "climate.hallway"),
+        new("Nursery", "on", "Climate", "humidifier.nursery"),
+        new("Garage door", "closed", "Covers", "cover.garage_door"),
+        new("attic", "off", "Lights", "light.attic"),
+        new("Porch light", "on", "Lights", "light.porch"),
+        new("lock.front", "locked", "Locks", "lock.front"),
+        new("Living room", "playing", "Media", "media_player.living_room"),
+        new("Television", "on", "Media", "remote.television"),
+        new("Phone", "home", "Network", "device_tracker.phone"),
+        new("Blank unit", "5", "Sensors", "sensor.blank_unit"),
+        new("Outdoor temperature", "71.5 °F", "Sensors", "sensor.outdoor_temperature"),
+        new("Printer toner", "80 %", "Sensors", "sensor.brother_mfc_l2820_toner"),
+        new("Window", "unavailable", "Sensors", "binary_sensor.window"),
+        new("Dryer mode", "auto", "Settings", "select.dryer_mode"),
+        new("Speaker volume", "30 %", "Settings", "number.speaker_volume"),
+        new("switch.fan_power", "off", "Switches", "switch.fan_power"),
+        new("Backup failed", "off", "System", "binary_sensor.backup_failed"),
+        new("Next dawn", "2028-02-29T12:00:00+00:00", "System", "sensor.sun_next_dawn"),
+        new("Forecast", "partlycloudy · 72.5°F", "Weather", "weather.forecast_home"),
+        new("Quiet sky", "clear-night mph", "Weather", "weather.quiet"),
+        new("Station", "sunny · 68", "Weather", "weather.station"),
     ];
 
     [Test]
@@ -116,8 +116,21 @@ public sealed class EntitySummaryTests
         EntitySummary camera = EntitySummaries.Summarize(states).Single();
 
         // Assert
-        Assert.That(camera, Is.EqualTo(new EntitySummary("camera.porch", "idle", "Cameras", "camera.porch", native)),
+        Assert.That(camera, Is.EqualTo(new EntitySummary("Unnamed camera", "idle", "Cameras", "camera.porch", native)),
             "Native streaming follows the stream feature bit (2).");
+    }
+
+    [Test]
+    public void ACameraWithoutANameDoesNotShowItsIdentifier()
+    {
+        // Arrange
+        EntityState[] states = [new("camera.nursery", "idle", new())];
+
+        // Act
+        EntitySummary camera = EntitySummaries.Summarize(states).Single();
+
+        // Assert
+        Assert.That(camera.Name, Is.EqualTo("Unnamed camera"), "The name is shown in the browser, so it cannot be the camera's identifier.");
     }
 
     [Test]
@@ -130,7 +143,7 @@ public sealed class EntitySummaryTests
         EntitySummary light = EntitySummaries.Summarize(states).Single();
 
         // Assert
-        Assert.That(light, Is.EqualTo(new EntitySummary("light.desk", "on", "Lights")),
+        Assert.That(light, Is.EqualTo(new EntitySummary("light.desk", "on", "Lights", "light.desk")),
             "Only cameras carry a camera identifier and streaming flag.");
     }
 

@@ -7,6 +7,7 @@ import {
 	favoriteKey,
 	filterEntities,
 	healthText,
+	migrateFavorites,
 	parseSnapshot,
 	readFavorites,
 	statusText,
@@ -16,38 +17,43 @@ import {
 
 const entities: DeviceEntity[] = [
 	{
+		id: "id-front-porch",
 		name: "Front porch",
 		value: "idle",
 		group: "Cameras",
-		camera: "camera.front_porch",
+		camera: true,
 		native: true,
 	},
 	{
+		id: "id-kitchen-lights",
 		name: "Kitchen lights",
 		value: "on",
 		group: "Lights",
-		camera: null,
+		camera: false,
 		native: false,
 	},
 	{
+		id: "id-hallway",
 		name: "Hallway",
 		value: " unavailable ",
 		group: "Lights",
-		camera: null,
+		camera: false,
 		native: false,
 	},
 	{
+		id: "id-garage-power",
 		name: "Garage power",
 		value: "unavailable W",
 		group: "Sensors",
-		camera: null,
+		camera: false,
 		native: false,
 	},
 	{
+		id: "id-home-forecast",
 		name: "Home forecast",
 		value: "partly-cloudy · 41°F",
 		group: "Weather",
-		camera: null,
+		camera: false,
 		native: false,
 	},
 ];
@@ -60,23 +66,26 @@ const everything = {
 const clock = (value: string) => `at ${value.slice(11, 16)}`;
 
 describe("device snapshot", () => {
-	test("accepts the API contract and fills a missing camera", () => {
+	test("rejects an entity without an identifier", () => {
 		// Arrange
 		const data = {
 			status: "updated",
 			updatedAt: "2026-12-13T18:00:00Z",
 			accountLinking: true,
 			entities: [
-				{ name: "Lamp", value: "off", group: "Lights", native: false },
+				{
+					name: "Lamp",
+					value: "off",
+					group: "Lights",
+					camera: false,
+					native: false,
+				},
 			],
 		};
 		// Act
-		const snapshot = parseSnapshot(data);
+		const parse = () => parseSnapshot(data);
 		// Assert
-		expect(
-			snapshot.entities[0]?.camera,
-			"A missing camera means not a camera",
-		).toBeNull();
+		expect(parse, "Favorites depend on the server's identifier").toThrow();
 	});
 
 	test("rejects unknown statuses", () => {
@@ -128,22 +137,41 @@ describe("device snapshot", () => {
 });
 
 describe("device favorites", () => {
-	test("uses the legacy group, name and camera key", () => {
+	test("identifies a favorite by the entity, so a rename keeps it", () => {
 		// Arrange
-		const [camera, light] = entities;
+		const light = entities[1] as DeviceEntity;
 		// Act
-		const keys = [
-			favoriteKey(camera as DeviceEntity),
-			favoriteKey(light as DeviceEntity),
-		];
+		const renamed = favoriteKey({ ...light, name: "Island lights" });
 		// Assert
-		expect(
-			keys,
-			"Keys match legacy JSON.stringify([group,name,camera||''])",
-		).toEqual([
+		expect(renamed, "The key is the server's identifier").toBe(light.id);
+	});
+
+	test("moves stars saved by group, name and camera to identifiers", () => {
+		// Arrange
+		const saved = [
 			'["Cameras","Front porch","camera.front_porch"]',
 			'["Lights","Kitchen lights",""]',
+			'["Lights","Gone",""]',
+			"id-already-new",
+		];
+		// Act
+		const moved = migrateFavorites(saved, entities);
+		// Assert
+		expect(moved, "Unmatched stars wait until the device returns").toEqual([
+			"id-front-porch",
+			"id-kitchen-lights",
+			'["Lights","Gone",""]',
+			"id-already-new",
 		]);
+	});
+
+	test("leaves current favorites untouched", () => {
+		// Arrange
+		const saved = ["id-hallway", "[not json"];
+		// Act
+		const moved = migrateFavorites(saved, entities);
+		// Assert
+		expect(moved, "Nothing to move returns the same list").toBe(saved);
 	});
 
 	test.each([
