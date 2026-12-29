@@ -141,3 +141,5 @@ The paired Local pilot on the merged build from PR #119 played a real approved H
 CI passed on [PR #119](https://github.com/bgrovogel/HomeOS/pull/119). Earlier synthetic checks cover image stream stalls, failed snapshot requests and expired pairing. A static picture with advancing video timestamps still counts as playback. Physical wall panel testing remains under MIG-18.
 
 - Not done and still required before checking MIG-18: legacy-versus-new parity runs for MIG-14 to MIG-17, offline recovery drills on a release candidate, physical Pi behavior, and the data migration rehearsal on an isolated copy, which needs Brandon's permission.
+
+OPS-04 follow-up (2026-12-29, PR #146): an unreadable saved Home Assistant credential now asks to be connected again, a busy key file is retried, and key-ring paths through a link with a missing target or a trailing separator are rejected. Checked with synthetic data; the symbolic link cases are skipped on the owner's PC and the Linux behavior has not been run.

@@ -20,7 +20,7 @@ public sealed class HomeAssistantApiTests
 
     internal static FakeTimeProvider Clock() => new(new DateTimeOffset(2028, 2, 29, 18, 0, 0, TimeSpan.Zero));
 
-    private static Task<HttpResponseMessage> LinkTokenAsync(HttpClient client, string url = HomeAssistantFixtures.Server + "/lovelace/0",
+    internal static Task<HttpResponseMessage> LinkTokenAsync(HttpClient client, string url = HomeAssistantFixtures.Server + "/lovelace/0",
         string? token = HomeAssistantFixtures.LongLivedToken) =>
         client.PutAsJsonAsync(Connection, new { url, token, confirmUnencryptedHttp = true });
 
@@ -641,7 +641,7 @@ public sealed class HomeAssistantApiTests
     }
 
     [Test]
-    public async Task LostKeysMarkTheLinkStaleWithoutLoggingSecrets()
+    public async Task LostKeysAskForTheLinkAgainWithoutLoggingSecrets()
     {
         // Arrange
         var fake = new FakeHomeAssistant();

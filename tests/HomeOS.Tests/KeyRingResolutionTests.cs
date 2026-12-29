@@ -189,6 +189,27 @@ public sealed class KeyRingResolutionTests
     }
 
     [Test]
+    public void ATrailingSeparatorIsDroppedBeforeLinksAreChecked()
+    {
+        // Arrange
+        DirectoryInfo scratch = Scratch();
+        try
+        {
+            string ring = Path.Combine(scratch.FullName, "keys");
+
+            // Act
+            string resolved = KeyRing.Resolve(ring + Path.DirectorySeparatorChar, Database, Root);
+
+            // Assert
+            Assert.That(resolved, Is.EqualTo(ring), "On Linux a link written with a trailing slash reads as the folder it points to.");
+        }
+        finally
+        {
+            scratch.Delete(true);
+        }
+    }
+
+    [Test]
     public void OrdinaryDirectoryOutsideAnyRepositoryIsAccepted()
     {
         // Arrange

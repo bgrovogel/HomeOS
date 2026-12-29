@@ -24,7 +24,8 @@ internal static class KeyRing
             throw new InvalidOperationException($"{Setting} must be an absolute directory.");
         }
 
-        directory = Path.GetFullPath(directory);
+        // On Unix a link written with a trailing separator reads as its target, so the separator goes first.
+        directory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
         if (IsInside(Path.GetFullPath(Path.Combine(database, "..")), directory))
         {
             throw new InvalidOperationException($"{Setting} must be outside the database folder so backups do not carry the keys.");

@@ -928,4 +928,8 @@ test("a saved connection that cannot be read asks to be connected again", async 
 		devices.getByRole("button", { name: "Try again" }),
 		"Retrying cannot recover a lost key",
 	).toHaveCount(0);
+	await expect(
+		devices.getByText("Home Assistant connected using a manual token"),
+		"An unreadable connection should not be called connected",
+	).toHaveCount(0);
 });

@@ -62,6 +62,8 @@ export function statusText(
 /** Describes the saved connection separately from its last sync result. */
 export function connectionText(snapshot: DeviceSnapshot): string {
 	if (snapshot.status === "disconnected") return "";
+	if (snapshot.status === "relink")
+		return "A saved Home Assistant connection cannot be read";
 	if (snapshot.connectionMethod === "account")
 		return "Home Assistant account linked";
 	if (snapshot.connectionMethod === "token")
