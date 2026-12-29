@@ -6,7 +6,7 @@ set -euo pipefail
 list=$(mktemp)
 trap 'rm -f "$list"' EXIT
 git log -z "$@" --diff-merges=first-parent --diff-filter=d --name-only --format= > "$list"
-if LC_ALL=C grep -zEi '\.(pfx|p12)$' "$list" | tr '\0' '\n'; then
+if LC_ALL=C grep -zEi '(\.(pfx|p12)|(^|/)key-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.xml)$' "$list" | tr '\0' '\n'; then
   echo "A certificate or key bundle was committed." >&2
   exit 1
 fi

@@ -50,7 +50,7 @@ const invoked = process.argv[1] && import.meta.url === pathToFileURL(process.arg
 if (invoked && process.argv[2] === "--mutation-scope") {
  // A deleted file has nothing left to mutate.
  // Changing or removing a test can uncover code in a file the pull request never touched.
- const testEdits = execFileSync("git", ["diff", "--numstat", "--no-renames", "-z", process.argv[3], "HEAD", "--", "tests"], { encoding: "utf8" });
+ const testEdits = execFileSync("git", ["diff", "--numstat", "--no-renames", "-z", process.argv[3], "HEAD", "--", ":/tests"], { encoding: "utf8" });
  if (!removesLines(testEdits)) process.stdout.write(mutationScope(changedSince(process.argv[3], "--diff-filter=d")).join("\n"));
 } else if (invoked) {
  const base = process.argv[2];

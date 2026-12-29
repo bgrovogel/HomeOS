@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { areasFor, mutationScope, removesLines } from "./ci-changes.mjs";
 
 const none = { legacy: false, tools: false, dotnet: false, mutation: false, web: false };
@@ -63,4 +67,29 @@ test("a changed or removed test line brings back the full mutation run", () => {
  // Assert
  assert.equal(kept, false, "added tests cannot hide a gap elsewhere");
  assert.deepEqual(weakened, [true, true, true], "a removed assertion can leave another file untested");
+});
+
+test("test edits are seen when the helper runs from the test folder", () => {
+ // Arrange
+ const repo = mkdtempSync(join(tmpdir(), "homeos-scope-"));
+ const git = (...args) => execFileSync("git", ["-c", "user.name=Synthetic", "-c", "user.email=synthetic@example.test", ...args], { cwd: repo });
+ const write = (file, text) => writeFileSync(join(repo, file), text);
+ mkdirSync(join(repo, "src/HomeOS.Core"), { recursive: true });
+ mkdirSync(join(repo, "tests/HomeOS.Tests"), { recursive: true });
+ write("src/HomeOS.Core/Money.cs", "one\n");
+ write("tests/HomeOS.Tests/MoneyTests.cs", "check\nanother check\n");
+ git("init", "-q");
+ git("add", "-A");
+ git("commit", "-qm", "base");
+ write("src/HomeOS.Core/Money.cs", "two\n");
+ write("tests/HomeOS.Tests/MoneyTests.cs", "check\n");
+ git("commit", "-qam", "change");
+ try {
+  // Act
+  const scope = execFileSync(process.execPath, [resolve("tools/ci-changes.mjs"), "--mutation-scope", "HEAD^1"], { cwd: join(repo, "tests/HomeOS.Tests"), encoding: "utf8" });
+  // Assert
+  assert.equal(scope, "", "a removed check brings back the full run");
+ } finally {
+  rmSync(repo, { recursive: true, force: true });
+ }
 });
