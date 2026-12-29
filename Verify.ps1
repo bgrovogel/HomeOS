@@ -45,8 +45,6 @@ if ($Only -contains 'mutation') {
     Push-Location tests/HomeOS.Tests
     try {
         $stryker = @('stryker','-p','HomeOS.Core.csproj','-t','mtp','-b','80')
-        # Hosted runners have few cores, and the default uses only half of them.
-        if ($env:CI) { $stryker += @('-c', [Environment]::ProcessorCount) }
         if ($MutationBase) {
             foreach ($file in @(node ../../tools/ci-changes.mjs --mutation-scope $MutationBase)) { $stryker += @('-m', $file) }
             if ($LASTEXITCODE -ne 0) { throw 'Could not work out which files changed' }
