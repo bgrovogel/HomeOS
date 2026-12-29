@@ -50,6 +50,7 @@ if ($Only -contains 'mutation') {
         if ($MutationBase) {
             foreach ($file in @(node ../../tools/ci-changes.mjs --mutation-scope $MutationBase)) { $stryker += @('-m', $file) }
             if ($LASTEXITCODE -ne 0) { throw 'Could not work out which files changed' }
+            Write-Host "Mutating: $(if ($stryker -contains '-m') { $stryker | Where-Object { $_ -like '**/*' } } else { 'every Core file' })"
         }
         Invoke-Check dotnet $stryker
     }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { areasFor, mutationScope } from "./ci-changes.mjs";
+import { areasFor, mutationScope, removesLines } from "./ci-changes.mjs";
 
 const none = { legacy: false, tools: false, dotnet: false, mutation: false, web: false };
 const all = { legacy: true, tools: true, dotnet: true, mutation: true, web: true };
@@ -51,4 +51,16 @@ test("a change to how mutation testing is run covers everything", () => {
  const scopes = changes.map(mutationScope);
  // Assert
  assert.deepEqual(scopes, [[], [], [], []], "an empty scope means every file");
+});
+
+test("a changed or removed test line brings back the full mutation run", () => {
+ // Arrange
+ const added = "12\t0\ttests/HomeOS.Tests/MoneyTests.cs\0";
+ const edits = ["3\t1\ttests/HomeOS.Tests/MoneyTests.cs\0", "0\t40\ttests/HomeOS.Tests/OldTests.cs\0", "-\t-\ttests/HomeOS.Tests/sample.bin\0"];
+ // Act
+ const kept = removesLines(added);
+ const weakened = edits.map(removesLines);
+ // Assert
+ assert.equal(kept, false, "added tests cannot hide a gap elsewhere");
+ assert.deepEqual(weakened, [true, true, true], "a removed assertion can leave another file untested");
 });
