@@ -137,6 +137,32 @@ public sealed class DeviceStoreTests
     }
 
     [Test]
+    public void ARemovedDeviceCannotObtainACode()
+    {
+        // Arrange
+        using AccessFolder folder = new();
+        DeviceStore store = folder.Devices();
+        store.Add("Phone");
+        Guid id = store.All().Single().Id;
+        store.Remove(id);
+        bool issued = false;
+
+        // Act
+        string? code = store.IfHolds(id, () =>
+        {
+            issued = true;
+            return "12345678";
+        });
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(code, Is.Null, "A request that was already running must not get a code.");
+            Assert.That(issued, Is.False, "No code should be created for a removed device.");
+        }
+    }
+
+    [Test]
     public async Task AChangeWaitsForAnotherProcessToFinishWithTheList()
     {
         // Arrange

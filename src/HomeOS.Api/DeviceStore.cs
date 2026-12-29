@@ -70,6 +70,16 @@ internal sealed class DeviceStore(HostingProfile profile, IDataProtectionProvide
 
     internal bool Holds(Guid id) => All().Any(device => device.Id == id);
 
+    /// <summary>Runs <paramref name="issue"/> only while the device is still paired and cannot be removed.</summary>
+    internal string? IfHolds(Guid id, Func<string> issue)
+    {
+        lock (sync)
+        {
+            using FileStream held = Hold();
+            return Load().Any(device => device.Id == id) ? issue() : null;
+        }
+    }
+
     /// <summary>Removes one device, first running <paramref name="whileHeld"/> so no pairing can intervene.</summary>
     internal bool Remove(Guid id, Action? whileHeld = null)
     {

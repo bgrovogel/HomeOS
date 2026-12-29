@@ -27,8 +27,13 @@ internal static partial class PairingEndpoints
                 new { device.Id, device.Name, device.Paired, device.LastSeen, Current = device.Id == current });
         }).WithSummary("List devices with access");
 
-        pairing.MapPost("/codes", (PairingCodes codes) => new { code = codes.Issue() })
-            .WithSummary("Create a code that pairs one more device");
+        pairing.MapPost("/codes", (PairingCodes codes, DeviceStore devices, HttpContext context) =>
+        {
+            Guid current = (context.Items[typeof(PairedDevice)] as PairedDevice)?.Id ?? Guid.Empty;
+            return devices.IfHolds(current, codes.Issue) is { } code
+                ? Results.Ok(new { code })
+                : Results.Problem(statusCode: 401, title: "Pair this device to use HomeOS.");
+        }).WithSummary("Create a code that pairs one more device");
 
         pairing.MapDelete("/devices/{id:guid}", (Guid id, DeviceStore devices, PairingCodes codes) =>
         {
