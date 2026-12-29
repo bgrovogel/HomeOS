@@ -6,6 +6,21 @@ namespace HomeOS.Tests;
 public sealed class CameraStreamLeaseTests
 {
     [Test]
+    public void ThePlaylistThePlayerKeepsPollingIsNeverForgotten()
+    {
+        // Arrange
+        CameraPilotStreamLease lease = new(new HomeAssistantLink("http://home.test", "token", null), DateTimeOffset.MaxValue);
+        string playlist = lease.Remember(new Uri("http://home.test/api/hls/a/playlist.m3u8"));
+
+        // Act
+        foreach (int number in Enumerable.Range(0, 2000)) lease.Remember(new Uri($"http://home.test/api/hls/a/{number}.m4s"));
+
+        // Assert
+        Assert.That(lease.Resources.ContainsKey(playlist[(playlist.LastIndexOf('/') + 1)..]), Is.True,
+            "The player asks for this one address for as long as the view is open.");
+    }
+
+    [Test]
     public void TheNewestMediaStaysReachableOnALongStream()
     {
         // Arrange

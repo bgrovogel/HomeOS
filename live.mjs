@@ -53,7 +53,8 @@ export async function video(req,res,c,auth,devices){
     for(const [k,v] of s.refs)if(v===u.href)return '/media/'+s.id+'/'+k
     const k=randomUUID()
     s.refs.set(k,u.href)
-    if(s.refs.size>600)s.refs.delete(s.refs.keys().next().value)
+    // Only media is forgotten, oldest first: a player polls one playlist address for as long as the view is open.
+    if(s.refs.size>600)for(const [old,href] of s.refs)if(!new URL(href).pathname.endsWith('.m3u8')){s.refs.delete(old);break}
     return '/media/'+s.id+'/'+k
    }
    const content=(await r.text()).split(/\r?\n/).map(line=>!line?'':line.startsWith('#')?line.replace(/URI="([^"]+)"/g,(_,v)=>'URI="'+rewrite(v)+'"'):rewrite(line)).join('\n')

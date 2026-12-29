@@ -24,11 +24,13 @@ internal sealed class CameraPilotStreamLease(HomeAssistantLink link, DateTimeOff
         {
             if (value == resource) return MediaPath + key;
         }
+        // Only media is forgotten, oldest first. A player polls one playlist address for as long as the view is open.
         // A dictionary reuses freed slots, so the queue is what knows which reference is oldest.
-        if (issued.Count >= ResourceLimit) Resources.Remove(issued.Dequeue());
+        bool media = !resource.AbsolutePath.EndsWith(".m3u8", StringComparison.OrdinalIgnoreCase);
+        if (media && issued.Count >= ResourceLimit) Resources.Remove(issued.Dequeue());
         string id = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(18));
         Resources.Add(id, resource);
-        issued.Enqueue(id);
+        if (media) issued.Enqueue(id);
         return MediaPath + id;
     }
 }
