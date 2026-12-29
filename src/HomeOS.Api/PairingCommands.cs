@@ -17,15 +17,29 @@ internal static class PairingCommands
             return 1;
         }
 
+        string target = $"household {profile.Household} in {profile.KeyRingDirectory}";
+        if (!File.Exists(DeviceStore.FileFor(profile)))
+        {
+            output.WriteLine($"No hub data for {target}. Nothing changed. Use the hub's settings, or start the hub once.");
+            return 1;
+        }
+
         ServiceCollection services = new();
         KeyRing.Add(services, profile.KeyRingDirectory);
         using ServiceProvider provider = services.BuildServiceProvider();
         IDataProtectionProvider keys = provider.GetRequiredService<IDataProtectionProvider>();
-        if (command == "new-pairing-code") output.WriteLine(new PairingCodes(profile, keys, TimeProvider.System).Issue());
+        PairingCodes codes = new(profile, keys, TimeProvider.System);
+        if (command == "new-pairing-code")
+        {
+            output.WriteLine(codes.Issue());
+            output.WriteLine($"Enter this code within five minutes. It is for {target}.");
+        }
         else
         {
-            new DeviceStore(profile, keys, TimeProvider.System).RemoveAll(new PairingCodes(profile, keys, TimeProvider.System).Cancel);
-            output.WriteLine("Removed every paired device.");
+            DeviceStore devices = new(profile, keys, TimeProvider.System);
+            int count = devices.All().Count;
+            devices.RemoveAll(codes.Cancel);
+            output.WriteLine($"Removed every paired device ({count}) for {target}.");
         }
 
         return 0;

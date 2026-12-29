@@ -78,6 +78,13 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
         }
     }
 
+    private static void MapPairing(WebApplication app)
+    {
+        // The recovery commands look for this list to tell this hub's folder from a wrong one.
+        app.Services.GetRequiredService<DeviceStore>().Prepare();
+        PairingEndpoints.Map(app);
+    }
+
     private static void AddPairing(IServiceCollection services)
     {
         services.AddSingleton<DeviceStore>();
@@ -109,13 +116,13 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
 
     public void Map(WebApplication app)
     {
+        app.MapGet("/api/v1/health", () => new { status = "ok", profile = Name }).WithSummary("Report that HomeOS is running");
         if (!Calendar)
         {
             app.MapGet("/api/v1/capabilities", () => new { profile = Name, calendar = false });
             return;
         }
-        app.MapGet("/api/v1/health", () => new { status = "ok", profile = Name }).WithSummary("Report that HomeOS is running");
-        if (RequiresPairing) PairingEndpoints.Map(app);
+        if (RequiresPairing) MapPairing(app);
         bool cameraPilot = Name == "Local" && app.Services.GetRequiredService<CameraPilotAccess>().Enabled;
         if (cameraPilot)
             app.MapGet("/api/v1/capabilities", (CalendarDatabase calendar) =>

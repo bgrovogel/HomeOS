@@ -245,6 +245,23 @@ public sealed class PairedDeviceApiTests
             "Health should name only the profile.");
     }
 
+    [TestCase("Development")]
+    [TestCase("Local")]
+    [TestCase("Hybrid")]
+    [TestCase("Cloud")]
+    public async Task HealthAnswersInEveryProfile(string profile)
+    {
+        // Arrange
+        await using IsolatedHost app = Household(profile);
+        using HttpClient client = app.CreateClient();
+
+        // Act
+        HttpStatusCode result = await Status(client, "/api/v1/health");
+
+        // Assert
+        Assert.That(result, Is.EqualTo(HttpStatusCode.OK), "The pilot waits on this route whatever it starts.");
+    }
+
     [Test]
     public async Task ThePreviewNeedsNoPairing()
     {

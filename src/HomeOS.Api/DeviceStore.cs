@@ -15,8 +15,21 @@ internal sealed class DeviceStore(HostingProfile profile, IDataProtectionProvide
     private static readonly TimeSpan TouchInterval = TimeSpan.FromHours(1);
 
     private readonly Lock sync = new();
-    private readonly string path = Path.Combine(profile.KeyRingDirectory, $"devices-{profile.Household:N}.bin");
+    private readonly string path = FileFor(profile);
     private readonly IDataProtector protector = keys.CreateProtector("HomeOS.Devices.v1", profile.Household.ToString("N"));
+
+    internal static string FileFor(HostingProfile profile) =>
+        Path.Combine(profile.KeyRingDirectory, $"devices-{profile.Household:N}.bin");
+
+    /// <summary>Creates an empty list when the household has none.</summary>
+    internal void Prepare()
+    {
+        lock (sync)
+        {
+            using FileStream held = Hold();
+            if (!File.Exists(path)) Save([]);
+        }
+    }
 
     /// <summary>Pairs a device and returns the secret its browser must present.</summary>
     internal string Add(string name) => Pair(name, static () => true)!;

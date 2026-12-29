@@ -110,6 +110,23 @@ public sealed class PairingCodesTests
     }
 
     [Test]
+    public void ASetBackClockDoesNotReviveAnUntriedCode()
+    {
+        // Arrange
+        using AccessFolder folder = new();
+        PairingCodes codes = folder.Codes();
+        string code = codes.Issue();
+        folder.Clock.Now = folder.Clock.Now.AddMinutes(6);
+
+        // Act
+        folder.Clock.Now = folder.Clock.Now.AddMinutes(-3);
+        bool redeemed = codes.Redeem(code);
+
+        // Assert
+        Assert.That(redeemed, Is.False, "Six minutes have passed whatever the clock says.");
+    }
+
+    [Test]
     public void TheCodeCannotBeWorkedOutFromItsFile()
     {
         // Arrange

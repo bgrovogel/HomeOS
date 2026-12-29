@@ -169,6 +169,14 @@ try {
         exit 1
     }
     Write-Host "HomeOS pilot is healthy. Profile $HostingProfile."
+    if ($HostingProfile -in 'Local', 'Hybrid') {
+        Write-Host '  To pair a browser, run these lines and enter the code they print:'
+        foreach ($name in 'HomeOS__Profile', 'HomeOS__Database', 'HomeOS__Household', 'HomeOS__KeyRing') {
+            $value = if ($name -eq 'HomeOS__Profile') { $HostingProfile } else { $environment[$name] }
+            Write-Host "    `$env:$name = '$($value -replace "'", "''")'"
+        }
+        Write-Host "    dotnet '$($apiDll -replace "'", "''")' new-pairing-code"
+    }
     Write-Host "  API: http://127.0.0.1:$apiNumber/api/v1/health"
     if (-not $NoWeb) { Write-Host "  Web: http://127.0.0.1:$webNumber/" }
     Write-Host "  Logs: $($install.logs)"

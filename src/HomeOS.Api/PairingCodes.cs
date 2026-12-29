@@ -25,7 +25,7 @@ internal sealed class PairingCodes(HostingProfile profile, IDataProtectionProvid
         lock (sync)
         {
             using FileStream held = Hold();
-            Save(new PairingCode(Digest(code), clock.GetUtcNow() + Lifetime, 0));
+            Save(new PairingCode(Digest(code), clock.GetUtcNow() + Lifetime, clock.GetTimestamp(), 0));
         }
         return code;
     }
@@ -38,8 +38,10 @@ internal sealed class PairingCodes(HostingProfile profile, IDataProtectionProvid
             using FileStream held = Hold();
             if (Load() is not { } outstanding) return false;
             DateTimeOffset now = clock.GetUtcNow();
-            // A clock set back past the moment of issue also cancels the code.
-            if (now >= outstanding.Expires || now < outstanding.Expires - Lifetime)
+            // The system's monotonic counter is shared with the recovery commands and ignores clock changes. The
+            // wall clock still covers a restart of the computer and time spent asleep.
+            TimeSpan age = clock.GetElapsedTime(outstanding.Issued);
+            if (now >= outstanding.Expires || now < outstanding.Expires - Lifetime || age < TimeSpan.Zero || age >= Lifetime)
             {
                 File.Delete(path);
                 return false;

@@ -31,13 +31,15 @@ public sealed class PairingCommandTests
         return new("Local", Database, Household, keyRing: Ring) { Paired = false };
     }
 
-    private IConfiguration Settings(string profile = "Local") => new ConfigurationBuilder()
+    private static string Code(StringWriter output) => output.ToString().Split('\n')[0].Trim();
+
+    private IConfiguration Settings(string profile = "Local", string household = Household, string? ring = null) => new ConfigurationBuilder()
         .AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["HomeOS:Profile"] = profile,
             ["HomeOS:Database"] = Database,
-            ["HomeOS:Household"] = Household,
-            ["HomeOS:KeyRing"] = Ring
+            ["HomeOS:Household"] = household,
+            ["HomeOS:KeyRing"] = ring ?? Ring
         }).Build();
 
     private static async Task<HttpStatusCode> Pair(HttpClient client, string code)
@@ -61,7 +63,7 @@ public sealed class PairingCommandTests
 
         // Act
         int exit = PairingCommands.Run("new-pairing-code", Settings(), output);
-        HttpStatusCode paired = await Pair(client, output.ToString().Trim());
+        HttpStatusCode paired = await Pair(client, Code(output));
 
         // Assert
         using (Assert.EnterMultipleScope())
@@ -79,7 +81,7 @@ public sealed class PairingCommandTests
         using HttpClient client = app.CreateClient();
         using StringWriter output = new();
         PairingCommands.Run("new-pairing-code", Settings(), output);
-        await Pair(client, output.ToString().Trim());
+        await Pair(client, Code(output));
 
         // Act
         int exit = PairingCommands.Run("remove-all-devices", Settings(), TextWriter.Null);
@@ -106,8 +108,31 @@ public sealed class PairingCommandTests
         PairingCommands.Run("remove-all-devices", Settings(), TextWriter.Null);
 
         // Assert
-        Assert.That(await Pair(client, output.ToString().Trim()), Is.EqualTo(HttpStatusCode.Unauthorized),
+        Assert.That(await Pair(client, Code(output)), Is.EqualTo(HttpStatusCode.Unauthorized),
             "An earlier code must not survive removing everyone.");
+    }
+
+    [TestCase("55555555-5555-5555-5555-555555555555", "keys")]
+    [TestCase(Household, "other-keys")]
+    public async Task MismatchedSettingsAreReportedInsteadOfClaimingSuccess(string household, string folder)
+    {
+        // Arrange
+        await using IsolatedHost app = Hub();
+        using HttpClient client = app.CreateClient();
+        using StringWriter first = new();
+        PairingCommands.Run("new-pairing-code", Settings(), first);
+        await Pair(client, Code(first));
+        using StringWriter output = new();
+
+        // Act
+        int exit = PairingCommands.Run("remove-all-devices", Settings(household: household, ring: Path.Combine(root, folder)), output);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(exit, Is.Not.Zero, "Nothing was removed, so the command must not succeed.");
+            Assert.That(output.ToString(), Does.Contain(folder).And.Contain(household), "The message should show where it looked.");
+        }
     }
 
     [TestCase("Development")]
