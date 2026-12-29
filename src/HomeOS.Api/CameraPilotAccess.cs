@@ -7,9 +7,10 @@ internal sealed class CameraPilotAccess(IConfiguration configuration, TimeProvid
 {
     private readonly Lock sync = new();
     private readonly DateTimeOffset codeDeadline = clock.GetUtcNow().AddMinutes(5);
-    private readonly byte[]? manager = Hash(configuration["HomeOS:CameraPilot:ManagerCode"]);
+    private readonly byte[]? manager = ManagementHash(configuration);
+    private readonly bool managed = configuration["HomeOS:CameraPilot:ManagerCode"] is not null;
     private CameraDisplay? temporary;
-    private byte[]? pairingHash = EnrollmentHash(configuration);
+    private byte[]? pairingHash = Hash(configuration["HomeOS:CameraPilot:PairingCode"]);
     private byte[]? sessionHash;
     private byte[]? mediaProofHash;
     private string? sessionOrigin;
@@ -31,6 +32,7 @@ internal sealed class CameraPilotAccess(IConfiguration configuration, TimeProvid
         {
             DateTimeOffset now = clock.GetUtcNow();
             byte[]? proofHash = Hash(proof);
+            if (managed && manager is null) return null;
             if (proofHash is null || now >= codeDeadline || !Matches(pairingHash, code)) return null;
             string session = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24));
             CameraDisplay display = CameraDisplay.Create(manager is null ? inventory.Keys : [], trusted);
@@ -90,15 +92,11 @@ internal sealed class CameraPilotAccess(IConfiguration configuration, TimeProvid
         clock.GetUtcNow() < sessionDeadline && string.Equals(origin, sessionOrigin, StringComparison.OrdinalIgnoreCase)
             && Matches(sessionHash, token);
 
-    private static byte[]? EnrollmentHash(IConfiguration settings)
+    private static byte[]? ManagementHash(IConfiguration settings)
     {
-        string? pairing = settings["HomeOS:CameraPilot:PairingCode"];
-        string? configured = settings["HomeOS:CameraPilot:ManagerCode"];
-        if (configured is null) return Hash(pairing);
-
-        // A malformed or shared operator code must never fall back to broad legacy enrollment.
-        byte[]? operatorHash = Hash(configured);
-        return operatorHash is null || Matches(operatorHash, pairing) ? null : Hash(pairing);
+        byte[]? digest = Hash(settings["HomeOS:CameraPilot:ManagerCode"]);
+        // A pairing code is shared with a viewer and must never unlock management.
+        return Matches(digest, settings["HomeOS:CameraPilot:PairingCode"]) ? null : digest;
     }
 
     private static bool Matches(byte[]? digest, string? code) =>

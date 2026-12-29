@@ -42,8 +42,15 @@ public sealed class CameraPilotAccessTests
             // Act
             using HttpResponseMessage result = await viewer.PostAsJsonAsync(Session, new { code = Code, proof, trusted });
 
+            viewer.DefaultRequestHeaders.Add("X-HomeOS-Display-Manager", Code);
+            using HttpResponseMessage registry = await viewer.GetAsync(new Uri("/api/v1/camera-pilot/displays", UriKind.Relative));
+
             // Assert
-            Assert.That(result.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), "Invalid or shared operator codes must block enrollment.");
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(result.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), "Invalid or shared operator codes must block enrollment.");
+                Assert.That(registry.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), "A pairing code cannot authorize the display registry.");
+            }
         }
         finally
         {
