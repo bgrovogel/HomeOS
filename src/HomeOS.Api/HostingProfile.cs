@@ -13,6 +13,9 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
     /// <summary>Development serves the same unauthenticated routes, so it may not listen beyond this computer either.</summary>
     public bool ListensOnLoopbackOnly => Name != "Cloud";
 
+    /// <summary>Profiles holding real household data admit only paired devices. The sample preview does not.</summary>
+    public bool RequiresPairing => LoopbackOnly;
+
     public static HostingProfile Load(IConfiguration config)
     {
         string name = config["HomeOS:Profile"] ?? "Development";
@@ -59,17 +62,8 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
         services.AddSingleton<HouseholdWriteGate>();
         services.AddSingleton(TimeProvider.System);
         AddProtection(services);
-        if (Samples) services.AddSingleton<IFeedReader, SampleReader>();
-        else
-        {
-            services.AddSingleton<HttpMessageHandler>(_ => new SocketsHttpHandler
-            {
-                AllowAutoRedirect = false,
-                UseCookies = false,
-                PooledConnectionLifetime = TimeSpan.FromMinutes(5)
-            });
-            services.AddSingleton<IFeedReader, ProviderReader>();
-        }
+        if (RequiresPairing) AddPairing(services);
+        AddFeedReader(services);
         services.AddSingleton<Subscriptions>();
         services.AddHostedService(provider => provider.GetRequiredService<Subscriptions>());
         services.AddSingleton<CalendarFeed>();
@@ -82,6 +76,28 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
             services.AddSingleton<HomeAssistantCameraStream>();
             services.AddSingleton<CameraPilotRelay>();
         }
+    }
+
+    private static void AddPairing(IServiceCollection services)
+    {
+        services.AddSingleton<DeviceStore>();
+        services.AddSingleton<PairingCodes>();
+    }
+
+    private void AddFeedReader(IServiceCollection services)
+    {
+        if (Samples)
+        {
+            services.AddSingleton<IFeedReader, SampleReader>();
+            return;
+        }
+        services.AddSingleton<HttpMessageHandler>(_ => new SocketsHttpHandler
+        {
+            AllowAutoRedirect = false,
+            UseCookies = false,
+            PooledConnectionLifetime = TimeSpan.FromMinutes(5)
+        });
+        services.AddSingleton<IFeedReader, ProviderReader>();
     }
 
     private void AddProtection(IServiceCollection services)
@@ -98,6 +114,8 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
             app.MapGet("/api/v1/capabilities", () => new { profile = Name, calendar = false });
             return;
         }
+        app.MapGet("/api/v1/health", () => new { status = "ok", profile = Name }).WithSummary("Report that HomeOS is running");
+        if (RequiresPairing) PairingEndpoints.Map(app);
         bool cameraPilot = Name == "Local" && app.Services.GetRequiredService<CameraPilotAccess>().Enabled;
         if (cameraPilot)
             app.MapGet("/api/v1/capabilities", (CalendarDatabase calendar) =>

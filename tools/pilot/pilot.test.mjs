@@ -80,12 +80,13 @@ function json(response, status, body) {
 
 const owners = ["Synthetic Owner Alpha", "Synthetic Owner Beta"];
 const apiStub = (request, response) => {
+ if (request.url === "/api/v1/health") return json(response, 200, { status: "ok", profile: "Development" });
  if (request.url === "/api/v1/capabilities") return json(response, 200, { profile: "Development", calendar: true, owners });
  if (request.url === "/api/v1/calendar/feeds") return json(response, 200, [{ owner: owners[0], stale: false }, { owner: owners[1], stale: true }]);
  json(response, 404, {});
 };
 const webStub = (request, response) => {
- if (request.url === "/api/v1/capabilities") return apiStub(request, response);
+ if (request.url === "/api/v1/health" || request.url === "/api/v1/capabilities") return apiStub(request, response);
  if (request.url === "/") {
   response.writeHead(200, { "Content-Type": "text/html" });
   return response.end("<title>HomeOS</title>");
@@ -276,14 +277,19 @@ test("diagnostics refuse to probe a non-loopback Home Assistant address unless e
 });
 
 test("diagnostics compare the API with the profile that Start recorded for the install", { skip }, async () => {
- const api = await serve((request, response) => request.url === "/api/v1/capabilities" ? json(response, 200, { profile: "Local", calendar: true, owners: [] }) : json(response, 404, {}));
- const web = await serve(webStub);
+ // As a paired profile answers: health is open and everything else needs a paired browser.
+ const paired = (request, response) => request.url === "/api/v1/health" ? json(response, 200, { status: "ok", profile: "Local" }) : json(response, 401, {});
+ const api = await serve(paired);
+ const web = await serve((request, response) => request.url.startsWith("/api/") ? paired(request, response) : webStub(request, response));
  const root = fakeInstall("recorded-profile-install");
  writeFileSync(path.join(root, "run", "pids.json"), JSON.stringify({ profile: "Local", api: { pid: 1, startUtc: "2001-01-01T00:00:00.0000000Z", port: api.port } }));
  try {
   const result = await run("Get-PilotDiagnostics.ps1", ["-InstallPath", root, "-ApiPort", String(api.port), "-WebPort", String(web.port), "-Json"]);
   const report = JSON.parse(result.stdout);
   assert.equal(checkFor(report, "api", "capabilities").status, "pass", result.stdout);
+  assert.match(checkFor(report, "api", "capabilities").detail, /profile Local, needs a paired browser/);
+  assert.equal(checkFor(report, "api", "calendar feeds").status, "skip", "Household data needs a paired browser.");
+  assert.equal(checkFor(report, "web", "api proxy").status, "pass", result.stdout);
   assert.equal(checkFor(report, "config", "profile settings").status, "pass", result.stdout);
   assert.match(checkFor(report, "config", "profile settings").detail, /set by Start-Pilot/);
  } finally {
@@ -540,7 +546,7 @@ function standInServices(root) {
   'const port = Number(new URL(args[args.indexOf("--urls") + 1]).port);',
   'const profile = process.env.HomeOS__Profile;',
   'writeFileSync(process.env.SEEN_ENV_FILE, JSON.stringify({ profile, household: process.env.HomeOS__Household, database: process.env.HomeOS__Database, keyRing: process.env.HomeOS__KeyRing }));',
-  'createServer((request, response) => { response.writeHead(200, { "Content-Type": "application/json" }); response.end(JSON.stringify({ profile, calendar: profile !== "Cloud", owners: [] })); }).listen(port, "127.0.0.1");',
+  'createServer((request, response) => { const open = request.url === "/api/v1/health"; response.writeHead(open ? 200 : 401, { "Content-Type": "application/json" }); response.end(JSON.stringify(open ? { status: "ok", profile } : {})); }).listen(port, "127.0.0.1");',
  ].join("\n"));
  const vite = path.join(root, "app", "web", "node_modules", "vite", "bin", "vite.js");
  mkdirSync(path.dirname(vite), { recursive: true });
@@ -588,7 +594,7 @@ test("start brings up stand-in services, refuses a second start, and stop ends e
   assert.equal(environmentSeen.database, path.join(root, "data", "homeos-pilot.db"), "The database stays inside the install");
   assert.match(environmentSeen.household, /^[0-9a-f-]{36}$/);
   assert.equal(environmentSeen.keyRing, path.join(root, "keys"));
-  const viaWeb = await fetch("http://127.0.0.1:" + webPort + "/api/v1/capabilities");
+  const viaWeb = await fetch("http://127.0.0.1:" + webPort + "/api/v1/health");
   assert.equal((await viaWeb.json()).profile, "Local", "The web preview reaches the API");
   const again = await run("Start-Pilot.ps1", ["-InstallPath", root, "-HostingProfile", "Local", "-ApiPort", String(apiPort), "-WebPort", String(webPort)], env);
   assert.notEqual(again.code, 0, again.output);

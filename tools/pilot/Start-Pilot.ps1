@@ -146,7 +146,7 @@ try {
         $run['api'] = [ordered]@{ pid = $apiProcess.Id; startUtc = $apiProcess.StartTime.ToUniversalTime().ToString('o'); port = $apiNumber }
         $run | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $install.runFile
         $expected = $HostingProfile
-        $apiState = Wait-PilotReady -Url "$apiUrl/api/v1/capabilities" -Process $apiProcess -Seconds $TimeoutSeconds -Accept { param($probe) try { ($probe.body | ConvertFrom-Json).profile -eq $expected } catch { $false } }
+        $apiState = Wait-PilotReady -Url "$apiUrl/api/v1/health" -Process $apiProcess -Seconds $TimeoutSeconds -Accept { param($probe) try { ($probe.body | ConvertFrom-Json).profile -eq $expected } catch { $false } }
         if ($apiState -ne 'ready') { throw "The API did not become healthy ($apiState) within $TimeoutSeconds seconds." }
 
         if (-not $NoWeb) {
@@ -157,7 +157,7 @@ try {
             $started.Add($webProcess)
             $run['web'] = [ordered]@{ pid = $webProcess.Id; startUtc = $webProcess.StartTime.ToUniversalTime().ToString('o'); port = $webNumber }
             $run | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $install.runFile
-            $webState = Wait-PilotReady -Url "$webUrl/api/v1/capabilities" -Process $webProcess -Seconds $TimeoutSeconds -Accept { param($probe) try { ($probe.body | ConvertFrom-Json).profile -eq $expected } catch { $false } }
+            $webState = Wait-PilotReady -Url "$webUrl/api/v1/health" -Process $webProcess -Seconds $TimeoutSeconds -Accept { param($probe) try { ($probe.body | ConvertFrom-Json).profile -eq $expected } catch { $false } }
             if ($webState -ne 'ready') { throw "The web preview did not reach the API ($webState) within $TimeoutSeconds seconds." }
         }
     } catch {
@@ -169,7 +169,7 @@ try {
         exit 1
     }
     Write-Host "HomeOS pilot is healthy. Profile $HostingProfile."
-    Write-Host "  API: http://127.0.0.1:$apiNumber/api/v1/capabilities"
+    Write-Host "  API: http://127.0.0.1:$apiNumber/api/v1/health"
     if (-not $NoWeb) { Write-Host "  Web: http://127.0.0.1:$webNumber/" }
     Write-Host "  Logs: $($install.logs)"
     Write-Host "  Stop: ./tools/pilot/Stop-Pilot.ps1 -InstallPath $($install.root)"

@@ -118,27 +118,34 @@ $legacyPort = 4177
 if ($env:HOMEOS_PORT -match '^\d{1,5}$') { $legacyPort = [int]$env:HOMEOS_PORT }
 Add-Check 'ports' "legacy dashboard $legacyPort" 'skip' $(if (Test-PortListening -Port $legacyPort) { 'listening (observed only, never touched)' } else { 'not listening' })
 
-# API health. The API has no dedicated health route, so /api/v1/capabilities is the readiness probe.
+# API health. Local and Hybrid answer only paired browsers, so there the open health route stands in.
 $apiBase = "http://127.0.0.1:$apiNumber"
 $webBase = "http://127.0.0.1:$webNumber"
 $expectedProfile = $env:HomeOS__Profile
 if (-not $expectedProfile -and $recorded -and $recorded.profile) { $expectedProfile = $recorded.profile }
-$capabilities = Invoke-PilotProbe -Url "$apiBase/api/v1/capabilities"
+$probeRoute = '/api/v1/capabilities'
+$capabilities = Invoke-PilotProbe -Url "$apiBase$probeRoute"
+$needsPairing = $capabilities.status -eq 401
+if ($needsPairing) {
+    $probeRoute = '/api/v1/health'
+    $capabilities = Invoke-PilotProbe -Url "$apiBase$probeRoute"
+}
 $apiProfile = $null
 if (-not $capabilities.ok) {
     $why = if ($capabilities.status) { "HTTP $($capabilities.status)" } else { $capabilities.error }
-    Add-Check 'api' 'capabilities' 'fail' "GET $apiBase/api/v1/capabilities failed: $why"
+    Add-Check 'api' 'capabilities' 'fail' "GET $apiBase$probeRoute failed: $why"
 } else {
     try {
         $parsed = $capabilities.body | ConvertFrom-Json
         $apiProfile = $parsed.profile
         $ownerCount = @($parsed.owners).Count
         $profileMatches = (-not $expectedProfile) -or $apiProfile -eq $expectedProfile
-        if ($profileMatches) { Add-Check 'api' 'capabilities' 'pass' "profile $apiProfile, calendar $($parsed.calendar), owners $ownerCount" }
+        $summary = if ($needsPairing) { "profile $apiProfile, needs a paired browser" } else { "profile $apiProfile, calendar $($parsed.calendar), owners $ownerCount" }
+        if ($profileMatches) { Add-Check 'api' 'capabilities' 'pass' $summary }
         else { Add-Check 'api' 'capabilities' 'warn' "profile $apiProfile differs from HomeOS__Profile $expectedProfile in this shell, owners $ownerCount" }
     } catch { Add-Check 'api' 'capabilities' 'fail' 'the response was not valid JSON' }
 }
-if ($apiProfile -and $apiProfile -ne 'Cloud') {
+if ($apiProfile -and $apiProfile -ne 'Cloud' -and -not $needsPairing) {
     $feeds = Invoke-PilotProbe -Url "$apiBase/api/v1/calendar/feeds"
     if ($feeds.ok) {
         try {
@@ -153,7 +160,7 @@ if ($apiProfile -and $apiProfile -ne 'Cloud') {
 $web = Invoke-PilotProbe -Url "$webBase/"
 Add-Check 'web' 'preview' $(if ($web.ok) { 'pass' } else { 'fail' }) $(if ($web.ok) { "HTTP $($web.status) at $webBase/" } else { "GET $webBase/ failed: $(if ($web.status) { "HTTP $($web.status)" } else { $web.error })" })
 if ($web.ok) {
-    $proxy = Invoke-PilotProbe -Url "$webBase/api/v1/capabilities"
+    $proxy = Invoke-PilotProbe -Url "$webBase$probeRoute"
     $same = $false
     if ($proxy.ok -and $capabilities.ok) { try { $same = (($proxy.body | ConvertFrom-Json).profile -eq ($capabilities.body | ConvertFrom-Json).profile) } catch { $same = $false } }
     Add-Check 'web' 'api proxy' $(if ($same) { 'pass' } else { 'fail' }) $(if ($same) { 'the web preview reaches the same API' } else { 'the web preview does not reach the API on the configured port' })

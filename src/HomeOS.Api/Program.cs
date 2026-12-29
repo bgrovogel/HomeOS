@@ -47,6 +47,7 @@ app.Use(async (context, next) =>
 });
 app.UseMiddleware<HomeOS.Api.RequestTelemetry>();
 app.UseMiddleware<HomeOS.Api.RequestOriginGuard>(HomeOS.Api.OriginPolicy.From(builder.Configuration, profile.LoopbackOnly));
+if (profile.RequiresPairing) app.UseMiddleware<HomeOS.Api.PairedDeviceGuard>();
 if (documentPreview)
 {
     app.MapOpenApi();
