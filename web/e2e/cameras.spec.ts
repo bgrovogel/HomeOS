@@ -727,6 +727,10 @@ test("paired camera tiles show thumbnails that refresh automatically", async ({
 		Array(4).fill("abcdef0123456789".repeat(3)),
 	);
 	await page.getByRole("link", { name: "Devices", exact: true }).click();
+	await expect(
+		entry,
+		"The camera wall closes before time moves on",
+	).toBeHidden();
 	await page.clock.fastForward(30_000);
 	expect(reads.length, "Leaving the camera wall stops polling").toBe(4);
 });

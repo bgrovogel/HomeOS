@@ -1,6 +1,19 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
+/** A request the fake clock triggered needs real time to reach the route. */
+async function settle(page: Page) {
+	await page.evaluate(
+		() =>
+			new Promise((done) => {
+				const channel = new MessageChannel();
+				channel.port1.onmessage = done;
+				channel.port2.postMessage(null);
+			}),
+	);
+	await new Promise((done) => setTimeout(done, 500));
+}
+
 /** Serves one endpoint from a value the test can change, standing in for another screen. */
 async function shared(page: Page, url: string, initial: unknown) {
 	const state = { value: initial, revision: 1, reads: 0 };
@@ -118,6 +131,8 @@ test("an open meal plan follows other screens but never under an open editor", a
 	await page.getByRole("button", { name: "Add a recipe" }).click();
 	const before = book.reads();
 	await page.clock.runFor(30_000);
+
+	await settle(page);
 
 	// Assert
 	expect(
@@ -506,6 +521,8 @@ test("a hidden page does not poll", async ({ page }) => {
 	);
 	await page.clock.runFor(30_000);
 
+	await settle(page);
+
 	// Assert
 	expect(list.reads(), "A hidden page should stay quiet").toBe(1);
 });
@@ -523,6 +540,62 @@ test("an open rename keeps the list it was opened from", async ({ page }) => {
 	// Act
 	await page.clock.runFor(30_000);
 
+	await settle(page);
+
 	// Assert
 	expect(list.reads(), "An open rename should pause the refresh").toBe(reads);
+});
+
+test("returning to a day after a slow one shows the failure, not an empty day", async ({
+	page,
+}) => {
+	// Arrange
+	await page.clock.install();
+	let broken = false;
+	await page.route("**/api/v1/household/chores/agenda?*", (route) => {
+		// The other day never answers, so the person leaves before it loads.
+		if (route.request().url().includes("2028-02-10")) return;
+		return broken
+			? route.fulfill({ status: 503 })
+			: route.fulfill({ json: [] });
+	});
+	await page.goto("/#chores");
+	const date = page.getByLabel("Chore date");
+	await expect(
+		page.getByText("No chores scheduled"),
+		"The first day should load",
+	).toBeVisible();
+
+	// Act
+	const slow = page.waitForRequest(/2028-02-10/);
+	await date.fill("2028-02-10");
+	await slow;
+	broken = true;
+	await date.fill("2028-02-29");
+
+	// Assert
+	await expect(
+		page.getByRole("button", { name: "Retry", exact: true }),
+		"A day that failed must not read as having no chores",
+	).toBeVisible();
+});
+
+test("a calendar hidden behind another screen does not poll", async ({
+	page,
+}) => {
+	// Arrange
+	await page.clock.install();
+	const agenda = await shared(page, "**/api/v1/calendar/agenda?*", []);
+	await page.goto("/");
+	await expect
+		.poll(agenda.reads, { message: "The calendar should load" })
+		.toBe(1);
+	await page.goto("/#groceries");
+
+	// Act
+	await page.clock.runFor(30_000);
+	await settle(page);
+
+	// Assert
+	expect(agenda.reads(), "A hidden calendar should stay quiet").toBe(1);
 });
