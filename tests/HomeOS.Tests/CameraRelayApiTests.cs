@@ -179,6 +179,83 @@ public sealed class CameraRelayApiTests
         }
     }
 
+    private static readonly string OperatorCode = new('8', 48);
+
+    [Test]
+    public async Task RestrictingADisplayClosesOldMediaAndBlocksDirectCameraRoutes()
+    {
+        // Arrange
+        await using var upstream = new CameraRelayProvider("working");
+        await upstream.StartAsync();
+        DirectoryInfo folder = Directory.CreateTempSubdirectory("homeos-multi-camera-");
+        try
+        {
+            await using var root = new IsolatedHost("Local", Path.Combine(folder.FullName, "pilot.db"), Guid.NewGuid().ToString());
+            await using WebApplicationFactory<Program> app = root.WithWebHostBuilder(builder =>
+            {
+                builder.UseSetting("HomeOS:CameraPilot:PairingCode", Code);
+                builder.UseSetting("HomeOS:CameraPilot:ManagerCode", OperatorCode);
+                builder.UseSetting("HomeOS:HomeAssistant:AllowManualToken", "true");
+                builder.UseSetting("HomeOS:CameraPilot:AllowedEntities", "camera.sample_entry,camera.other,camera.third,camera.images");
+            });
+            using HttpClient browser = app.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri(BrowserOrigin) });
+            browser.DefaultRequestHeaders.Add("Origin", BrowserOrigin);
+            browser.DefaultRequestHeaders.Add("Sec-Fetch-Site", "same-origin");
+            browser.DefaultRequestHeaders.Add("X-HomeOS-Camera-Proof", Proof);
+            using HttpResponseMessage link = await browser.PutAsJsonAsync(new Uri("/api/v1/devices/connection", UriKind.Relative),
+                new { url = upstream.Origin, token = HomeAssistantFixtures.LongLivedToken });
+            link.EnsureSuccessStatusCode();
+            using HttpResponseMessage pair = await browser.PostAsJsonAsync(Route("session"), new { code = Code, proof = Proof });
+            pair.EnsureSuccessStatusCode();
+
+            using HttpClient owner = app.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri(BrowserOrigin) });
+            owner.DefaultRequestHeaders.Add("Origin", BrowserOrigin);
+            owner.DefaultRequestHeaders.Add("Sec-Fetch-Site", "same-origin");
+            owner.DefaultRequestHeaders.Add("X-HomeOS-Display-Manager", OperatorCode);
+            JsonElement list = await owner.GetFromJsonAsync<JsonElement>(Route("displays"));
+            string[] keys = [.. list.GetProperty("cameras").EnumerateArray().Select(camera => camera.GetProperty("key").GetString()!)];
+            await SetAccessAsync(owner, list, keys);
+            using HttpResponseMessage open = await browser.PostAsync(Route("stream"), null);
+            Uri manifest = await ManifestAsync(open);
+
+            // Act
+            JsonElement current = await owner.GetFromJsonAsync<JsonElement>(Route("displays"));
+            await SetAccessAsync(owner, current, [keys[1]]);
+            JsonElement filtered = await browser.GetFromJsonAsync<JsonElement>(Route("cameras"));
+            using HttpResponseMessage previous = await browser.GetAsync(manifest);
+            using HttpResponseMessage snapshot = await browser.GetAsync(Route("snapshot"));
+            using HttpResponseMessage legacy = await browser.PostAsync(Route("stream"), null);
+            using HttpResponseMessage video = await browser.PostAsync(Route($"cameras/{keys[0]}/stream"), null);
+            using HttpResponseMessage images = await browser.PostAsync(Route($"cameras/{keys[3]}/images"), null);
+            using HttpResponseMessage allowed = await browser.PostAsync(Route($"cameras/{keys[1]}/stream"), null);
+
+            // Assert
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(filtered.GetArrayLength(), Is.EqualTo(1), "Only the selected camera should appear.");
+                Assert.That(previous.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), "A saved playlist must stop working.");
+                Assert.That(snapshot.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), "The default snapshot must respect permissions.");
+                Assert.That(legacy.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), "The default stream must respect permissions.");
+                Assert.That(video.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), "Knowing the old key cannot open video.");
+                Assert.That(images.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), "Image streams need their own grant.");
+                Assert.That(allowed.StatusCode, Is.EqualTo(HttpStatusCode.OK), "The permitted stream should still open.");
+            }
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            folder.Delete(true);
+        }
+    }
+
+    private static async Task SetAccessAsync(HttpClient owner, JsonElement list, string[] cameras)
+    {
+        JsonElement row = list.GetProperty("displays")[0];
+        using HttpResponseMessage saved = await owner.PutAsJsonAsync(Route($"displays/{row.GetProperty("id").GetGuid()}"),
+            new { name = "Kitchen", cameras, version = row.GetProperty("version").GetGuid() });
+        saved.EnsureSuccessStatusCode();
+    }
+
     [TestCase(false)]
     [TestCase(true)]
     public async Task TwoCameraStreamsAreIndependentAndCapped(bool holdNegotiations)

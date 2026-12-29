@@ -8,6 +8,8 @@ import {
 	watchCameraTrust,
 } from "./camera-pilot-proof";
 
+import { DisplayManager } from "./display-manager";
+
 const endpoint = "/api/v1/camera-pilot/session";
 const messages = {
 	checking: "Checking camera access…",
@@ -21,6 +23,7 @@ type PairingState = keyof typeof messages;
 /** Pairs a browser for the explicitly enabled local camera pilot. */
 @Component({
 	selector: "homeos-camera-pilot-pairing",
+	imports: [DisplayManager],
 	templateUrl: "./camera-pilot-pairing.html",
 })
 export class CameraPilotPairing {
@@ -28,6 +31,7 @@ export class CameraPilotPairing {
 	protected readonly busy = signal(false);
 	protected readonly error = signal("");
 	protected readonly messages = messages;
+	protected readonly displayId = signal("");
 
 	constructor() {
 		const lifetime = new AbortController();
@@ -41,6 +45,7 @@ export class CameraPilotPairing {
 		this.error.set("");
 		try {
 			const response = await this.request("GET", readCameraProof());
+			this.displayId.set(response.headers.get("X-HomeOS-Display-Id") ?? "");
 			const trusted =
 				response.headers.get("X-HomeOS-Camera-Access") === "trusted";
 			this.state.set(
@@ -107,6 +112,7 @@ export class CameraPilotPairing {
 			} else {
 				clearCameraProof(proof);
 			}
+			this.displayId.set(response.headers.get("X-HomeOS-Display-Id") ?? "");
 			this.state.set(state);
 		} catch {
 			this.error.set(

@@ -3,10 +3,12 @@ using System.Security.Cryptography;
 namespace HomeOS.Api;
 
 /// <summary>Authorizes temporary tabs and approved camera displays for the Local pilot.</summary>
-internal sealed class CameraPilotAccess(IConfiguration configuration, TimeProvider clock, TrustedCameraDisplays displays)
+internal sealed class CameraPilotAccess(IConfiguration configuration, TimeProvider clock, TrustedCameraDisplays displays, DisplayInventory inventory)
 {
     private readonly Lock sync = new();
     private readonly DateTimeOffset codeDeadline = clock.GetUtcNow().AddMinutes(5);
+    private readonly byte[]? manager = Hash(configuration["HomeOS:CameraPilot:ManagerCode"]);
+    private CameraDisplay? temporary;
     private byte[]? pairingHash = Hash(configuration["HomeOS:CameraPilot:PairingCode"]);
     private byte[]? sessionHash;
     private byte[]? mediaProofHash;
@@ -31,12 +33,14 @@ internal sealed class CameraPilotAccess(IConfiguration configuration, TimeProvid
             byte[]? proofHash = Hash(proof);
             if (proofHash is null || now >= codeDeadline || !Matches(pairingHash, code)) return null;
             string session = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24));
+            CameraDisplay display = CameraDisplay.Create(manager is null ? inventory.Keys : [], trusted);
             if (trusted)
             {
-                displays.Set(TrustedCameraDisplays.Fingerprint(session, origin, proof)!, true);
+                displays.Add(TrustedCameraDisplays.Fingerprint(session, origin, proof)!, display);
             }
             pairingHash = null;
             if (trusted) return session;
+            temporary = display;
             sessionHash = Hash(session);
             mediaProofHash = proofHash;
             sessionOrigin = origin;
@@ -45,37 +49,42 @@ internal sealed class CameraPilotAccess(IConfiguration configuration, TimeProvid
         }
     }
 
-    /// <summary>Checks both the browser cookie and the origin-private media proof.</summary>
-    internal bool AllowsMedia(string? token, string origin, string? proof)
-    {
-        lock (sync) return (Current(token, origin) && Matches(mediaProofHash, proof)) || IsApproved(token, origin, proof);
-    }
+    internal bool Manages(string? code) => Matches(manager, code);
 
-    internal bool Trusted(string? token, string origin, string? proof)
-    {
-        lock (sync) return IsApproved(token, origin, proof);
-    }
-
-    /// <summary>Revokes the current session when the request presents its token.</summary>
-    internal bool Revoke(string? token, string origin, string? proof)
+    internal CameraDisplay? Viewer(string? token, string origin, string? proof)
     {
         lock (sync)
         {
-            if (TrustedCameraDisplays.Fingerprint(token, origin, proof) is { } digest && displays.Contains(digest))
-            {
-                displays.Set(digest, false);
-                return true;
-            }
-            if (!Current(token, origin) || !Matches(mediaProofHash, proof)) return false;
-            sessionHash = null;
-            mediaProofHash = null;
-            sessionOrigin = null;
-            return true;
+            if (Current(token, origin) && Matches(mediaProofHash, proof)) return temporary;
+            return TrustedCameraDisplays.Fingerprint(token, origin, proof) is { } digest ? displays.Find(digest) : null;
         }
     }
 
-    private bool IsApproved(string? token, string origin, string? proof) =>
-        TrustedCameraDisplays.Fingerprint(token, origin, proof) is { } digest && displays.Contains(digest);
+    internal CameraDisplay[] List()
+    {
+        lock (sync)
+        {
+            if (clock.GetUtcNow() < sessionDeadline && temporary is not null) return [.. displays.All, temporary];
+            return displays.All.ToArray();
+        }
+    }
+
+    // Compare and replace inside the same lock that guards authorization between frames.
+    internal bool Change(Guid id, Guid version, CameraDisplay? replacement)
+    {
+        lock (sync)
+        {
+            if (temporary?.Id == id)
+            {
+                if (temporary.Version != version || clock.GetUtcNow() >= sessionDeadline) return false;
+                temporary = replacement;
+                return true;
+            }
+            if (!displays.All.Any(item => item.Id == id && item.Version == version)) return false;
+            displays.Replace(id, replacement);
+            return true;
+        }
+    }
 
     private bool Current(string? token, string origin) =>
         clock.GetUtcNow() < sessionDeadline && string.Equals(origin, sessionOrigin, StringComparison.OrdinalIgnoreCase)

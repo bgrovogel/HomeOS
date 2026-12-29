@@ -185,7 +185,10 @@ export class LocalCameraWall {
 	}
 
 	private async load(signal: AbortSignal) {
-		const catalog = await readPairedCameras(signal);
+		const catalog = await readPairedCameras(signal, () => {
+			this.cameras.set([]);
+			void this.load(signal);
+		});
 		if (signal.aborted) return;
 		switch (catalog.status) {
 			case "unpaired":
@@ -211,7 +214,7 @@ export class LocalCameraWall {
 					this.status.set(
 						catalog.cameras.length
 							? "Opening a third stream replaces the oldest."
-							: "The configured cameras are unavailable.",
+							: "No cameras available. Check this display’s camera access in Settings.",
 					);
 				}
 				break;

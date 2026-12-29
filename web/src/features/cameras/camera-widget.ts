@@ -65,7 +65,10 @@ export class CameraWidget {
 
 	protected async load() {
 		this.status.set("loading");
-		const catalog = await readPairedCameras(this.lifecycle.signal);
+		const catalog = await readPairedCameras(this.lifecycle.signal, () => {
+			this.cameras.set([]);
+			void this.load();
+		});
 		if (this.lifecycle.signal.aborted) return;
 		this.status.set(catalog.status);
 		this.cameras.set(catalog.status === "ready" ? catalog.cameras : []);

@@ -120,7 +120,13 @@ MIG-18 stays unchecked. This slice covers the parts that do not depend on MIG-15
 - Pending CI/Windows: the ha-auth.test.mjs DPAPI check, the pilot scripts and their tests under Windows (the scripts require PowerShell 7), and the first CI run.
 ### OPS-03 trusted camera displays
 
-The Local camera pairing form defaults to one temporary tab. **Trust this display** approves the current browser profile for the host's permitted cameras. **Remove camera access** deletes that approval. See [operator steps and recovery](web/src/features/cameras/README.md#local-camera-pilot-access). The display feature is loopback-only. Station permissions beyond cameras and remote lost-display removal are pending.
+The Local camera pairing form defaults to one temporary tab. **Trust this display** approves the current browser profile for the host's permitted cameras. **Remove camera access** deletes that approval. See [operator steps and recovery](web/src/features/cameras/README.md#local-camera-pilot-access). The display feature is loopback-only. OPS-03a covers management from another browser on the host.
+
+#### OPS-03a display management
+
+The Local host now tracks each camera grant in the protected registry. Legacy trusted browsers keep the host's current list on first use. An operator can restrict or revoke a display from another browser without its cookie. The relay checks the current grant on every request, scopes media handles to a grant version and checks image authorization between frames. General household permissions and LAN rollout remain separate work.
+
+Regression checks cover unauthorized changes, stale updates, catalog filtering, alternate relay paths, playback after edits and removal. An isolated Local API with two Chrome profiles and a narrow operator screen retained a camera selection after restart, removed the other browser and verified the surviving profile after a second restart. The running wall browser test checks thumbnail removal on a version change.
 
 The first API test reproduced a one-hour cookie and the browser test lacked a trust option. After the change the restart test advanced time by 15 days, reopened the host without an enrollment code and verified household isolation, proof checks and durable removal. A synthetic persistent Chrome profile survived a browser and API restart, lost its wall in a second tab on removal, and stayed unpaired after another restart. Local npm test and Verify.ps1 passed with 227 Playwright checks. Review found a race when a second tab used an invalid code. A delayed denial test reproduced it. The browser now publishes its grant after acceptance and clears only a matching revoked proof. All seven browser setup checks passed. This exercise covers browser and service restarts on Windows. The physical Pi gate remains open.
 

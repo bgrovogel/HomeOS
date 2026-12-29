@@ -77,6 +77,7 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
         HomeAssistantModule.Add(services, Samples);
         if (Name == "Local")
         {
+            services.AddSingleton<DisplayInventory>();
             services.AddSingleton<TrustedCameraDisplays>();
             services.AddSingleton<CameraPilotAccess>();
             services.AddSingleton<HomeAssistantCameraStream>();
