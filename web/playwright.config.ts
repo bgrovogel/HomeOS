@@ -11,10 +11,16 @@ export default defineConfig({
 	reporter: "list",
 	use: { baseURL: webUrl, channel: "chrome" },
 	// Hosted runners render WebGL on the CPU, which starves tests running beside it.
-	// The WebGL tests therefore run after the others, one at a time.
+	// The WebGL tests therefore run one at a time and, in CI, after the others.
+	// Locally there is no dependency, so filtering to one test runs only that test.
 	projects: [
 		{ name: "app", grepInvert: /3D house/ },
-		{ name: "webgl", grep: /3D house/, dependencies: ["app"], workers: 1 },
+		{
+			name: "webgl",
+			grep: /3D house/,
+			dependencies: process.env.CI ? ["app"] : [],
+			workers: 1,
+		},
 	],
 	webServer: [
 		{

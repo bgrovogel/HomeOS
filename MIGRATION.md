@@ -118,6 +118,10 @@ MIG-18 stays unchecked. This slice covers the parts that do not depend on MIG-15
 - CAM-04 (HLS). The synthetic player started successfully, then stopped advancing. The browser regression failed on main because the tile kept its live label. Playback progress now renews the deadline and a stationary clock triggers the existing snapshot and retry flow. The frozen video, tile rearrangement and third camera scenarios each passed three times in Chrome. Windows npm test passed. Verify.ps1 passed through 634 NUnit tests (two symlink skips), 92.96% mutation, 237 Vitest and 10 theme checks. The default browser run failed the appointment conflict and Rewards accessibility checks. Rewards failed again on rerun and four workers exposed Devices failures. All 214 browser tests passed with one worker. See the live verification below.
 
 - Pending CI/Windows: the ha-auth.test.mjs DPAPI check, the pilot scripts and their tests under Windows (the scripts require PowerShell 7), and the first CI run.
+### UI-10 camera wall width
+
+The Cameras route uses the full space inside the shell and page padding. The paired Playwright fixture reproduced the old 1456 px wall in 2224 px of usable space at 2560 × 1305. After the change both viewport checks passed, with two columns on desktop and one at 390 × 844, without horizontal scrolling. UI-10 remains open for the broader large-text and display checks.
+
 ### CAM-04 live verification
 
 The paired Local pilot on the merged build from PR #119 played a real approved HLS stream for over 40 seconds. The playback clock and decoded frame count advanced beyond the initial 30-second deadline. Pausing only the browser player stopped progress. The tile released the relay, showed a labeled snapshot that decoded successfully after 30.9 seconds, and resumed advancing video on **Retry live**. Closing released the new relay and the test pairing was revoked. No footage or private inventory was added to Git.

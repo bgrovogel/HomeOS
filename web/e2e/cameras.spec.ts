@@ -483,6 +483,54 @@ test("a stalled HLS tile switches to a snapshot only after playback stops advanc
 	).toBeVisible();
 });
 
+for (const { width, height } of [
+	{ width: 2560, height: 1305 },
+	{ width: 390, height: 844 },
+]) {
+	test(`camera wall fills the available width at ${width}px`, async ({
+		page,
+	}) => {
+		// Arrange
+		await page.setViewportSize({ width, height });
+		await prepareVideoWall(page);
+		const feeds = page.getByRole("region", { name: "Camera feeds" });
+
+		// Act
+		await page.goto("/#cameras");
+
+		// Assert
+		await expect(feeds, "The paired camera wall loads").toBeVisible();
+		const layout = await feeds.evaluate((grid) => {
+			const content = document.getElementById("main");
+			const main = grid.closest("main");
+			if (!content || !main) throw new Error("Missing camera page container");
+			const shell = getComputedStyle(content);
+			const dashboard = getComputedStyle(main);
+			const padding = (style: CSSStyleDeclaration) =>
+				parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+			const columns = getComputedStyle(grid).gridTemplateColumns.split(" ");
+			return {
+				available: content.clientWidth - padding(shell) - padding(dashboard),
+				wall: grid.getBoundingClientRect().width,
+				columns: columns.length,
+				overflow:
+					document.documentElement.scrollWidth >
+					document.documentElement.clientWidth,
+			};
+		});
+		expect(
+			layout.wall,
+			"Feeds fill the space inside the page gutters",
+		).toBeCloseTo(layout.available, 0);
+		expect(layout.columns, "Only the phone stacks the two cameras").toBe(
+			width === 390 ? 1 : 2,
+		);
+		expect(layout.overflow, "The wall fits without horizontal scrolling").toBe(
+			false,
+		);
+	});
+}
+
 test("camera tile order and width persist without releasing the open tile", async ({
 	page,
 }) => {
