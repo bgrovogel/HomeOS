@@ -31,5 +31,6 @@ public sealed class CommandDeviceSafetyTests
                 "Nothing but state reads may reach Home Assistant.");
         }
         SqliteConnection.ClearAllPools();
+        folder.Delete(true);
     }
 }

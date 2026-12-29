@@ -249,6 +249,13 @@ public sealed class CommandInterpreterTests
     [TestCase("schedule unlock the front door tomorrow at 5 PM", CommandKind.NewEvent)]
     [TestCase("start a timer for 5 minutes", CommandKind.Timer)]
     [TestCase("set a timer for 10 minutes called lights", CommandKind.Timer)]
+    [TestCase("start the dryer timer for 45 minutes", CommandKind.Timer)]
+    [TestCase("start my washer timer for 30 minutes", CommandKind.Timer)]
+    [TestCase("start dishwasher timer for 1 hour", CommandKind.Timer)]
+    [TestCase("set my fan timer for 20 minutes", CommandKind.Timer)]
+    [TestCase("set the heat timer for 10 minutes", CommandKind.Timer)]
+    [TestCase("set lights timer for 5 minutes", CommandKind.Timer)]
+    [TestCase("stop the washer timer", CommandKind.Unknown)]
     public void KeepsDeviceWordsInsideOtherRequestsHarmless(string text, CommandKind expected)
     {
         // Arrange

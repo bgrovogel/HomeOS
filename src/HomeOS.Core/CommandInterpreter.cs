@@ -26,8 +26,9 @@ public static partial class CommandInterpreter
     public static CommandIntent Interpret(string text, DateOnly today)
     {
         string command = Courtesy().Replace(TrailingPunctuation().Replace(text.Trim(), ""), "");
-        if (AsksForADevice(command)) return new(CommandKind.Device, DeviceRefusal);
+        // Timers come first: "start the dryer timer" asks HomeOS for a countdown, not the dryer.
         if (TimerWord().IsMatch(command) && TimerLead().IsMatch(command)) return Timer(command);
+        if (AsksForADevice(command)) return new(CommandKind.Device, DeviceRefusal);
         Match grocery = GroceryPhrase().Match(command);
         if (grocery.Success) return Groceries(grocery.Groups[1].Value);
         Match move = MovePhrase().Match(command);
@@ -145,7 +146,7 @@ public static partial class CommandInterpreter
     [GeneratedRegex(@"^(?:(?:hey\s+)?home\s*os[,\s]+|please\s+|(?:can|could|would|will)\s+you\s+)+", RegexOptions.IgnoreCase)]
     private static partial Regex Politeness();
 
-    [GeneratedRegex(@"^(?:(?:turn|switch)\s+(?:on|off)\b|(?:turn|switch)\s+.+\s+(?:on|off)$|(?:lock|unlock|open|close|dim|brighten|arm|disarm|raise|lower|activate|deactivate)\s|(?:start|stop|pause|run)\s+(?:(?:the|my)\s+)?(?:robot\s+)?(?:vacuum|sprinklers?|dishwasher|washer|dryer|fan)\b|set\s+(?:(?:the|my)\s+)?(?:thermostat|temperature|lights?|ac|heat(?:ing)?|fan)\b)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(?:(?:turn|switch)\s+(?:on|off)\b|(?:turn|switch)\s+.+\s+(?:on|off)$|(?:lock|unlock|open|close|dim|brighten|arm|disarm|raise|lower|activate|deactivate)\s|(?:start|stop|pause|run)\s+(?:(?:the|my)\s+)?(?:robot\s+)?(?:vacuum|sprinklers?|dishwasher|washer|dryer|fan)\b(?!\s+timer)|set\s+(?:(?:the|my)\s+)?(?:thermostat|temperature|lights?|ac|heat(?:ing)?|fan)\b)", RegexOptions.IgnoreCase)]
     private static partial Regex DevicePhrase();
 
     [GeneratedRegex(@"\btimer\b", RegexOptions.IgnoreCase)]
