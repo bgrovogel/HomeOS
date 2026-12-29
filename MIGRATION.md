@@ -118,6 +118,18 @@ MIG-18 stays unchecked. This slice covers the parts that do not depend on MIG-15
 - CAM-04 (HLS). The synthetic player started successfully, then stopped advancing. The browser regression failed on main because the tile kept its live label. Playback progress now renews the deadline and a stationary clock triggers the existing snapshot and retry flow. The frozen video, tile rearrangement and third camera scenarios each passed three times in Chrome. Windows npm test passed. Verify.ps1 passed through 634 NUnit tests (two symlink skips), 92.96% mutation, 237 Vitest and 10 theme checks. The default browser run failed the appointment conflict and Rewards accessibility checks. Rewards failed again on rerun and four workers exposed Devices failures. All 214 browser tests passed with one worker. See the live verification below.
 
 - Pending CI/Windows: the ha-auth.test.mjs DPAPI check, the pilot scripts and their tests under Windows (the scripts require PowerShell 7), and the first CI run.
+### UI-09 Hidden Overview panels
+
+Display settings shows how many Overview panels are hidden. Expand it to
+see their names. Use the individual visibility checkboxes to restore one
+panel or Show all panels to restore the available set. Panel order, widths
+and spacing are preserved. Recovery uses the existing display preferences
+and returns keyboard focus to the summary.
+
+The 320 px Playwright regression hides Calendar and Groceries, reloads,
+checks for the hidden count, then restores all panels by keyboard. It checks
+for overflow, focus, retained compact width and visibility after reloading.
+
 ### UI-23 Profiles and Ask HomeOS
 
 Profiles and Ask HomeOS use shared fields and buttons. The global stylesheet

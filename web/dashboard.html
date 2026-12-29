@@ -127,7 +127,18 @@
  </details>
  }
  <details class="display-settings" [hidden]="route() !== 'overview' && route() !== 'settings'">
- <summary>Display settings</summary>
+ <summary #displaySummary>
+ <span>Display settings</span>
+ @if(hiddenPanels().length){
+ <span class="hidden-count">{{hiddenPanels().length}} {{hiddenPanels().length === 1 ? 'panel' : 'panels'}} hidden</span>
+ }
+ </summary>
+ @if(hiddenPanels().length){
+ <div class="panel-recovery">
+ <span>Hidden on Overview: {{hiddenPanels().join(', ')}}</span>
+ <hos-button (click)="showAllPanels(); displaySummary.focus()">Show all panels</hos-button>
+ </div>
+ }
   <div class="preference-grid">
  <hos-field controlId="display-theme" label="Theme">
  <select id="display-theme" #themeOption [value]="themePreference()" (change)="setTheme(themeOption.value)">
@@ -182,7 +193,7 @@
  <hos-button (click)="resetNavigation()">Reset navigation</hos-button>
  </div>
  </details>
- @if(route() === 'overview' && overviewIsEmpty()){
+ @if(route() === 'overview' && hiddenPanels().length === panels().length){
  <p>No panels on Overview. Show a panel in Display settings.</p>
  }
  @if(temporary()){<p>Display settings apply until reload. Browser storage is unavailable.</p>}
