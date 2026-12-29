@@ -19,7 +19,6 @@
 						"styles": [
 							"src/core/theme/fonts.css",
 							"src/core/theme/tokens.css",
-							"src/core/theme/legacy-shim.css",
 							"style.css"
 						],
 						"assets": [

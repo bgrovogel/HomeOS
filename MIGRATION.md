@@ -118,6 +118,14 @@ MIG-18 stays unchecked. This slice covers the parts that do not depend on MIG-15
 - CAM-04 (HLS). The synthetic player started successfully, then stopped advancing. The browser regression failed on main because the tile kept its live label. Playback progress now renews the deadline and a stationary clock triggers the existing snapshot and retry flow. The frozen video, tile rearrangement and third camera scenarios each passed three times in Chrome. Windows npm test passed. Verify.ps1 passed through 634 NUnit tests (two symlink skips), 92.96% mutation, 237 Vitest and 10 theme checks. The default browser run failed the appointment conflict and Rewards accessibility checks. Rewards failed again on rerun and four workers exposed Devices failures. All 214 browser tests passed with one worker. See the live verification below.
 
 - Pending CI/Windows: the ha-auth.test.mjs DPAPI check, the pilot scripts and their tests under Windows (the scripts require PowerShell 7), and the first CI run.
+### UI-23 Profiles and Ask HomeOS
+
+Profiles and Ask HomeOS use shared fields and buttons. The global stylesheet
+uses semantic theme tokens directly. The theme suite rejects the old colour
+exceptions and compatibility variables. The browser regression checks labels,
+touch targets and horizontal fit at 320 px. All 264 browser tests passed locally
+using synthetic data. Physical wall panel verification remains open.
+
 ### UI-22 Settings and Overview controls
 
 The Angular Settings and Overview forms share buttons, labelled fields, spacing and focus tokens. The first-panel choice exposes its pressed state on the native button. Camera pairing, display management and the pinned-camera controls use the same controls. Layout and camera grants retain their storage formats. The settings, grant and camera pin checks failed against the previous UI.
