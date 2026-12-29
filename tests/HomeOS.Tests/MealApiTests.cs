@@ -375,7 +375,7 @@ public sealed class MealApiTests
             new(null, [], null),
             new([], null, null),
             new(Enumerable.Range(0, 501).Select(index => rice with { Name = $"Dish {index}" }).ToArray(), [], null),
-            new([rice], Enumerable.Range(0, 367).Select(index => new MealRequest($"2028-02-{(index % 28) + 1:00}", "Rice", 4)).ToArray(), null),
+            new([rice], Enumerable.Range(0, 367).Select(index => new MealRequest(new DateOnly(2028, 1, 1).AddDays(index).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), "Rice", 4)).ToArray(), null),
             new([rice, rice], [dinner], null),
             new([rice with { Name = " " }], [], null),
             new([rice with { Name = "Ri\u0001ce" }], [], null),
@@ -388,16 +388,31 @@ public sealed class MealApiTests
             new([rice], [dinner, dinner], null),
             new([rice], [new MealRequest("2028-02-29", " ", 4)], null),
             new([rice], [new MealRequest("2028-02-29", "Rice", 0)], null),
-            new([rice], [dinner], new GroceryAdditionRequest("", null, null, null)),
+            new([rice], [dinner], new GroceryAdditionRequest("", ["ok"], null, null)),
             new([rice], [dinner], new GroceryAdditionRequest(groceryRevision, ["ok"], "Rice", "2028-02-29")),
             new([rice], [dinner], new GroceryAdditionRequest(groceryRevision, [" "], null, null)),
             new([rice], [dinner], new GroceryAdditionRequest(groceryRevision, [new string('a', 241)], null, null)),
             new([rice], [dinner], new GroceryAdditionRequest(groceryRevision, null, "Missing", "2028-02-29")),
-            new([new RecipeRequest("Long", 4, new string('b', 241), "Cook", null, false)], [new MealRequest("2028-02-29", "Long", 4)], new GroceryAdditionRequest(groceryRevision, null, "Long", "not-a-day")),
+            new([new RecipeRequest("Long", 4, new string('b', 241), "Cook", null, false)], [new MealRequest("2028-02-29", "Long", 4)], new GroceryAdditionRequest(groceryRevision, null, "Long", "2028-02-29")),
+            new([rice], [dinner], new GroceryAdditionRequest(groceryRevision, null, "Rice", "not-a-day")),
+        ];
+        const string Check = "Check the recipe name, servings, ingredients and photo.";
+        const string Ingredient = "Select at least one ingredient.";
+        // One title per draft above, in the same order.
+        string[] expected =
+        [
+            Check, Check, Check, Check, "Choose a different recipe name.",
+            Check, Check, Check, Check, Check, Check, Check, Check, Check, Check, Check,
+            Check, Check, Ingredient, Check, Check, Check, Check,
         ];
 
         // Act
-        HttpStatusCode[] statuses = await Task.WhenAll(rejected.Select(async draft => (await Write(client, revision, draft)).StatusCode));
+        string[] answers = await Task.WhenAll(rejected.Select(async draft =>
+        {
+            using HttpResponseMessage response = await Write(client, revision, draft);
+            Microsoft.AspNetCore.Mvc.ProblemDetails? problem = await response.Content.ReadFromJsonAsync<Microsoft.AspNetCore.Mvc.ProblemDetails>();
+            return $"{(int)response.StatusCode} {problem?.Title}";
+        }));
         using HttpResponseMessage scale = await client.PostAsJsonAsync(new Uri("/api/v1/household/cookbook/scale", UriKind.Relative), new { ingredients = "salt", serves = 0, portions = 4 });
         using HttpResponseMessage portions = await client.PostAsJsonAsync(new Uri("/api/v1/household/cookbook/scale", UriKind.Relative), new { ingredients = "salt", serves = 4, portions = 101 });
         using HttpResponseMessage shopping = await client.GetAsync(new Uri("/api/v1/household/cookbook/shopping?start=9999-12-30", UriKind.Relative));
@@ -406,7 +421,7 @@ public sealed class MealApiTests
         // Assert
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(statuses, Has.All.EqualTo(HttpStatusCode.BadRequest), "Incomplete recipes, meals and grocery additions should be refused.");
+            Assert.That(answers, Is.EqualTo(expected.Select(title => $"400 {title}")), "Each draft should be refused for the one rule it breaks.");
             Assert.That(scale.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), "A preview needs a serving count from 1 to 100.");
             Assert.That(portions.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), "A preview cannot exceed 100 portions.");
             Assert.That(shopping.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), "A shopping review needs a week that fits on the calendar.");

@@ -2,7 +2,12 @@ import { globSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const HEX_OR_FUNCTIONAL_COLOR =
-	/#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b|(?:rgb|hsl|oklch|hwb|lab|lch|color)\s*\(/;
+	/#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b|(?<![\w-])(?:rgba?|hsla?|oklch|oklab|hwb|lab|lch|color)\s*\(/gi;
+// Whole words only, so white-space, .gold and var(--red) are not colours.
+const NAMED_COLOR = new RegExp(
+	`(?<![\\w.#-])(?:${"aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen".split(" ").join("|")})(?![\\w-])`,
+	"gi",
+);
 const THEME_SELECTOR =
 	/\[data-theme\b|\[data-palette\b|prefers-color-scheme|main\[data-theme/;
 const REFERENCE_TOKEN = /var\(\s*--hos-ref-/;
@@ -15,7 +20,10 @@ const TOKEN_LAYER_FILES = new Set([
 	"src/core/theme/fonts.css",
 ]);
 
-const LEGACY_HEX_ALLOWLIST = new Set(["src/features/assistant/assistant.css"]);
+// Raw colours each unmigrated file still holds. The counts only go down.
+const LEGACY_COLOR_COUNTS = new Map([
+	["src/features/assistant/assistant.css", 3],
+]);
 
 const LEGACY_THEME_SELECTOR_ALLOWLIST = new Set<string>([]);
 
@@ -38,6 +46,81 @@ function lineIssues(
 	return issues;
 }
 
+// Each pattern captures, as its last matching group, text that can set a colour.
+const MARKUP_STYLES = [
+	/<style[^>]*>([\s\S]*?)<\/style>/gi,
+	/(?<![\w.-])style\s*=\s*(?:"([^"]*)"|'([^']*)')/gi,
+	/\[style[\w.-]*\]\s*=\s*(?:"([^"]*)"|'([^']*)')/gi,
+];
+// Comments and strings are read whole, so a bracket inside either is not counted.
+const TOKEN =
+	/\/\*[\s\S]*?\*\/|\/\/[^\n]*|`(?:\\[\s\S]|[^`\\])*`|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|[[\](){}]|[,;]/g;
+
+/** Every string in the value of a `styles` or `style` property, whatever surrounds it. */
+function propertyStrings(source: string) {
+	const spans: [number, number][] = [];
+	for (const property of source.matchAll(/\bstyles?\s*:/g)) {
+		const value = new RegExp(TOKEN);
+		value.lastIndex = property.index + property[0].length;
+		let depth = 0;
+		for (let token = value.exec(source); token; token = value.exec(source)) {
+			const [text] = token;
+			if (/^["'`]/.test(text))
+				spans.push([token.index + 1, token.index + text.length - 1]);
+			else if ("[({".includes(text)) depth++;
+			else if ("])}".includes(text)) depth--;
+			// The value ends where its property does.
+			if (depth < 0 || (depth === 0 && (text === "," || text === ";"))) break;
+		}
+	}
+	return spans;
+}
+
+/** Blanks everything but style text, keeping line breaks so failures name a line. */
+function styleText(path: string, source: string): string {
+	if (path.endsWith(".css")) return source;
+	const kept = source.replace(/[^\n]/g, " ").split("");
+	const spans = path.endsWith(".ts") ? propertyStrings(source) : [];
+	for (const pattern of MARKUP_STYLES) {
+		for (const match of source.matchAll(
+			new RegExp(pattern, `${pattern.flags}d`),
+		)) {
+			const group = match.findLastIndex((text) => text !== undefined);
+			spans.push(match.indices?.[group] ?? [0, 0]);
+		}
+	}
+	for (const [start, end] of spans) {
+		for (let index = start; index < end; index++)
+			kept[index] = source[index] ?? " ";
+		if (kept[end] === " ") kept[end] = ";";
+	}
+	const text = kept.join("");
+	// A bound style holds an expression, where the colour is a quoted word.
+	return path.endsWith(".css")
+		? text
+		: text.replace(/(^|;|\s)'([a-z]+)'/gi, "$1:$2;");
+}
+
+/** Named colours count only in declaration values, never in selectors. */
+function rawColors(path: string, source: string) {
+	const styles = styleText(path, source).replace(
+		/\/\*[\s\S]*?\*\//g,
+		(comment) => comment.replace(/[^\n]/g, " "),
+	);
+	const found: { offset: number; color: string }[] = [];
+	for (const match of styles.matchAll(HEX_OR_FUNCTIONAL_COLOR))
+		found.push({ offset: match.index, color: match[0] });
+	for (const value of styles.matchAll(/:([^;{}]*)(?=[;}"'`]|$)/g))
+		for (const match of (value[1] ?? "").matchAll(NAMED_COLOR))
+			found.push({ offset: value.index + 1 + match.index, color: match[0] });
+	return found
+		.sort((left, right) => left.offset - right.offset)
+		.map(({ offset, color }) => ({
+			line: styles.slice(0, offset).split("\n").length,
+			color,
+		}));
+}
+
 function cssFiles(): string[] {
 	return globSync(["style.css", "src/**/*.css"]).map((file) =>
 		file.replaceAll("\\", "/"),
@@ -50,29 +133,73 @@ describe("theme colour conventions", () => {
 		const bad = ".chip { background: #ffe19d; }\n";
 		const good = ".chip { background: var(--hos-accent-soft); }\n";
 		// Act
-		const badIssues = lineIssues(
-			"src/features/calendar/chip.css",
-			bad,
-			HEX_OR_FUNCTIONAL_COLOR,
-			"raw colour is not allowed in component styles",
-		);
-		const goodIssues = lineIssues(
-			"src/features/calendar/chip.css",
-			good,
-			HEX_OR_FUNCTIONAL_COLOR,
-			"raw colour is not allowed in component styles",
-		);
+		const badFound = rawColors("src/features/calendar/chip.css", bad);
+		const goodFound = rawColors("src/features/calendar/chip.css", good);
+		// Assert
+		expect(badFound, "A raw hex colour should fail the convention").toEqual([
+			{ line: 1, color: "#ffe19d" },
+		]);
+		expect(goodFound, "A token reference should satisfy it").toEqual([]);
+	});
+
+	it.each([
+		["a.css", ".a { color: rgba(255, 0, 0, .5); }"],
+		["a.css", ".a { color: hsla(0, 100%, 50%, .5); }"],
+		["a.css", ".a { color: RGB(255 0 0); }"],
+		["a.css", ".a { color: red; }"],
+		["a.css", ".a { border: 1px solid White; }"],
+		["a.ts", '@Component({ styles: ":host { color: #ff0000 }" })'],
+		["a.ts", "@Component({ styles: [`.a { color: red; }`] })"],
+		["a.html", "<style>.a { color: #ff0000 }</style>"],
+		["a.html", '<p style="color: #ff0000">x</p>'],
+		[
+			"a.ts",
+			'@Component({ styles: [":host([hidden]) {}", ".a { color: red; }"] })',
+		],
+		["a.ts", '@Component({ template: `<p style="color: red">x</p>` })'],
+		["a.ts", '@Component({ host: { style: "color: red" } })'],
+		["a.html", "<p style='color: red'>x</p>"],
+		["a.html", "<STYLE>.a { color: red }</STYLE>"],
+		["a.html", "<p [style.color]=\"'red'\">x</p>"],
+		["a.ts", "@Component({ styles: [shared, '.a{color:#ff0000}'] })"],
+		["a.ts", "@Component({ styles: [ /* [base] */ '.a{color:#ff0000}' ] })"],
+		["a.ts", "@Component({ styles: [\n// ] base\n'.a{color:#ff0000}'] })"],
+		[
+			"a.ts",
+			"@Component({ styles: ['.a::after{content:\\'x\\'} .b{color:red}'] })",
+		],
+		["a.ts", "@Component({ styles: ['.a{}' + '.b{color:red}'] })"],
+		["a.ts", "@Component({ styles: [theme[0], '.a{color:red}'] })"],
+	])("finds the raw colour in %s: %s", (path, source) => {
+		// Act
+		const found = rawColors(path, source);
 		// Assert
 		expect(
-			badIssues,
-			"A raw hex colour in component CSS should fail the convention",
-		).toEqual([
-			"src/features/calendar/chip.css:1 raw colour is not allowed in component styles",
+			found,
+			"Every way of writing a raw colour should count",
+		).toHaveLength(1);
+	});
+
+	it.each([
+		["a.css", ".a { white-space: nowrap; color: currentColor; }"],
+		["a.css", ".tone-red:hover .gold { background: transparent; }"],
+		["a.css", ".a { color: var(--hos-red); }"],
+		["a.ts", 'const label = "red #ff0000";'],
+		["a.html", "<p>Paint the fence red</p>"],
+	])("leaves %s alone: %s", (path, source) => {
+		// Act
+		const found = rawColors(path, source);
+		// Assert
+		expect(found, "Text that sets no colour should not count").toEqual([]);
+	});
+
+	it("reports the line a raw colour is on", () => {
+		// Act
+		const found = rawColors("a.html", '<p>x</p>\n<p style="color: red">y</p>');
+		// Assert
+		expect(found, "A failure should point at the line to fix").toEqual([
+			{ line: 2, color: "red" },
 		]);
-		expect(
-			goodIssues,
-			"A semantic token reference should satisfy the colour convention",
-		).toEqual([]);
 	});
 
 	it("flags a theme selector in a component stylesheet sample", () => {
@@ -104,36 +231,39 @@ describe("theme colour conventions", () => {
 		).toEqual([]);
 	});
 
-	it("keeps raw colours inside the token layer or the shrinking legacy allowlist", () => {
+	it("keeps raw colours inside the token layer or the shrinking legacy counts", () => {
 		// Arrange
-		const files = cssFiles();
+		const files = globSync(["style.css", "*.html", "src/**/*.{css,html,ts}"])
+			.map((file) => file.replaceAll("\\", "/"))
+			.filter((file) => !TOKEN_LAYER_FILES.has(file));
+
 		// Act
-		const issues = files.flatMap((file) => {
-			if (TOKEN_LAYER_FILES.has(file) || LEGACY_HEX_ALLOWLIST.has(file))
-				return [];
-			return lineIssues(
-				file,
-				readFileSync(file, "utf8"),
-				HEX_OR_FUNCTIONAL_COLOR,
-				"raw colour is not allowed in component styles",
+		const found = new Map(
+			files.map((file) => [file, rawColors(file, readFileSync(file, "utf8"))]),
+		);
+		const issues = [
+			...new Set([...found.keys(), ...LEGACY_COLOR_COUNTS.keys()]),
+		]
+			.map((file) => [file, found.get(file) ?? []] as const)
+			.filter(
+				([file, colors]) =>
+					colors.length !== (LEGACY_COLOR_COUNTS.get(file) ?? 0),
+			)
+			.flatMap(([file, colors]) =>
+				colors.length
+					? colors.map(
+							({ line, color }) => `${file}:${line} raw colour ${color}`,
+						)
+					: [`${file} no longer has raw colours; remove its count`],
 			);
-		});
-		const unusedAllowlist = [...LEGACY_HEX_ALLOWLIST].filter((file) => {
-			try {
-				return !HEX_OR_FUNCTIONAL_COLOR.test(readFileSync(file, "utf8"));
-			} catch {
-				return true;
-			}
-		});
+
 		// Assert
+		expect(files, "The colour gate must scan stylesheets").toContain(
+			"style.css",
+		);
 		expect(
-			files,
-			"The colour gate must scan dashboard stylesheets",
-		).not.toHaveLength(0);
-		expect(issues, issues.join("\n")).toEqual([]);
-		expect(
-			unusedAllowlist,
-			"Remove allowlist entries after a file no longer uses raw colours",
+			issues,
+			`Use a token for a new colour; lower the count when one is removed\n${issues.join("\n")}`,
 		).toEqual([]);
 	});
 

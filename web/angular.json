@@ -52,6 +52,11 @@
 								"glob": "LICENSE",
 								"input": "node_modules/hls.js",
 								"output": "camera-player"
+							},
+							{
+								"glob": "*.txt",
+								"input": "src/features/cameras/player-notices",
+								"output": "camera-player"
 							}
 						],
 						"optimization": true,
