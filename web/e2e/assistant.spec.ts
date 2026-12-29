@@ -241,6 +241,10 @@ test("scheduled and moved appointments wait for review and refresh the calendar"
 	);
 
 	await ask(page, "Move kite parade to Friday at 6 PM");
+	await expect(
+		dialog.getByRole("status"),
+		"The review must have read the appointment before another screen edits it",
+	).toHaveText("Review the changes before saving.");
 	const agenda = await (
 		await request.get(`${api}/api/v1/calendar/agenda?day=2028-02-29`)
 	).json();

@@ -7,6 +7,8 @@ const webUrl = `http://127.0.0.1:${webPort()}`;
 export default defineConfig({
 	testMatch: ["preview.spec.ts", "e2e/**/*.spec.ts"],
 	retries: 0,
+	// Hosted runs print each test's duration, so a timeout can be traced to what was slow.
+	reporter: process.env.CI ? "list" : undefined,
 	use: { baseURL: webUrl, channel: "chrome" },
 	webServer: [
 		{

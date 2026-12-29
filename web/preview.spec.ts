@@ -1543,29 +1543,26 @@ test("a stale recipe editor keeps the unsaved draft", async ({
 	).toBeVisible();
 });
 
-test("tonight's dinner card opens the meal plan", async ({ page, request }) => {
-	// Arrange
-	const saved = await request.get("/api/v1/household/cookbook");
-	const planned = await request.put("/api/v1/household/cookbook", {
-		headers: { "if-match": saved.headers().etag ?? "" },
-		data: {
-			recipes: [
-				{
-					name: "Rice",
-					serves: 4,
-					ingredients: "rice",
-					method: "Simmer",
-					photo: null,
-					favorite: true,
-				},
-			],
-			meals: [{ day: "2028-02-29", name: "Rice", portions: 6 }],
-		},
-	});
-	expect(
-		planned.status(),
-		"The dinner card should have a saved meal to show",
-	).toBe(204);
+test("tonight's dinner card opens the meal plan", async ({ page }) => {
+	// Arrange: other specs rewrite the shared cookbook, so this page gets its own.
+	await page.route("**/api/v1/household/cookbook", (route) =>
+		route.fulfill({
+			headers: { etag: '"dinner-card"' },
+			json: {
+				recipes: [
+					{
+						name: "Rice",
+						serves: 4,
+						ingredients: "rice",
+						method: "Simmer",
+						photo: null,
+						favorite: true,
+					},
+				],
+				meals: [{ day: "2028-02-29", name: "Rice", portions: 6 }],
+			},
+		}),
+	);
 
 	// Act
 	await page.goto("/");
