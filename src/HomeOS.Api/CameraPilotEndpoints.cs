@@ -11,32 +11,33 @@ internal static class CameraPilotEndpoints
         routes.MapPost("/session", Pair).WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(512));
         routes.MapGet("/session", Read);
         routes.MapDelete("/session", Revoke);
+        DisplayManagement.Map(routes);
         routes.MapGet("/camera", (HttpContext context, CameraPilotAccess access, CameraPilotRelay relay) =>
-            MediaAllowed(context, access) ? relay.Describe() : Results.Unauthorized());
+            Describe(context, access, relay));
         routes.MapGet("/snapshot", (HttpContext context, CameraPilotAccess access, CameraPilotRelay relay) =>
-            RelayAsync(context, access, relay.SnapshotAsync));
+            RelayAsync(context, access, relay.Primary, (_, token) => relay.SnapshotAsync(token)));
         routes.MapPost("/stream", (HttpContext context, CameraPilotAccess access, CameraPilotRelay relay) =>
-            RelayAsync(context, access, relay.OpenAsync, write: true));
+            RelayAsync(context, access, relay.Primary, (viewer, token) => relay.OpenAsync(viewer.Version, null, token), write: true));
         routes.MapDelete("/stream", async (HttpContext context, CameraPilotAccess access, CameraPilotRelay relay) =>
         {
-            if (!MediaAllowed(context, access, write: true)) return Results.Unauthorized();
-            await relay.StopAsync(null).WaitAsync(context.RequestAborted);
+            if (Viewer(context, access, write: true) is not { } viewer) return Results.Unauthorized();
+            await relay.StopAsync(viewer.Version, null).WaitAsync(context.RequestAborted);
             return Results.NoContent();
         });
         routes.MapGet("/cameras", Catalog);
         routes.MapPost("/cameras/{key}/images", ImageStreamAsync);
         routes.MapGet("/cameras/{key}/snapshot", (HttpContext context, string key, CameraPilotAccess access, CameraPilotRelay relay) =>
-            RelayAsync(context, access, token => relay.SnapshotAsync(key, token)));
+            RelayAsync(context, access, key, (_, token) => relay.SnapshotAsync(key, token)));
         routes.MapPost("/cameras/{key}/stream", (HttpContext context, string key, CameraPilotAccess access, CameraPilotRelay relay) =>
-            RelayAsync(context, access, token => relay.OpenAsync(key, token), write: true));
+            RelayAsync(context, access, key, (viewer, token) => relay.OpenAsync(viewer.Version, key, token), write: true));
         routes.MapDelete("/cameras/{key}/stream", async (HttpContext context, string key, CameraPilotAccess access, CameraPilotRelay relay) =>
         {
-            if (!MediaAllowed(context, access, write: true)) return Results.Unauthorized();
-            await relay.StopAsync(key).WaitAsync(context.RequestAborted);
+            if (Viewer(context, access, write: true) is not { } viewer) return Results.Unauthorized();
+            await relay.StopAsync(viewer.Version, key).WaitAsync(context.RequestAborted);
             return Results.NoContent();
         });
         routes.MapGet("/media/{id}", (HttpContext context, string id, CameraPilotAccess access, CameraPilotRelay relay) =>
-            RelayAsync(context, access, token => relay.MediaAsync(id, token)));
+            RelayAsync(context, access, null, (viewer, token) => relay.MediaAsync(viewer.Version, id, token)));
     }
 
     private static async Task ImageStreamAsync(HttpContext context, string key, CameraPilotAccess access, CameraPilotRelay relay)
@@ -48,14 +49,19 @@ internal static class CameraPilotEndpoints
         }
         string? cookie = context.Request.Cookies[CookieName(context)];
         string proof = context.Request.Headers["X-HomeOS-Camera-Proof"].ToString();
-        bool Authorized() => access.AllowsMedia(cookie, origin, proof);
-        if (!Authorized())
+        CameraDisplay? viewer = access.Viewer(cookie, origin, proof);
+        if (viewer is null)
         {
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
             return;
         }
         context.Response.Headers["X-Content-Type-Options"] = "nosniff";
-        await relay.ImagesAsync(context, key, Authorized);
+        if (!viewer.Allows(key))
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+        await relay.ImagesAsync(viewer.Version, context, key, () => access.Viewer(cookie, origin, proof) == viewer);
     }
 
     private static IResult Pair(CameraPilotPairRequest body, HttpContext context, CameraPilotAccess access)
@@ -63,6 +69,8 @@ internal static class CameraPilotEndpoints
         if (BrowserOrigin(context, write: true) is not { } origin) return Results.NotFound();
         if (access.Pair(body.Code, origin, body.Proof, body.Trusted) is not { } token) return Results.Unauthorized();
         CookieOptions cookie = Cookie(context);
+        if (access.Viewer(token, origin, body.Proof) is { } viewer)
+            context.Response.Headers["X-HomeOS-Display-Id"] = viewer.Id.ToString("N")[..6];
         cookie.MaxAge = body.Trusted ? CameraPilotAccess.DisplayCookieLifetime : CameraPilotAccess.SessionLifetime;
         context.Response.Cookies.Append(CookieName(context), token, cookie);
         return Results.NoContent();
@@ -71,50 +79,60 @@ internal static class CameraPilotEndpoints
     private static IResult Read(HttpContext context, CameraPilotAccess access)
     {
         if (BrowserOrigin(context) is not { } origin) return Results.NotFound();
-        return HasSession(context, access, origin) ? Results.NoContent() : Results.Unauthorized();
+        return Session(context, access, origin) is not null ? Results.NoContent() : Results.Unauthorized();
     }
 
     private static IResult Catalog(HttpContext context, CameraPilotAccess access, CameraPilotRelay relay)
     {
         if (BrowserOrigin(context) is not { } origin) return Results.Unauthorized();
-        return HasSession(context, access, origin) ? relay.DescribeAll() : Results.Unauthorized();
+        return Session(context, access, origin) is { } viewer ? relay.DescribeAll(viewer) : Results.Unauthorized();
     }
 
-    private static bool HasSession(HttpContext context, CameraPilotAccess access, string origin)
+    private static CameraDisplay? Session(HttpContext context, CameraPilotAccess access, string origin)
     {
         string? token = context.Request.Cookies[CookieName(context)];
         string? proof = context.Request.Headers["X-HomeOS-Camera-Proof"];
-        if (token is null) return false;
-        if (!access.Trusted(token, origin, proof)) return access.AllowsMedia(token, origin, proof);
+        if (token is null || access.Viewer(token, origin, proof) is not { } viewer) return null;
+        context.Response.Headers["X-HomeOS-Display-Version"] = viewer.Version.ToString();
+        context.Response.Headers["X-HomeOS-Display-Id"] = viewer.Id.ToString("N")[..6];
+        if (!viewer.Trusted) return viewer;
         CookieOptions cookie = Cookie(context);
         cookie.MaxAge = CameraPilotAccess.DisplayCookieLifetime;
         context.Response.Cookies.Append(CookieName(context), token, cookie);
         context.Response.Headers["X-HomeOS-Camera-Access"] = "trusted";
-        return true;
+        return viewer;
     }
 
     private static IResult Revoke(HttpContext context, CameraPilotAccess access, CameraPilotRelay relay)
     {
         if (BrowserOrigin(context, write: true) is not { } origin) return Results.NotFound();
-        if (!access.Revoke(context.Request.Cookies[CookieName(context)], origin, context.Request.Headers["X-HomeOS-Camera-Proof"])) return Results.Unauthorized();
-        relay.StopAll();
+        CameraDisplay? viewer = Viewer(context, access, write: true);
+        if (viewer is null || !access.Change(viewer.Id, viewer.Version, null)) return Results.Unauthorized();
+        relay.StopDisplay(viewer.Version);
         context.Response.Cookies.Delete(CookieName(context), Cookie(context));
         return Results.NoContent();
     }
 
-    private static bool MediaAllowed(HttpContext context, CameraPilotAccess access, bool write = false) =>
-        BrowserOrigin(context, write) is { } origin &&
-        access.AllowsMedia(context.Request.Cookies[CookieName(context)], origin, context.Request.Headers["X-HomeOS-Camera-Proof"]);
+    internal static CameraDisplay? Viewer(HttpContext context, CameraPilotAccess access, bool write = false) =>
+        BrowserOrigin(context, write) is { } origin ?
+            access.Viewer(context.Request.Cookies[CookieName(context)], origin, context.Request.Headers["X-HomeOS-Camera-Proof"]) : null;
+
+    private static IResult Describe(HttpContext context, CameraPilotAccess access, CameraPilotRelay relay)
+    {
+        if (Viewer(context, access) is not { } viewer) return Results.Unauthorized();
+        return viewer.Allows(relay.Primary) ? relay.Describe() : Results.NotFound();
+    }
 
     private static async Task<IResult> RelayAsync(HttpContext context, CameraPilotAccess access,
-        Func<CancellationToken, Task<IResult>> action, bool write = false)
+        string? key, Func<CameraDisplay, CancellationToken, Task<IResult>> action, bool write = false)
     {
-        if (!MediaAllowed(context, access, write)) return Results.Unauthorized();
+        if (Viewer(context, access, write) is not { } viewer) return Results.Unauthorized();
+        if (!viewer.PermitsResource(key)) return Results.NotFound();
         context.Response.Headers["X-Content-Type-Options"] = "nosniff";
         try
         {
-            IResult result = await action(context.RequestAborted);
-            return MediaAllowed(context, access, write) ? result : Results.Unauthorized();
+            IResult result = await action(viewer, context.RequestAborted);
+            return Viewer(context, access, write) == viewer ? result : Results.Unauthorized();
         }
         catch (Exception error) when (!context.RequestAborted.IsCancellationRequested &&
             error is HttpRequestException or TaskCanceledException or InvalidDataException or System.Net.WebSockets.WebSocketException
@@ -124,7 +142,7 @@ internal static class CameraPilotEndpoints
         }
     }
 
-    private static string? BrowserOrigin(HttpContext context, bool write = false)
+    internal static string? BrowserOrigin(HttpContext context, bool write = false)
     {
         context.Response.Headers.CacheControl = "no-store";
         context.Response.Headers["Cross-Origin-Resource-Policy"] = "same-origin";

@@ -7,8 +7,7 @@ namespace HomeOS.Api;
 
 /// <summary>Relays up to two approved cameras through the paired Local pilot.</summary>
 internal sealed partial class CameraPilotRelay(
-    IConfiguration configuration,
-    HostingProfile profile,
+    DisplayInventory inventory,
     HomeAssistantLinkStore store,
     HomeAssistantMonitor monitor,
     HomeAssistantAccount account,
@@ -17,10 +16,7 @@ internal sealed partial class CameraPilotRelay(
     TimeProvider clock, ILogger<CameraPilotRelay> logger) : IDisposable
 {
     private const int StreamLimit = 2;
-    private readonly string[] approved = (configuration["HomeOS:CameraPilot:AllowedEntities"]
-        ?? configuration["HomeOS:CameraPilot:AllowedEntity"] ?? "")
-        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-        .Where(id => id.StartsWith("camera.", StringComparison.Ordinal)).Distinct(StringComparer.Ordinal).Take(16).ToArray();
+    private readonly string[] approved = inventory.Entities;
     private readonly HttpClient client = new(transport.Handler, disposeHandler: false)
     {
         Timeout = TimeSpan.FromSeconds(22),
@@ -33,8 +29,15 @@ internal sealed partial class CameraPilotRelay(
     private IEnumerable<EntitySummary> Cameras() => monitor.Current.Entities.Where(item =>
         item.Camera is { } entity && approved.Contains(entity, StringComparer.Ordinal));
 
-    private string Key(string entity) => Convert.ToHexStringLower(
-        HMACSHA256.HashData(profile.Household.ToByteArray(), Encoding.UTF8.GetBytes("camera-pilot:" + entity)));
+    private string Key(string entity) => inventory.Key(entity);
+
+    internal string? Primary => inventory.Keys.FirstOrDefault();
+
+    internal object[] Choices() => approved.Select((entity, index) => new
+    {
+        key = Key(entity),
+        name = Camera(Key(entity))?.Name ?? $"Camera {index + 1} (offline)",
+    }).ToArray<object>();
 
     private EntitySummary? Camera(string? key) => key is null ? Cameras().FirstOrDefault(item => item.Camera == approved.FirstOrDefault()) :
         Cameras().FirstOrDefault(camera => Key(camera.Camera!) == key);
@@ -43,15 +46,13 @@ internal sealed partial class CameraPilotRelay(
         ? Results.Ok(new { camera.Name, live = camera.Native })
         : Results.NotFound();
 
-    internal IResult DescribeAll() =>
-        Results.Ok(Cameras().Select(camera => new { key = Key(camera.Camera!), camera.Name, live = camera.Native }));
+    internal IResult DescribeAll(CameraDisplay viewer) =>
+        Results.Ok(Cameras().Where(camera => viewer.Cameras.Contains(Key(camera.Camera!), StringComparer.Ordinal)).Select(camera => new { key = Key(camera.Camera!), camera.Name, live = camera.Native }));
 
-    internal Task<IResult> OpenAsync(CancellationToken token) => OpenAsync(null, token);
-
-    internal async Task<IResult> OpenAsync(string? key, CancellationToken token)
+    internal async Task<IResult> OpenAsync(Guid version, string? key, CancellationToken token)
     {
         if (Camera(key) is not { Native: true, Camera: { } entity } || store.Read() is not { } link) return Results.NotFound();
-        string cameraKey = Key(entity);
+        string cameraKey = $"{version:N}:{Key(entity)}";
         var session = new CameraPilotStreamLease(link, clock.GetUtcNow().AddSeconds(25));
         if (!Reserve(cameraKey, session)) return Results.Conflict();
         bool completed = false;
@@ -113,7 +114,7 @@ internal sealed partial class CameraPilotRelay(
         }
     }
 
-    internal async Task<IResult> MediaAsync(string id, CancellationToken token)
+    internal async Task<IResult> MediaAsync(Guid version, string id, CancellationToken token)
     {
         HomeAssistantLink? current = store.Read();
         Uri resource;
@@ -122,7 +123,8 @@ internal sealed partial class CameraPilotRelay(
         lock (sync)
         {
             Prune(current);
-            KeyValuePair<string, CameraPilotStreamLease> found = active.FirstOrDefault(entry => entry.Value.Resources.ContainsKey(id));
+            KeyValuePair<string, CameraPilotStreamLease> found = active.FirstOrDefault(entry =>
+                entry.Key.StartsWith($"{version:N}:", StringComparison.Ordinal) && entry.Value.Resources.ContainsKey(id));
             if (found.Value is null) return Results.NotFound();
             (key, session) = found;
             resource = session.Resources[id];
@@ -172,7 +174,7 @@ internal sealed partial class CameraPilotRelay(
         return Results.Bytes(bytes, type);
     }
 
-    internal async Task ImagesAsync(HttpContext context, string key, Func<bool> authorized)
+    internal async Task ImagesAsync(Guid version, HttpContext context, string key, Func<bool> authorized)
     {
         if (Camera(key) is not { Native: false, Camera: { } entity } || store.Read() is not { } link)
         {
@@ -181,6 +183,7 @@ internal sealed partial class CameraPilotRelay(
         }
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
         var lease = new CameraPilotStreamLease(link, clock.GetUtcNow(), stop);
+        key = $"{version:N}:{key}";
         if (!Reserve(key, lease))
         {
             context.Response.StatusCode = StatusCodes.Status409Conflict;
@@ -240,13 +243,14 @@ internal sealed partial class CameraPilotRelay(
         return image.Length <= 4 * 1024 * 1024 ? Results.Bytes(image, response.Content.Headers.ContentType.MediaType) : Results.StatusCode(502);
     }
 
-    internal Task StopAsync(string? key)
+    internal Task StopAsync(Guid version, string? key)
     {
         if (key is null && approved.FirstOrDefault() is { } entity) key = Key(entity);
         if (key is not null)
         {
             lock (sync)
             {
+                key = $"{version:N}:{key}";
                 Task? closed = active.GetValueOrDefault(key)?.ImageClosed?.Task;
                 StopLease(key);
                 return closed ?? Task.CompletedTask;
@@ -255,11 +259,11 @@ internal sealed partial class CameraPilotRelay(
         return Task.CompletedTask;
     }
 
-    internal void StopAll()
+    internal void StopDisplay(Guid version)
     {
         lock (sync)
         {
-            foreach (string key in active.Keys.ToArray()) StopLease(key);
+            foreach (string key in active.Keys.Where(key => key.StartsWith($"{version:N}:", StringComparison.Ordinal)).ToArray()) StopLease(key);
         }
     }
 
