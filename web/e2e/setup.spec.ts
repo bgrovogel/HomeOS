@@ -1,5 +1,62 @@
 import { expect, test } from "./fixtures";
 
+test("settings use the shared controls without overflowing narrow or wide screens", async ({
+	page,
+}) => {
+	// Arrange
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto("/#settings/home-assistant");
+	const main = page.getByRole("main");
+
+	// Act
+	for (const title of ["Panel order", "Display settings", "Navigation order"]) {
+		await main.getByText(title, { exact: true }).click();
+	}
+
+	// Assert
+	await main.getByLabel("Display scale", { exact: true }).selectOption("125");
+	const firstPanel = main.getByRole("button", { name: "Calendar first" });
+	await firstPanel.focus();
+	await page.keyboard.press("Space");
+	await expect(
+		firstPanel,
+		"Keyboard selection should mark the first panel as pressed",
+	).toHaveAttribute("aria-pressed", "true");
+	await expect(
+		main.getByRole("checkbox", { name: "Show Calendar on Overview" }),
+		"Reordering keeps the calendar visible",
+	).toBeChecked();
+	for (const width of [320, 390, 1280]) {
+		await page.setViewportSize({ width, height: 800 });
+		const theme = main.locator("hos-field #display-theme");
+		await expect(
+			theme,
+			"Theme selection should use the shared labelled field",
+		).toHaveAccessibleName("Theme");
+		await expect(
+			main.locator("hos-button button").filter({ hasText: "Reset layout" }),
+			"Layout reset should be a shared action",
+		).toBeVisible();
+		const sizes = await main
+			.locator(
+				".display-settings select, .view-customize button, .display-settings button",
+			)
+			.evaluateAll((nodes) =>
+				nodes.map((node) => node.getBoundingClientRect().height),
+			);
+		expect(
+			Math.min(...sizes),
+			"Every settings action needs a full touch target",
+		).toBeGreaterThanOrEqual(44);
+		expect(
+			await main.evaluate(
+				(element) => element.scrollWidth <= element.clientWidth,
+			),
+			"The settings view must fit the screen",
+		).toBe(true);
+	}
+});
+
 test("the overview leads to calendar setup inside Settings", async ({
 	page,
 }) => {

@@ -16,6 +16,8 @@ export class Button {
 	readonly type = input<"button" | "submit">("button");
 	/** Disables the control when true. */
 	readonly disabled = input(false);
+	/** Reflects the selection of a toggle button, omitted for ordinary actions. */
+	readonly pressed = input<boolean | null>(null);
 	/** Replaces the visible text when the action names a specific target. */
 	readonly accessibleLabel = input("");
 }

@@ -14,7 +14,7 @@
 	}
 	@case ("unavailable") {
 		<p role="status">Could not load cameras.</p>
-		<button type="button" (click)="load()">Retry camera list</button>
+		<hos-button (click)="load()">Retry camera list</hos-button>
 	}
 	@case ("ready") {
 		@if (cameras().length) {
@@ -29,14 +29,13 @@
 						</label>
 					}
 				</fieldset>
-				<label class="camera-open-mode">
-					Open pinned cameras with
-					<select #mode [value]="openMode()" (change)="setOpenMode(mode.value)">
+				<hos-field label="Open pinned cameras with" controlId="pinned-camera-mode">
+					<select id="pinned-camera-mode" #mode [value]="openMode()" (change)="setOpenMode(mode.value)">
 						<option value="live">Live feed</option>
 						<option value="snapshot">Snapshot</option>
 					</select>
-				</label>
-				<button type="button" (click)="resetPins()">Clear camera pins</button>
+				</hos-field>
+				<hos-button (click)="resetPins()">Clear camera pins</hos-button>
 			</details>
 			@if (temporary()) { <p role="status">Browser storage is unavailable. Changes apply while this widget is open.</p> }
 			@if (pinned().length) {

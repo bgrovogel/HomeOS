@@ -1,27 +1,28 @@
 <section aria-labelledby="camera-access-heading">
 	<h2 id="camera-access-heading">Camera pilot access</h2>
-	<p role="status">{{messages[state()]}}</p>
+	<hos-status-message [tone]="state() === 'trusted' || state() === 'paired' ? 'success' : 'info'">{{messages[state()]}}</hos-status-message>
 	@if(state() === "unpaired"){
 		<p>Enter a fresh one-time code from the HomeOS host.</p>
 		<form (submit)="$event.preventDefault(); pair(code, trust.checked)">
-			<label for="camera-pairing-code">One-time code</label>
+			<hos-field label="One-time code" controlId="camera-pairing-code">
 			<input id="camera-pairing-code" #code type="password" autocomplete="off" maxlength="48"
 				pattern="[0-9a-fA-F]{48}" required />
-			<label for="trust-camera-display">
+			</hos-field>
+			<label class="choice" for="trust-camera-display">
 				<input #trust type="checkbox" id="trust-camera-display" aria-describedby="camera-trust-help" />
 				Trust this display
 			</label>
-			<p id="camera-trust-help">Anyone using this browser profile can view assigned cameras after a restart. Leave unchecked for one hour in this tab.</p>
-			<button type="submit" [disabled]="busy()">Pair this browser</button>
+			<p id="camera-trust-help">Leave unchecked for one hour in this tab. Trusting this display lets anyone using this browser profile view its assigned cameras after a restart.</p>
+			<hos-button variant="primary" type="submit" [disabled]="busy()">Pair this browser</hos-button>
 		</form>
 	} @else if(state() === "paired" || state() === "trusted"){
 		@if(displayId()){ <p>Display ID · {{displayId()}}</p> }
 		@if(state() === "paired"){ <p>Temporary access lasts up to one hour in this tab.</p> }
 		<p>Removing access stops camera playback. A new code is required to pair again.</p>
-		<button type="button" (click)="revoke()" [disabled]="busy()">Remove camera access</button>
+		<hos-button variant="danger" (click)="revoke()" [disabled]="busy()">Remove camera access</hos-button>
 	} @else if(state() === "unavailable"){
-		<button type="button" (click)="refresh()">Check again</button>
+		<hos-button (click)="refresh()">Check again</hos-button>
 	}
-	@if(error()) { <p role="alert">{{error()}}</p> }
+	@if(error()) { <hos-status-message tone="danger">{{error()}}</hos-status-message> }
 </section>
 <homeos-display-manager (changed)="refresh()" />

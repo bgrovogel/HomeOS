@@ -118,6 +118,12 @@ MIG-18 stays unchecked. This slice covers the parts that do not depend on MIG-15
 - CAM-04 (HLS). The synthetic player started successfully, then stopped advancing. The browser regression failed on main because the tile kept its live label. Playback progress now renews the deadline and a stationary clock triggers the existing snapshot and retry flow. The frozen video, tile rearrangement and third camera scenarios each passed three times in Chrome. Windows npm test passed. Verify.ps1 passed through 634 NUnit tests (two symlink skips), 92.96% mutation, 237 Vitest and 10 theme checks. The default browser run failed the appointment conflict and Rewards accessibility checks. Rewards failed again on rerun and four workers exposed Devices failures. All 214 browser tests passed with one worker. See the live verification below.
 
 - Pending CI/Windows: the ha-auth.test.mjs DPAPI check, the pilot scripts and their tests under Windows (the scripts require PowerShell 7), and the first CI run.
+### UI-22 Settings and Overview controls
+
+The Angular Settings and Overview forms share buttons, labelled fields, spacing and focus tokens. The first-panel choice exposes its pressed state on the native button. Camera pairing, display management and the pinned-camera controls use the same controls. Layout and camera grants retain their storage formats. The settings, grant and camera pin checks failed against the previous UI.
+
+Isolated Chrome at 320, 390 and 1280 CSS pixels showed no horizontal scrolling in Settings. With all three customization panels open, buttons and selectors measured at least 44 px. Phone checks used dark mode and desktop checks used light mode. Physical Pi verification stays open.
+
 ### OPS-03 trusted camera displays
 
 The Local camera pairing form defaults to one temporary tab. **Trust this display** approves the current browser profile for the host's permitted cameras. **Remove camera access** deletes that approval. See [operator steps and recovery](web/src/features/cameras/README.md#local-camera-pilot-access). The display feature is loopback-only. OPS-03a covers management from another browser on the host.

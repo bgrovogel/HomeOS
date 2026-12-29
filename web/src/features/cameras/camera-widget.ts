@@ -7,6 +7,8 @@ import {
 	signal,
 } from "@angular/core";
 import * as v from "valibot";
+import { Button } from "../../shared/ui/button";
+import { Field } from "../../shared/ui/field";
 import { watchCameraTrust } from "./camera-pilot-proof";
 import {
 	type CameraShortcut,
@@ -36,7 +38,7 @@ function loadPins() {
 /** Shows the cameras pinned to this Overview on a paired browser. */
 @Component({
 	selector: "homeos-camera-widget",
-	imports: [LocalCameraThumbnail],
+	imports: [Button, Field, LocalCameraThumbnail],
 	templateUrl: "./camera-widget.html",
 	styleUrl: "./camera-widget.css",
 })
