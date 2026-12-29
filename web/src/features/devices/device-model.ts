@@ -9,7 +9,13 @@ const entityShape = v.strictObject({
 	native: v.boolean(),
 });
 const snapshotShape = v.strictObject({
-	status: v.picklist(["disconnected", "connecting", "updated", "stale"]),
+	status: v.picklist([
+		"disconnected",
+		"connecting",
+		"updated",
+		"stale",
+		"relink",
+	]),
 	updatedAt: v.nullable(v.string()),
 	accountLinking: v.boolean(),
 	manualToken: v.optional(v.boolean(), false),
@@ -49,6 +55,7 @@ export function statusText(
 	if (snapshot.status === "updated" && snapshot.updatedAt)
 		return `Updated ${format(snapshot.updatedAt)}`;
 	if (snapshot.status === "stale") return staleText;
+	if (snapshot.status === "relink") return "Connect Home Assistant again";
 	return snapshot.status === "connecting" ? "Connecting" : "Disconnected";
 }
 

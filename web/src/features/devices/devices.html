@@ -36,6 +36,18 @@
 			<a href="#settings/home-assistant">Manage connection</a>
 		</p>
 		<p class="readonly">Device states are read-only here.</p>
+		@if (relink()) {
+			<div class="banner">
+				<hos-status-message
+					>HomeOS can no longer read the saved connection</hos-status-message
+				>
+				<div class="banner-actions">
+					<a class="settings-link" href="#settings/home-assistant"
+						>Connect Home Assistant again</a
+					>
+				</div>
+			</div>
+		}
 		@if (stale()) {
 			<div class="banner">
 				<hos-status-message>Sync failed · data may be stale</hos-status-message>

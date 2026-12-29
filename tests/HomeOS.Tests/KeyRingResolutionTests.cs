@@ -164,6 +164,31 @@ public sealed class KeyRingResolutionTests
     }
 
     [Test]
+    public void LinkToATargetThatDoesNotExistYetIsRejected()
+    {
+        // Arrange
+        DirectoryInfo scratch = Scratch();
+        string link = Path.Combine(scratch.FullName, "link");
+        try
+        {
+            try { File.CreateSymbolicLink(link, Path.Combine(scratch.FullName, "not-yet")); }
+            catch (Exception failure) when (failure is UnauthorizedAccessException or IOException or PlatformNotSupportedException)
+            {
+                Assert.Ignore("This account cannot create symbolic links here.");
+            }
+
+            // Act and Assert
+            Assert.That(() => KeyRing.Resolve(Path.Combine(link, "ring"), Database, Root), Throws.InvalidOperationException.With.Message.Contains("symbolic link"),
+                "A link that is waiting for its target can send the keys anywhere later.");
+        }
+        finally
+        {
+            File.Delete(link);
+            scratch.Delete(true);
+        }
+    }
+
+    [Test]
     public void OrdinaryDirectoryOutsideAnyRepositoryIsAccepted()
     {
         // Arrange

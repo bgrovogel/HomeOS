@@ -68,7 +68,8 @@ internal static class KeyRing
     {
         for (DirectoryInfo? folder = new(directory); folder is not null; folder = folder.Parent)
         {
-            if (folder.Exists && folder.LinkTarget is not null) return true;
+            // A link whose target is missing does not "exist" but still redirects whatever is written later.
+            if (folder.LinkTarget is not null) return true;
         }
 
         return false;

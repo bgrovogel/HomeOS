@@ -107,7 +107,8 @@ internal sealed partial class HomeAssistantMonitor(HomeAssistantLinkStore store,
         }
         catch (CryptographicException)
         {
-            current = current with { Status = "stale", ConnectionMethod = method };
+            // Retrying cannot bring back a lost key, so say what will fix it.
+            current = current with { Status = "relink", ConnectionMethod = method };
             LogUndecryptable(logger, "refresh", profile.Household);
         }
         catch (Exception error) when (!token.IsCancellationRequested && error is HttpRequestException or TaskCanceledException

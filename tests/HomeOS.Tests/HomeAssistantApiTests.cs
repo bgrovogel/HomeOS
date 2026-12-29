@@ -663,12 +663,15 @@ public sealed class HomeAssistantApiTests
             await using var second = new HomeAssistantHost(fake, profile: "Local", database: database, household: household,
                 keys: new EphemeralDataProtectionProvider(), logs: logs);
             using HttpClient restarted = second.CreateClient();
-            JsonElement snapshot = await AwaitStatusAsync(restarted, "stale");
+            JsonElement snapshot = await AwaitStatusAsync(restarted, "relink");
+            int readsWhileUnreadable = fake.Requests.Count;
+            using HttpResponseMessage relinked = await LinkTokenAsync(restarted);
+            JsonElement recovered = await AwaitStatusAsync(restarted, "updated");
 
             // Assert
             using (Assert.EnterMultipleScope())
             {
-                Assert.That(fake.Requests, Has.Count.EqualTo(reads), "An undecryptable token is never sent.");
+                Assert.That(readsWhileUnreadable, Is.EqualTo(reads), "An undecryptable token is never sent.");
                 Assert.That(logs.Lines, Has.Some.Contains("could not be decrypted"), "The lost key should be diagnosed.");
                 Assert.That(string.Join('\n', logs.Lines), Does.Not.Contain("CfDJ8").And.Not.Contain("ha.test"),
                     "The diagnostic must not include ciphertext or the server address.");

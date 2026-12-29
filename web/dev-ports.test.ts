@@ -76,11 +76,9 @@ describe("preview ports", () => {
 		expect(port, `${value} is a valid port`).toBe(Number(value));
 	});
 
-	it.each(["0", "65536", "-1", "51.87", "abc", "5187a", " "])(
+	it.each(["0", "65536", "-1", "51.87", "abc", "5187a"])(
 		"rejects the invalid port %j",
 		(value) => {
-			// Arrange
-			if (value.trim() === "") return;
 			// Act, Assert
 			expect(
 				() => readPort("HOMEOS_WEB_PORT", 5188, { HOMEOS_WEB_PORT: value }),
@@ -89,10 +87,10 @@ describe("preview ports", () => {
 		},
 	);
 
-	it("treats an empty override as unset", () => {
+	it.each(["", " "])("treats the blank override %j as unset", (value) => {
 		// Arrange, Act
-		const port = readPort("HOMEOS_WEB_PORT", 5188, { HOMEOS_WEB_PORT: "" });
+		const port = readPort("HOMEOS_WEB_PORT", 5188, { HOMEOS_WEB_PORT: value });
 		// Assert
-		expect(port, "An empty HOMEOS_WEB_PORT must keep the default").toBe(5188);
+		expect(port, "A blank HOMEOS_WEB_PORT must keep the default").toBe(5188);
 	});
 });
