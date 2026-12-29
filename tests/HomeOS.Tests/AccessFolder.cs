@@ -16,7 +16,7 @@ internal sealed class AccessFolder : IDisposable
 
     public DeviceStore Devices() => new(Profile, keys, Clock);
 
-    public PairingCodes Codes() => new(Profile, Clock);
+    public PairingCodes Codes() => new(Profile, keys, Clock);
 
     public void Dispose() => System.IO.Directory.Delete(Directory, true);
 }

@@ -113,4 +113,28 @@ public sealed class DeviceStoreTests
             Assert.That(stored, Does.Not.Contain(secret), "The stored list must not give away a usable secret.");
         }
     }
+
+    [Test]
+    public async Task AChangeWaitsForAnotherProcessToFinishWithTheList()
+    {
+        // Arrange
+        using AccessFolder folder = new();
+        DeviceStore store = folder.Devices();
+        store.Add("Phone");
+        string held = Directory.GetFiles(folder.Directory, "devices-*.lock").Single();
+        Task removal;
+
+        // Act
+        using (new FileStream(held, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            removal = Task.Run(store.RemoveAll);
+            await Task.Delay(300);
+            Assert.That(removal.IsCompleted, Is.False, "A change must not overlap another process's read and write.");
+        }
+
+        await removal.WaitAsync(TimeSpan.FromSeconds(10));
+
+        // Assert
+        Assert.That(store.All(), Is.Empty, "The removal should apply once the list is free.");
+    }
 }

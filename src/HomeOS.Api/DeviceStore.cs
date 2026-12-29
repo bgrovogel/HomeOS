@@ -23,7 +23,11 @@ internal sealed class DeviceStore(HostingProfile profile, IDataProtectionProvide
     {
         string secret = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24));
         DateTimeOffset now = clock.GetUtcNow();
-        lock (sync) Save([.. Load(), new PairedDevice(Guid.NewGuid(), name, Digest(secret), now, now)]);
+        lock (sync)
+        {
+            using FileStream held = Hold();
+            Save([.. Load(), new PairedDevice(Guid.NewGuid(), name, Digest(secret), now, now)]);
+        }
         return secret;
     }
 
@@ -35,6 +39,7 @@ internal sealed class DeviceStore(HostingProfile profile, IDataProtectionProvide
         DateTimeOffset now = clock.GetUtcNow();
         lock (sync)
         {
+            using FileStream held = Hold();
             List<PairedDevice> devices = Load();
             int index = devices.FindIndex(device => device.Digest == digest);
             if (index < 0 || now - devices[index].LastSeen >= Lapse) return null;
@@ -50,13 +55,18 @@ internal sealed class DeviceStore(HostingProfile profile, IDataProtectionProvide
 
     internal IReadOnlyList<PairedDevice> All()
     {
-        lock (sync) return Load();
+        lock (sync)
+        {
+            using FileStream held = Hold();
+            return Load();
+        }
     }
 
     internal bool Remove(Guid id)
     {
         lock (sync)
         {
+            using FileStream held = Hold();
             List<PairedDevice> devices = Load();
             if (devices.RemoveAll(device => device.Id == id) == 0) return false;
             Save(devices);
@@ -66,8 +76,14 @@ internal sealed class DeviceStore(HostingProfile profile, IDataProtectionProvide
 
     internal void RemoveAll()
     {
-        lock (sync) Save([]);
+        lock (sync)
+        {
+            using FileStream held = Hold();
+            Save([]);
+        }
     }
+
+    private FileStream Hold() => AccessLock.Take(Path.ChangeExtension(path, ".lock"));
 
     private static string Digest(string secret) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(secret)));
 
@@ -86,7 +102,6 @@ internal sealed class DeviceStore(HostingProfile profile, IDataProtectionProvide
 
     private void Save(List<PairedDevice> devices)
     {
-        Directory.CreateDirectory(profile.KeyRingDirectory);
         string staging = path + ".pending";
         using (var file = new FileStream(staging, FileMode.Create, FileAccess.Write, FileShare.None))
         {

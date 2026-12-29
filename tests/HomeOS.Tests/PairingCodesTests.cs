@@ -108,4 +108,19 @@ public sealed class PairingCodesTests
         // Assert
         Assert.That(redeemed, Is.False, "An expired code should be gone for good.");
     }
+
+    [Test]
+    public void TheCodeCannotBeWorkedOutFromItsFile()
+    {
+        // Arrange
+        using AccessFolder folder = new();
+
+        // Act
+        string code = folder.Codes().Issue();
+        string stored = File.ReadAllText(Directory.GetFiles(folder.Directory, "pairing-*.code").Single());
+        string digest = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(code)));
+
+        // Assert
+        Assert.That(stored, Does.Not.Contain(digest).And.Not.Contain("Digest"), "Eight digits are too few to store unencrypted.");
+    }
 }

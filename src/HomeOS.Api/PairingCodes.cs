@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -8,19 +9,24 @@ namespace HomeOS.Api;
 /// <summary>
 /// The one-time code that pairs a device. It lives in a file so the command line can issue one for a running hub.
 /// </summary>
-internal sealed class PairingCodes(HostingProfile profile, TimeProvider clock)
+internal sealed class PairingCodes(HostingProfile profile, IDataProtectionProvider keys, TimeProvider clock)
 {
     private const int AllowedFailures = 5;
     private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(5);
 
     private readonly Lock sync = new();
     private readonly string path = Path.Combine(profile.KeyRingDirectory, $"pairing-{profile.Household:N}.code");
+    private readonly IDataProtector protector = keys.CreateProtector("HomeOS.PairingCode.v1", profile.Household.ToString("N"));
 
     /// <summary>Replaces any outstanding code with a new eight-digit one.</summary>
     internal string Issue()
     {
         string code = RandomNumberGenerator.GetInt32(100_000_000).ToString("D8", CultureInfo.InvariantCulture);
-        lock (sync) Save(new PairingCode(Digest(code), clock.GetUtcNow() + Lifetime, 0));
+        lock (sync)
+        {
+            using FileStream held = Hold();
+            Save(new PairingCode(Digest(code), clock.GetUtcNow() + Lifetime, 0));
+        }
         return code;
     }
 
@@ -29,6 +35,7 @@ internal sealed class PairingCodes(HostingProfile profile, TimeProvider clock)
     {
         lock (sync)
         {
+            using FileStream held = Hold();
             if (Load() is not { } outstanding) return false;
             DateTimeOffset now = clock.GetUtcNow();
             // A clock set back past the moment of issue also cancels the code.
@@ -59,17 +66,16 @@ internal sealed class PairingCodes(HostingProfile profile, TimeProvider clock)
     {
         try
         {
-            return JsonSerializer.Deserialize<PairingCode>(File.ReadAllBytes(path));
+            return JsonSerializer.Deserialize<PairingCode>(protector.Unprotect(File.ReadAllBytes(path)));
         }
-        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or JsonException)
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or CryptographicException or JsonException)
         {
             return null;
         }
     }
 
-    private void Save(PairingCode code)
-    {
-        Directory.CreateDirectory(profile.KeyRingDirectory);
-        File.WriteAllBytes(path, JsonSerializer.SerializeToUtf8Bytes(code));
-    }
+    private void Save(PairingCode code) =>
+        File.WriteAllBytes(path, protector.Protect(JsonSerializer.SerializeToUtf8Bytes(code)));
+
+    private FileStream Hold() => AccessLock.Take(Path.ChangeExtension(path, ".lock"));
 }
