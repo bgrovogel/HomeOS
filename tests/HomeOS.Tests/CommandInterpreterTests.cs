@@ -20,6 +20,9 @@ public sealed class CommandInterpreterTests
     [TestCase("set a timer for 24 hours", 86400, null)]
     [TestCase("Set a TIMER for 1 sec", 1, null)]
     [TestCase("set a timer for fifty-nine minutes", 3540, null)]
+    [TestCase("set a timer for thirty seconds", 30, null)]
+    [TestCase("set a timer for forty minutes", 2400, null)]
+    [TestCase("set a timer for sixty seconds", 60, null)]
     public void StartsTimersFromLegacyPhrases(string text, int seconds, string? name)
     {
         // Arrange
@@ -36,6 +39,21 @@ public sealed class CommandInterpreterTests
             Assert.That(intent.TimerName, Is.EqualTo(name), "Only a called or named phrase should name the timer.");
             Assert.That(intent.Message, Is.Null, "A valid timer needs no guidance.");
         }
+    }
+
+    // As in the legacy grammar, "a" and "an" read as the number one wherever a number is spoken.
+    [TestCase("schedule call today at a pm")]
+    [TestCase("schedule call today at an pm")]
+    public void ReadsAnArticleAsOneInAClockTime(string text)
+    {
+        // Arrange
+        string command = text;
+
+        // Act
+        CommandIntent intent = CommandInterpreter.Interpret(command, Today);
+
+        // Assert
+        Assert.That(intent.Time, Is.EqualTo(new TimeOnly(13, 0)), "The article should read as one o'clock.");
     }
 
     [TestCase("Set a timer for 25 hours")]
@@ -65,6 +83,7 @@ public sealed class CommandInterpreterTests
     [TestCase("")]
     [TestCase("   ")]
     [TestCase("add soap to the hardware list")]
+    [TestCase("add , to list")]
     [TestCase("schedule tomorrow")]
     [TestCase("create recital 2028-02-30")]
     [TestCase("create recital 2028-13-01")]
