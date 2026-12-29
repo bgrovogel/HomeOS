@@ -217,4 +217,47 @@ public sealed class CommandInterpreterTests
         // Assert
         Assert.That(intent, Is.EqualTo(new CommandIntent(CommandKind.Device, DeviceRefusal)), "Device control is not available from commands.");
     }
+
+    [TestCase("Can you turn on the lights")]
+    [TestCase("could you unlock the front door?")]
+    [TestCase("Hey HomeOS, can you please turn off the fan")]
+    [TestCase("Please lock the back door")]
+    [TestCase("start the vacuum")]
+    [TestCase("arm the alarm")]
+    [TestCase("disarm the alarm")]
+    [TestCase("raise the blinds")]
+    [TestCase("set the lights to 50%")]
+    [TestCase("set the AC to 68")]
+    [TestCase("activate scene movie night")]
+    [TestCase("run the sprinklers")]
+    [TestCase("ｔｕｒｎ ｏｎ the lights")]
+    [TestCase("TURN\u00a0ON the Lights")]
+    [TestCase("Lock the door and add milk to my grocery list")]
+    public void RefusesPoliteAndOtherWordingsOfDeviceCommands(string text)
+    {
+        // Arrange
+        string command = text;
+
+        // Act
+        CommandIntent intent = CommandInterpreter.Interpret(command, Today);
+
+        // Assert
+        Assert.That(intent, Is.EqualTo(new CommandIntent(CommandKind.Device, DeviceRefusal)), "A device request should say that nothing was sent.");
+    }
+
+    [TestCase("add unlock the front door to my grocery list", CommandKind.Groceries)]
+    [TestCase("schedule unlock the front door tomorrow at 5 PM", CommandKind.NewEvent)]
+    [TestCase("start a timer for 5 minutes", CommandKind.Timer)]
+    [TestCase("set a timer for 10 minutes called lights", CommandKind.Timer)]
+    public void KeepsDeviceWordsInsideOtherRequestsHarmless(string text, CommandKind expected)
+    {
+        // Arrange
+        string command = text;
+
+        // Act
+        CommandIntent intent = CommandInterpreter.Interpret(command, Today);
+
+        // Assert
+        Assert.That(intent.Kind, Is.EqualTo(expected), "A device word inside a list item or a title is only text.");
+    }
 }
