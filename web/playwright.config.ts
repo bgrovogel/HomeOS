@@ -7,7 +7,21 @@ const webUrl = `http://127.0.0.1:${webPort()}`;
 export default defineConfig({
 	testMatch: ["preview.spec.ts", "e2e/**/*.spec.ts"],
 	retries: 0,
+	// Prints each test's duration, so a hosted timeout can be traced to what was slow.
+	reporter: "list",
 	use: { baseURL: webUrl, channel: "chrome" },
+	// Hosted runners render WebGL on the CPU, which starves tests running beside it.
+	// The WebGL tests therefore run one at a time and, in CI, after the others.
+	// Locally there is no dependency, so filtering to one test runs only that test.
+	projects: [
+		{ name: "app", grepInvert: /3D house/ },
+		{
+			name: "webgl",
+			grep: /3D house/,
+			dependencies: process.env.CI ? ["app"] : [],
+			workers: 1,
+		},
+	],
 	webServer: [
 		{
 			env: {
