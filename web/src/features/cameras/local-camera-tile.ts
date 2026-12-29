@@ -62,6 +62,7 @@ export class LocalCameraTile {
 		viewChild.required<ElementRef<HTMLVideoElement>>("player");
 	protected readonly status = signal("Ready");
 	protected readonly watching = signal(false);
+	protected readonly connecting = signal(false);
 	protected readonly snapshot = signal("");
 	protected readonly showingImages = signal(false);
 	protected readonly canRetry = signal(false);
@@ -89,9 +90,14 @@ export class LocalCameraTile {
 		const attempt = new AbortController();
 		this.request = attempt;
 		this.watching.set(true);
+		this.connecting.set(true);
 		this.status.set("Connecting to live camera…");
 		this.waitForFrame(attempt);
 		try {
+			// Fetch the shared script while the host negotiates the feed.
+			const playerReady = this.camera().live
+				? loadPlayer().catch(() => null)
+				: null;
 			await this.playback.open(attempt.signal, () =>
 				this.request === attempt
 					? this.closeStream("Replaced by another camera.")
@@ -121,9 +127,9 @@ export class LocalCameraTile {
 				return;
 			}
 			const { playlist } = v.parse(streamShape, await response.json());
-			const Player = await loadPlayer();
+			const Player = await playerReady;
 			if (this.request !== attempt || attempt.signal.aborted) return;
-			if (!Player.isSupported()) throw new Error();
+			if (!Player?.isSupported()) throw new Error();
 			const stream = new Player({
 				lowLatencyMode: false,
 				xhrSetup: (xhr, address) => {
@@ -160,6 +166,7 @@ export class LocalCameraTile {
 		player.addEventListener(
 			"playing",
 			() => {
+				this.connecting.set(false);
 				this.status.set("Live video");
 				progress();
 				player.addEventListener("timeupdate", progress, {
@@ -230,6 +237,7 @@ export class LocalCameraTile {
 	private showImage(frame: Blob, attempt: AbortController) {
 		if (attempt.signal.aborted) return;
 		this.waitForFrame(attempt);
+		this.connecting.set(false);
 		this.setStill(frame);
 		this.showingImages.set(true);
 		this.status.set("Live images");
@@ -242,6 +250,7 @@ export class LocalCameraTile {
 	}
 
 	private disposePlayback() {
+		this.connecting.set(false);
 		clearTimeout(this.deadline);
 		this.stream?.destroy();
 		this.stream = undefined;

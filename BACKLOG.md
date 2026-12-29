@@ -239,6 +239,7 @@ After connection visibility in MIG-15, verify one authorized live Protect feed i
 - [ ] CAM-07 Offer PTZ presets and controls where supported
 - [ ] CAM-08 Surface authorized Protect event history and playback links
 - [ ] CAM-09 Enforce camera visibility by user and screen including guest and idle modes
+- [ ] **CAM-10** [Slow or stale-looking feeds](https://github.com/bgrovogel/HomeOS/issues/141). The wall now loads the video player while it requests a stream and keeps the preview visible until playback. Measure startup time and delay per camera and view on the target devices before closing. [Startup verification](MIGRATION.md#cam-10-camera-startup).
 
 <a id="map"></a>
 

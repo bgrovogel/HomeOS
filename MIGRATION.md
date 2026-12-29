@@ -134,6 +134,12 @@ The first API test reproduced a one-hour cookie and the browser test lacked a tr
 
 The Cameras route uses the full space inside the shell and page padding. The paired Playwright fixture reproduced the old 1456 px wall in 2224 px of usable space at 2560 × 1305. After the change both viewport checks passed, with two columns on desktop and one at 390 × 844, without horizontal scrolling. UI-10 remains open for the broader large-text and display checks.
 
+### CAM-10 camera startup
+
+An isolated Chrome comparison used a generated moving canvas, a 1.2 s relay delay and an 800 ms script delay. At 390 px and 1440 px, a click reached the playing state in 2.43 s and 2.31 s on the prior build, then 1.73 s and 1.73 s with overlapping requests. Both new views kept the preview visible at 420 ms. These single samples exercise browser scheduling only.
+
+With a synthetic Local wall, holding the relay response blocked the player download before this fix. The regression checks that player loading can proceed while the stream request is pending, that the existing preview stays visible and that playback replaces it. [Issue #141](https://github.com/bgrovogel/HomeOS/issues/141) remains open for timing measurements on the target cameras and displays.
+
 ### CAM-04 live verification
 
 The paired Local pilot on the merged build from PR #119 played a real approved HLS stream for over 40 seconds. The playback clock and decoded frame count advanced beyond the initial 30-second deadline. Pausing only the browser player stopped progress. The tile released the relay, showed a labeled snapshot that decoded successfully after 30.9 seconds, and resumed advancing video on **Retry live**. Closing released the new relay and the test pairing was revoked. No footage or private inventory was added to Git.
