@@ -5,9 +5,11 @@ import {
 	effect,
 	inject,
 	signal,
+	untracked,
 } from "@angular/core";
 import * as v from "valibot";
 import { profileOwners } from "../../core/hosting";
+import { whileVisible } from "../../core/live";
 import { Avatar } from "../../shared/ui/avatar";
 import { Button } from "../../shared/ui/button";
 import { Card } from "../../shared/ui/card";
@@ -64,6 +66,7 @@ export class Rewards {
 	protected readonly action = signal<Action | null>(null);
 	protected readonly error = signal("");
 	private readonly revision = signal(0);
+	private shown = "";
 	private readonly lifecycle = new AbortController();
 
 	constructor() {
@@ -74,6 +77,9 @@ export class Rewards {
 			const request = new AbortController();
 			cleanup(() => request.abort());
 			void this.load(owner, request.signal);
+		});
+		whileVisible(() => {
+			if (!this.busy() && !untracked(this.loading)) this.retry();
 		});
 	}
 
@@ -182,9 +188,13 @@ export class Rewards {
 	}
 
 	private async load(owner: string, signal: AbortSignal) {
-		this.loading.set(true);
-		this.error.set("");
-		this.board.set(null);
+		// A repeat of the profile on screen refreshes in place, keeping any message.
+		const repeat = this.shown === owner && untracked(this.board) !== null;
+		if (!repeat) {
+			this.loading.set(true);
+			this.error.set("");
+			this.board.set(null);
+		}
 		try {
 			const response = await fetch(
 				`${endpoint}?${new URLSearchParams({ owner })}`,
@@ -195,10 +205,13 @@ export class Rewards {
 			);
 			if (!response.ok) throw new Error();
 			const board = v.parse(boardShape, await response.json());
-			if (!signal.aborted) this.board.set(board);
+			if (!signal.aborted) {
+				this.shown = owner;
+				this.board.set(board);
+			}
 			await this.loadBalances(signal);
 		} catch {
-			if (!signal.aborted) this.error.set("Could not load rewards.");
+			if (!signal.aborted && !repeat) this.error.set("Could not load rewards.");
 		} finally {
 			if (!signal.aborted) this.loading.set(false);
 		}

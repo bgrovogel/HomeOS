@@ -8,7 +8,7 @@ Updated December 28, 2026 (America/Chicago). The reference build is main at `9f2
 
 | Status | Meaning |
 | --- | --- |
-| Migrated | The owning MIG item is checked in MIGRATION.md and the new code and tests are present on this branch |
+| Migrated | The owning MIG or backlog item is checked in MIGRATION.md and the new code and tests are present on this branch |
 | Partial | Some of the behavior exists. The note names the gap |
 | Not started | The owning MIG item is open and nothing exists yet |
 | Unassigned | No MIG item owns it. It needs a decision from Brandon: migrate or drop |
@@ -21,10 +21,10 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 
 | Status | Rows |
 | --- | ---: |
-| Migrated | 29 |
-| Partial | 26 |
+| Migrated | 31 |
+| Partial | 25 |
 | Not started | 1 |
-| Unassigned | 6 |
+| Unassigned | 5 |
 | Unknown | 1 |
 | Not applicable | 2 |
 | Total | 65 |
@@ -46,7 +46,7 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 | A11 | Home Assistant state summary into groups, refreshed every 30 seconds | `entities.mjs`, `server.mjs` | The Home Assistant monitor groups and formats entities and refreshes every 30 seconds. | MIG-15 | Partial | Verified on a synthetic provider. Browsers get opaque device identifiers, never camera entity IDs. Household verification waits for pilot authorization. |
 | A12 | Legacy checks: `npm test` (lint, calendar-feed and ha-auth unit tests, mutation, calendar and meals browser tests on port 4199) | `package.json`, `*.test.mjs`, `mutate.mjs` | NUnit, Vitest, Playwright and Stryker through `Verify.ps1` | MIG-02, QA-01 to QA-04 | Not applicable | Both suites run until legacy is retired (MIG-19) |
 | A13 | Per-launch access code: only the browser the launcher opened can use the dashboard | `access.mjs`, `server.mjs`, `Start-HomeOS.cmd` | None. Any program or browser profile on this computer can call the Local API. Only the camera pilot requires pairing | #9 | Unassigned | Legacy has this and the new app does not. Issue #9 tracks it. Decide before cutover |
-| A14 | Open screens pick up other screens' changes: re-syncs every 10 seconds while visible | `Household.html` (`sync`) | Calendar reloads every 10 minutes and devices every 10 seconds. Groceries, Meals, Chores, Rewards and overview cards update only when opened or reloaded | None | Unassigned | A wall screen does not show a grocery added on a phone until reload (#135). Decide before cutover |
+| A14 | Open screens pick up other screens' changes: re-syncs every 10 seconds while visible | `Household.html` (`sync`) | Open screens refresh every 10 seconds while visible. A screen with an open editor or review waits | UI-20 | Migrated | A failed background refresh keeps the last result, and only the calendar says so (#135) |
 
 ## Calendar
 
@@ -57,7 +57,7 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 | B3 | Edit one occurrence creates an independent event. Removing one occurrence skips that date | `Household.html` | Occurrence-scoped update and delete in the editor | MIG-07 | Migrated |  |
 | B4 | Day, week and month views with Sunday or Monday start, remembered in the browser | `Household.html` (`calendarMode`, `renderCalendar`) | Agenda views with preferences saved in browser storage | MIG-06 | Migrated | The legacy app remembers the choice per profile. Per-profile scoping in the new app is not documented |
 | B5 | Owner filters with profile colors | `Household.html`, `shell.js` | Colored profile filters | MIG-06, MIG-11a | Migrated |  |
-| B6 | Overview shows today's recurring appointments | `Household.html` | Calendar panel on the overview, which opens on today | MIG-10 | Partial | Opens on today and includes repeats. The day does not advance on a screen left open past midnight, so it keeps showing yesterday. Legacy moves to the new day on its next sync (#136) |
+| B6 | Overview shows today's recurring appointments | `Household.html` | Calendar panel on the overview, which opens on today | MIG-10 | Migrated | Opens on today, includes repeats and moves to the new day at midnight (#136, UI-21) |
 | B7 | Read-only subscriptions with stale warnings and last good snapshot | `Household.html`, `server.mjs`, `calendar-feed.mjs` | Calendar subscriptions, `/api/v1/calendar/feeds` status, offline ICS file import | MIG-08a, MIG-08b | Migrated | Past week to 92 days ahead. Offline recovery of stale feeds is a MIG-18 check still to be run on a candidate build |
 | B8 | Weather tile on the overview with a link to the 3D house | `Household.html` | House & weather overview card | MIG-10 | Partial | The new card links to Devices, not to the 3D house. Verified on synthetic weather data only |
 
@@ -150,7 +150,7 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 2. **F2 tile styling, E7 overview grocery entry, C1 accent colors and G9 Home Assistant links.** Accept the differences or finish them before cutover.
 3. **A7, H2 speech.** MIG-14 replaced Windows System.Speech with on-device browser recognition. Whether Chromium on the Pi offers it is not verified.
 4. **A13 access code and A6, G1, G2 Home Assistant.** The new API has no replacement for the legacy launch code (#9). Home Assistant still needs a rehearsal against a real server.
-5. **A14 live updates and B6 day rollover.** A screen left open shows out-of-date lists and, after midnight, the wrong day. **I4 standalone offline page** also needs a release decision.
+5. **I4 standalone offline page** needs a release decision.
 6. **A1, J2, J3 production host.** The target host, startup after reboot, the HA VM, backup location and retention are not defined anywhere in the repository.
 7. **A4, A9 live data.** Only household names, calendar events and profile colors have staging converters. The other sections are consumed by their owning modules. Live conversion needs Brandon's approval (MIG-19).
 8. **J4 Pi behavior** has not been run. Physical Pi evidence is still needed.

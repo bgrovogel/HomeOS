@@ -183,6 +183,8 @@ Within each stage, take one user-visible improvement or defect at a time. Keep b
 - [x] UI-17 Migrate Meals and Lists to Direction D Soft Violet (issue #103). Slice 3c of the owner-directed UI overhaul: week plan, plan dinner, shopping review, recipe dialogs and the shared grocery list, with the existing dinner, recipe and grocery journeys kept. PR #105 merged with passing CI.
 - [x] UI-18 Migrate Devices to Direction D Soft Violet (issue #104). Slice 3d of the owner-directed UI overhaul: Devices heading, entity cards, category chips, favorites, stale and empty states, Overview device summaries and the Home Assistant Settings card, with the existing search, filter, favorite and connection journeys kept. PR #106 merged with passing CI.
 - [x] UI-19 Migrate House and Cameras to Direction D Soft Violet (issue #107). Slice 3e of the owner-directed UI overhaul: House view, room control, whole-home panels, camera tiles, viewer Retry/Close and Arrange cameras, with the existing simulated house and camera journeys kept. PR #109 merged with passing CI. The 2D plan label overlap (#111) is fixed by shortening the three bedroom names on the plan only; a browser test checks that each name fits its room at three screen sizes.
+- [x] UI-20 Open screens pick up other screens' changes every ten seconds while visible (#135). A failed background refresh keeps the last result; only the calendar says so.
+- [x] UI-21 Screens left open past midnight move to the new day; a day chosen on purpose stays (#136).
 
 <a id="voice"></a>
 

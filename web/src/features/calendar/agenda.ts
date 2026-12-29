@@ -10,6 +10,7 @@ import {
 } from "@angular/core";
 import * as v from "valibot";
 import { hosting, profileOwners } from "../../core/hosting";
+import { followToday, householdDay, whileVisible } from "../../core/live";
 import { Avatar } from "../../shared/ui/avatar";
 import { Button } from "../../shared/ui/button";
 import { personSlotFor } from "../../shared/ui/person";
@@ -71,11 +72,9 @@ export class Agenda {
 	]);
 	private readonly people = inject(profileOwners);
 	protected readonly settings = signal(preferences(this.key));
-	protected readonly day = signal(
-		this.demo
-			? "2028-02-29"
-			: new Intl.DateTimeFormat("sv-SE").format(new Date()),
-	);
+	/** The household's current local date, or the sample leap day in Development. */
+	protected readonly today = householdDay(this.demo);
+	protected readonly day = signal(this.today());
 	protected readonly entries = signal<ReturnType<typeof parseAgenda>>([]);
 	protected readonly grouped = computed(() =>
 		this.entries().reduce((groups, item) => {
@@ -97,12 +96,6 @@ export class Agenda {
 	protected formatDay(day: string) {
 		return this.formatter.format(new Date(day));
 	}
-	/** Returns the household's current local date, or the sample leap day in Development. */
-	protected today() {
-		return this.demo
-			? "2028-02-29"
-			: new Intl.DateTimeFormat("sv-SE").format(new Date());
-	}
 	protected readonly dates = computed(() =>
 		visibleDays(
 			{ day: this.day(), mode: this.settings().mode },
@@ -110,15 +103,11 @@ export class Agenda {
 		),
 	);
 	protected readonly reload = signal(0);
+	private shown = "";
 
 	constructor() {
-		effect((cleanup) => {
-			const timer = setInterval(
-				() => this.reload.update((version) => version + 1),
-				600000,
-			);
-			cleanup(() => clearInterval(timer));
-		});
+		whileVisible(() => this.reload.update((version) => version + 1));
+		followToday(this.today, this.day);
 		effect(() => {
 			const settings = this.settings();
 			try {
@@ -188,8 +177,12 @@ export class Agenda {
 		}
 	}
 	private async load(query: URLSearchParams, signal: AbortSignal) {
-		this.entries.set([]);
-		this.message.set("Loading…");
+		// A repeat of the period on screen refreshes in place, without blanking it.
+		const repeat = this.shown === query.toString();
+		if (!repeat) {
+			this.entries.set([]);
+			this.message.set("Loading…");
+		}
 		try {
 			const response = await fetch(`/api/v1/calendar/agenda?${query}`, {
 				signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
@@ -197,10 +190,16 @@ export class Agenda {
 			if (!response.ok) throw new Error();
 			const result = parseAgenda(await response.json());
 			if (signal.aborted) return;
+			this.shown = query.toString();
 			this.entries.set(result);
 			this.message.set(result.length ? "" : "No events in this period.");
 		} catch {
-			if (!signal.aborted) this.message.set("Could not load the calendar.");
+			if (!signal.aborted)
+				this.message.set(
+					repeat
+						? "Could not refresh the calendar."
+						: "Could not load the calendar.",
+				);
 		}
 	}
 }
