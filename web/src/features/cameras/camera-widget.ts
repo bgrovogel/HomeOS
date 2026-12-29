@@ -7,6 +7,7 @@ import {
 	signal,
 } from "@angular/core";
 import * as v from "valibot";
+import { watchCameraTrust } from "./camera-pilot-proof";
 import {
 	type CameraShortcut,
 	openModeKey,
@@ -54,6 +55,11 @@ export class CameraWidget {
 
 	constructor() {
 		inject(DestroyRef).onDestroy(() => this.lifecycle.abort());
+		watchCameraTrust(this.lifecycle.signal, () => {
+			this.lifecycle.abort();
+			this.cameras.set([]);
+			this.status.set("unpaired");
+		});
 		void this.load();
 	}
 

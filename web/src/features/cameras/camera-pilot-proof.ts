@@ -1,4 +1,4 @@
-/** The tab-private key is independent of the port-shared browser cookie. */
+/** Origin-specific proof is independent of the port-shared HttpOnly cookie. */
 export const cameraProofKey = "homeos.cameraPilot.proof";
 
 export function createCameraProof() {
@@ -7,9 +7,23 @@ export function createCameraProof() {
 	).join("");
 }
 
+/** Other tabs must discard frames and open players as soon as display trust changes. */
+export function watchCameraTrust(signal: AbortSignal, invalidate: () => void) {
+	window.addEventListener(
+		"storage",
+		(event) => {
+			if (event.key === cameraProofKey || event.key === null) invalidate();
+		},
+		{ signal },
+	);
+}
+
 export function readCameraProof() {
 	try {
-		return sessionStorage.getItem(cameraProofKey);
+		return (
+			localStorage.getItem(cameraProofKey) ??
+			sessionStorage.getItem(cameraProofKey)
+		);
 	} catch {
 		return null;
 	}

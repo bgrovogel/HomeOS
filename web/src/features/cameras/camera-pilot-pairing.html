@@ -2,14 +2,21 @@
 	<h2 id="camera-access-heading">Camera pilot access</h2>
 	<p role="status">{{messages[state()]}}</p>
 	@if(state() === "unpaired"){
-		<p>Use the tab you paired before, or ask the host operator for a fresh code.</p>
-		<form (submit)="$event.preventDefault(); pair(code)">
+		<p>Enter a fresh one-time code from the HomeOS host.</p>
+		<form (submit)="$event.preventDefault(); pair(code, trust.checked)">
 			<label for="camera-pairing-code">One-time code</label>
 			<input id="camera-pairing-code" #code type="password" autocomplete="off" maxlength="48"
 				pattern="[0-9a-fA-F]{48}" required />
+			<label for="trust-camera-display">
+				<input #trust type="checkbox" id="trust-camera-display" aria-describedby="camera-trust-help" />
+				Trust this display
+			</label>
+			<p id="camera-trust-help">Anyone using this browser profile can view your cameras after a restart. Leave unchecked for one hour in this tab.</p>
 			<button type="submit" [disabled]="busy()">Pair this browser</button>
 		</form>
-	} @else if(state() === "paired"){
+	} @else if(state() === "paired" || state() === "trusted"){
+		@if(state() === "paired"){ <p>Temporary access lasts up to one hour in this tab.</p> }
+		<p>Removing access stops camera playback. A new code is required to pair again.</p>
 		<button type="button" (click)="revoke()" [disabled]="busy()">Remove camera access</button>
 	} @else if(state() === "unavailable"){
 		<button type="button" (click)="refresh()">Check again</button>

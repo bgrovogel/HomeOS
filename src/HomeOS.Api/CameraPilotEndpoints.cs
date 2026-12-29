@@ -23,8 +23,7 @@ internal static class CameraPilotEndpoints
             await relay.StopAsync(null).WaitAsync(context.RequestAborted);
             return Results.NoContent();
         });
-        routes.MapGet("/cameras", (HttpContext context, CameraPilotAccess access, CameraPilotRelay relay) =>
-            MediaAllowed(context, access) ? relay.DescribeAll() : Results.Unauthorized());
+        routes.MapGet("/cameras", Catalog);
         routes.MapPost("/cameras/{key}/images", ImageStreamAsync);
         routes.MapGet("/cameras/{key}/snapshot", (HttpContext context, string key, CameraPilotAccess access, CameraPilotRelay relay) =>
             RelayAsync(context, access, token => relay.SnapshotAsync(key, token)));
@@ -62,9 +61,9 @@ internal static class CameraPilotEndpoints
     private static IResult Pair(CameraPilotPairRequest body, HttpContext context, CameraPilotAccess access)
     {
         if (BrowserOrigin(context, write: true) is not { } origin) return Results.NotFound();
-        if (access.Pair(body.Code, origin, body.Proof) is not { } token) return Results.Unauthorized();
+        if (access.Pair(body.Code, origin, body.Proof, body.Trusted) is not { } token) return Results.Unauthorized();
         CookieOptions cookie = Cookie(context);
-        cookie.MaxAge = CameraPilotAccess.SessionLifetime;
+        cookie.MaxAge = body.Trusted ? CameraPilotAccess.DisplayCookieLifetime : CameraPilotAccess.SessionLifetime;
         context.Response.Cookies.Append(CookieName(context), token, cookie);
         return Results.NoContent();
     }
@@ -72,13 +71,32 @@ internal static class CameraPilotEndpoints
     private static IResult Read(HttpContext context, CameraPilotAccess access)
     {
         if (BrowserOrigin(context) is not { } origin) return Results.NotFound();
-        return MediaAllowed(context, access) ? Results.NoContent() : Results.Unauthorized();
+        return HasSession(context, access, origin) ? Results.NoContent() : Results.Unauthorized();
+    }
+
+    private static IResult Catalog(HttpContext context, CameraPilotAccess access, CameraPilotRelay relay)
+    {
+        if (BrowserOrigin(context) is not { } origin) return Results.Unauthorized();
+        return HasSession(context, access, origin) ? relay.DescribeAll() : Results.Unauthorized();
+    }
+
+    private static bool HasSession(HttpContext context, CameraPilotAccess access, string origin)
+    {
+        string? token = context.Request.Cookies[CookieName(context)];
+        string? proof = context.Request.Headers["X-HomeOS-Camera-Proof"];
+        if (token is null) return false;
+        if (!access.Trusted(token, origin, proof)) return access.AllowsMedia(token, origin, proof);
+        CookieOptions cookie = Cookie(context);
+        cookie.MaxAge = CameraPilotAccess.DisplayCookieLifetime;
+        context.Response.Cookies.Append(CookieName(context), token, cookie);
+        context.Response.Headers["X-HomeOS-Camera-Access"] = "trusted";
+        return true;
     }
 
     private static IResult Revoke(HttpContext context, CameraPilotAccess access, CameraPilotRelay relay)
     {
         if (BrowserOrigin(context, write: true) is not { } origin) return Results.NotFound();
-        if (!MediaAllowed(context, access, write: true) || !access.Revoke(context.Request.Cookies[CookieName(context)], origin)) return Results.Unauthorized();
+        if (!access.Revoke(context.Request.Cookies[CookieName(context)], origin, context.Request.Headers["X-HomeOS-Camera-Proof"])) return Results.Unauthorized();
         relay.StopAll();
         context.Response.Cookies.Delete(CookieName(context), Cookie(context));
         return Results.NoContent();

@@ -118,6 +118,12 @@ MIG-18 stays unchecked. This slice covers the parts that do not depend on MIG-15
 - CAM-04 (HLS). The synthetic player started successfully, then stopped advancing. The browser regression failed on main because the tile kept its live label. Playback progress now renews the deadline and a stationary clock triggers the existing snapshot and retry flow. The frozen video, tile rearrangement and third camera scenarios each passed three times in Chrome. Windows npm test passed. Verify.ps1 passed through 634 NUnit tests (two symlink skips), 92.96% mutation, 237 Vitest and 10 theme checks. The default browser run failed the appointment conflict and Rewards accessibility checks. Rewards failed again on rerun and four workers exposed Devices failures. All 214 browser tests passed with one worker. See the live verification below.
 
 - Pending CI/Windows: the ha-auth.test.mjs DPAPI check, the pilot scripts and their tests under Windows (the scripts require PowerShell 7), and the first CI run.
+### OPS-03 trusted camera displays
+
+The Local camera pairing form defaults to one temporary tab. **Trust this display** approves the current browser profile for the host's permitted cameras. **Remove camera access** deletes that approval. See [operator steps and recovery](web/src/features/cameras/README.md#local-camera-pilot-access). The display feature is loopback-only. Station permissions beyond cameras and remote lost-display removal are pending.
+
+The first API test reproduced a one-hour cookie and the browser test lacked a trust option. After the change the restart test advanced time by 15 days, reopened the host without an enrollment code and verified household isolation, proof checks and durable removal. A synthetic persistent Chrome profile survived a browser and API restart, lost its wall in a second tab on removal, and stayed unpaired after another restart. Local npm test and Verify.ps1 passed with 227 Playwright checks. This exercise covers browser and service restarts on Windows. The physical Pi gate remains open.
+
 ### UI-10 camera wall width
 
 The Cameras route uses the full space inside the shell and page padding. The paired Playwright fixture reproduced the old 1456 px wall in 2224 px of usable space at 2560 × 1305. After the change both viewport checks passed, with two columns on desktop and one at 390 × 844, without horizontal scrolling. UI-10 remains open for the broader large-text and display checks.
