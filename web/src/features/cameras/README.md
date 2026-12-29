@@ -42,4 +42,6 @@ Under **Choose cameras**, set **Open pinned cameras with** to **Live feed** or *
 
 After live video starts, the paired tile checks the playback clock. If the clock stops moving for 30 seconds, HomeOS closes the stream and requests a snapshot. This also applies when you leave playback paused for 30 seconds. Select **Retry live** to reconnect. A camera can send a static picture with advancing timestamps and still count as active.
 
+While a camera connects, the wall keeps its protected preview in place. **Watch live** loads the player and negotiates the stream at the same time. **Live video** starts with playback. **Live images** starts with the first image from the continuous feed.
+
 If a paired image stream stops delivering frames for 30 seconds, HomeOS removes the frozen image and requests a snapshot. **Retry live** reconnects even if the snapshot fails. If pairing has expired, pair the browser again in Settings. This deadline measures arrivals from the image relay. A camera sending repeated copies of the same picture still counts as active.

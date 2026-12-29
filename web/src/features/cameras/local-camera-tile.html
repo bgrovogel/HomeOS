@@ -15,7 +15,7 @@
 	<!-- biome-ignore lint/a11y/useMediaCaption: Camera playback starts muted. -->
 	<video
 		#player
-		[style.display]="!watching() || snapshot() ? 'none' : null"
+		[style.display]="!watching() || connecting() || snapshot() ? 'none' : null"
 		[muted]="true"
 		autoplay
 		controls
@@ -33,7 +33,7 @@
 			height="360"
 		/>
 	}
-	@if (!watching()) {
+	@if (!watching() || connecting()) {
 		<homeos-local-camera-thumbnail
 			[cameraKey]="camera().key"
 			[cameraName]="camera().name"

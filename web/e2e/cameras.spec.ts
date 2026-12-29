@@ -417,12 +417,7 @@ async function prepareVideoWall(page: import("@playwright/test").Page) {
 	);
 }
 
-test("a stalled HLS tile switches to a snapshot only after playback stops advancing", async ({
-	page,
-}) => {
-	// Arrange
-	await page.clock.install();
-	await prepareVideoWall(page);
+async function simulateVideoPlayback(page: import("@playwright/test").Page) {
 	await page.route("**/camera-player/hls.light.min.js", (route) =>
 		route.fulfill({
 			contentType: "text/javascript",
@@ -444,6 +439,81 @@ test("a stalled HLS tile switches to a snapshot only after playback stops advanc
 			contentType: "image/png",
 		}),
 	);
+}
+
+test("a slow camera keeps its preview while the player and relay start together", async ({
+	page,
+}) => {
+	// Arrange
+	await prepareVideoWall(page);
+	await simulateVideoPlayback(page);
+	let release: () => void = () => undefined;
+	const pending = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	let playerRequested = false;
+	let streamRequested = false;
+	await page.route("**/camera-player/hls.light.min.js", async (route) => {
+		playerRequested = true;
+		await pending;
+		await route.fallback();
+	});
+	await page.route("**/api/v1/camera-pilot/cameras/*/stream", async (route) => {
+		if (route.request().method() === "POST") {
+			streamRequested = true;
+			await pending;
+		}
+		await route.fallback();
+	});
+	await page.goto("/#cameras");
+	const tile = page.getByRole("article", { name: "Entry" });
+	const preview = tile.getByRole("img", { name: "Entry preview" });
+	await expect(preview, "Start with a loaded protected preview").toBeVisible();
+	const address = await preview.getAttribute("src");
+
+	// Act
+	await tile.getByRole("button", { name: "Watch live" }).click();
+
+	// Assert
+	try {
+		await expect(
+			preview,
+			"The wall should keep its still while negotiating",
+		).toBeVisible({ timeout: 1500 });
+		await expect(
+			preview,
+			"Use the existing thumbnail URL while waiting",
+		).toHaveAttribute("src", address ?? "");
+		await expect
+			.poll(() => playerRequested && streamRequested, {
+				message: "Both requests should start before either response arrives",
+				timeout: 2000,
+			})
+			.toBe(true);
+		await expect(
+			tile.getByRole("status"),
+			"A preview must not claim live playback",
+		).toContainText("Connecting");
+	} finally {
+		release();
+	}
+	await expect(
+		tile.getByText("Live video", { exact: true }),
+		"The first playing event should switch to video",
+	).toBeVisible();
+	await expect(
+		preview,
+		"The previous still should release on playback",
+	).toHaveCount(0);
+});
+
+test("a stalled HLS tile switches to a snapshot only after playback stops advancing", async ({
+	page,
+}) => {
+	// Arrange
+	await page.clock.install();
+	await prepareVideoWall(page);
+	await simulateVideoPlayback(page);
 	await page.goto("/#cameras");
 	const entry = page.getByRole("article", { name: "Entry" });
 	await entry.getByRole("button", { name: "Watch live" }).click();
