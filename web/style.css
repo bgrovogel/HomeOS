@@ -1,6 +1,6 @@
 body {
-	background: var(--page);
-	color: var(--text);
+	background: var(--hos-bg);
+	color: var(--hos-text);
 	font: 1.1rem / 1.55 var(--hos-font-body);
 	margin: 0;
 }
@@ -15,7 +15,7 @@ main[data-route="cameras"] {
 	max-width: none;
 }
 strong {
-	color: var(--accent);
+	color: var(--hos-accent);
 	letter-spacing: 0.14em;
 	font-size: 0.82rem;
 }
@@ -24,7 +24,7 @@ h1 {
 	margin: 0.6rem 0;
 }
 p {
-	color: var(--muted);
+	color: var(--hos-text-muted);
 }
 form {
 	display: flex;
@@ -46,14 +46,14 @@ input {
 	margin-top: 0.4rem;
 }
 button {
-	background: var(--button);
-	color: var(--button-text);
+	background: var(--hos-accent);
+	color: var(--hos-on-accent);
 	font-weight: 650;
 	cursor: pointer;
 }
 output {
 	display: block;
-	border-top: 1px solid var(--border);
+	border-top: 1px solid var(--hos-border);
 	padding-top: 1rem;
 }
 
@@ -175,7 +175,7 @@ main > article.compact {
 }
 
 .profile-label {
-	color: var(--muted);
+	color: var(--hos-text-muted);
 	font-size: 0.85rem;
 }
 
@@ -247,7 +247,7 @@ main > article.compact {
 
 a:focus-visible,
 summary:focus-visible {
-	outline: 2px solid var(--accent);
+	outline: 2px solid var(--hos-accent);
 	outline-offset: 3px;
 }
 
@@ -309,7 +309,7 @@ main[data-route="calendar"] > article {
 .connection-help {
 	margin-top: 1rem;
 	padding-block: 0.55rem;
-	border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+	border-top: 1px solid color-mix(in srgb, var(--hos-border) 70%, transparent);
 }
 
 .connection-help summary {
@@ -320,7 +320,7 @@ main[data-route="calendar"] > article {
 }
 
 .connection-help a {
-	color: var(--accent);
+	color: var(--hos-accent);
 }
 
 .connection-help li + li {

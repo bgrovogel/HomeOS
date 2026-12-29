@@ -4,38 +4,44 @@
 .launch {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 0.5rem;
+	gap: var(--hos-space-2);
 }
-button,
-select {
-	min-height: 44px;
-}
+/* The running timer is a compact live readout. Its alarm is visible in both themes. */
 .timer-button {
-	max-width: 14rem;
+	min-height: var(--hos-touch-dense);
+	max-width: min(100%, 14rem);
+	min-width: 0;
+	border-radius: var(--hos-radius-pill);
+	padding-inline: var(--hos-space-4);
+	background: var(--hos-surface-raised);
+	color: var(--hos-text);
+	border: 1px solid var(--hos-border);
+	font: 700 var(--hos-font-size-sm) / 1.25 var(--hos-font-body);
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 	font-variant-numeric: tabular-nums;
 }
 .timer-button.ring {
-	background: #ffc483;
-	color: #15191b;
+	background: var(--hos-accent);
+	color: var(--hos-on-accent);
+}
+.timer-button:focus-visible {
+	outline: 3px solid var(--hos-focus);
+	outline-offset: 3px;
 }
 dialog {
 	width: min(36rem, 94vw);
 	box-sizing: border-box;
-	background: var(--surface);
-	color: var(--text);
-	border: 1px solid var(--border);
-	border-radius: 0.8rem;
+	background: var(--hos-surface);
+	color: var(--hos-text);
+	border: 1px solid var(--hos-border);
+	border-radius: var(--hos-radius-lg);
+	box-shadow: var(--hos-elevation-2);
+	padding: var(--hos-space-5);
 }
 dialog::backdrop {
-	background: rgb(0 0 0 / 0.6);
-}
-dialog select {
-	border: 0;
-	border-radius: 0.6rem;
-	padding: 0.7rem 1rem;
+	background: color-mix(in srgb, var(--hos-text) 45%, transparent);
 }
 dialog header,
 .speech,
@@ -44,19 +50,27 @@ dialog header,
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 0.5rem;
+	gap: var(--hos-space-2);
 }
 dialog header {
 	justify-content: space-between;
 }
 dialog form {
-	margin: 1rem 0;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	margin: var(--hos-space-4) 0;
+	gap: var(--hos-space-3);
+	align-items: end;
 }
-dialog input,
-dialog select {
-	box-sizing: border-box;
-	max-width: 100%;
-	font: inherit;
+dialog .review {
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+	padding: var(--hos-space-4);
+	border-radius: var(--hos-radius-md);
+	background: var(--hos-surface-raised);
+}
+dialog .review small {
+	grid-column: 1 / -1;
+	color: var(--hos-text-muted);
 }
 .timers {
 	list-style: none;
@@ -65,10 +79,20 @@ dialog select {
 .timers b {
 	font-variant-numeric: tabular-nums;
 }
-.review small {
-	width: 100%;
+.timers li {
+	padding-block: var(--hos-space-2);
+	border-top: 1px solid var(--hos-border);
+	overflow-wrap: anywhere;
 }
-.examples button {
-	font-size: 0.9rem;
-	text-align: left;
+.timers li span {
+	flex: 1 1 8rem;
+}
+
+@media (max-width: 480px) {
+	dialog {
+		padding: var(--hos-space-4);
+	}
+	dialog form {
+		grid-template-columns: minmax(0, 1fr);
+	}
 }

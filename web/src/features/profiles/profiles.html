@@ -10,32 +10,32 @@
  }
  <strong>{{member.name}}</strong>
  </div>
- <label>
- Change photo for {{member.name}}
- <input #photo type="file" accept="image/jpeg,image/png,image/webp" [disabled]="busy()" (change)="changePhoto(member.id, photo)" />
- </label>
+ <hos-field label="Change photo for {{member.name}}" controlId="profile-photo-{{member.id}}">
+  <input id="profile-photo-{{member.id}}" #photo type="file" accept="image/jpeg,image/png,image/webp" [disabled]="busy()" (change)="changePhoto(member.id, photo)" />
+ </hos-field>
  @if(member.hasPhoto){
- <button type="button" [disabled]="busy()" [attr.aria-label]="'Remove photo for ' + member.name" (click)="removePhoto(member.id)">Remove photo</button>
+ <hos-button variant="ghost" [disabled]="busy()" [accessibleLabel]="'Remove photo for ' + member.name" (click)="removePhoto(member.id)">Remove photo</hos-button>
  }
  @if(member.canRemove){
  <div class="profile-actions">
- <button type="button" [disabled]="busy()" [attr.aria-label]="'Edit profile for ' + member.name" (click)="chooseAction(member.id, 'rename')">Edit profile</button>
- <button type="button" [disabled]="busy()" [attr.aria-label]="'Remove profile for ' + member.name" (click)="chooseAction(member.id, 'remove')">Remove profile</button>
+ <hos-button [disabled]="busy()" [accessibleLabel]="'Edit profile for ' + member.name" (click)="chooseAction(member.id, 'rename')">Edit profile</hos-button>
+ <hos-button variant="ghost" [disabled]="busy()" [accessibleLabel]="'Remove profile for ' + member.name" (click)="chooseAction(member.id, 'remove')">Remove profile</hos-button>
  </div>
  @if(activeAction(); as pending){
  @if(pending.id === member.id && pending.action === 'rename'){
  <form class="profile-edit" (submit)="$event.preventDefault(); rename(member.id, editName)">
- <label for="edit-profile-{{member.id}}">Name for {{member.name}}</label>
+ <hos-field controlId="edit-profile-{{member.id}}" label="Name for {{member.name}}">
  <input id="edit-profile-{{member.id}}" #editName type="text" [value]="member.name" maxlength="35" required [disabled]="busy()" />
- <button type="submit" [disabled]="busy()">Save name</button>
- <button type="button" [disabled]="busy()" (click)="cancelAction()">Cancel</button>
+ </hos-field>
+ <hos-button type="submit" variant="primary" [disabled]="busy()">Save name</hos-button>
+ <hos-button variant="ghost" [disabled]="busy()" (click)="cancelAction()">Cancel</hos-button>
  </form>
  }
  @if(pending.id === member.id && pending.action === 'remove'){
  <p>Their events, linked calendars, chores, and reward history will move to Family.</p>
  <div class="profile-actions">
- <button type="button" [disabled]="busy()" (click)="remove(member.id)">Move records and remove</button>
- <button type="button" [disabled]="busy()" (click)="cancelAction()">Keep profile</button>
+ <hos-button variant="danger" [disabled]="busy()" (click)="remove(member.id)">Move records and remove</hos-button>
+ <hos-button [disabled]="busy()" (click)="cancelAction()">Keep profile</hos-button>
  </div>
  }
  }
@@ -44,14 +44,15 @@
  }
  </ul>
  <form (submit)="$event.preventDefault(); add(profileName)">
- <label for="profile-name">Profile name</label>
+ <hos-field controlId="profile-name" label="Profile name">
  <input id="profile-name" #profileName type="text" maxlength="35" required [disabled]="busy()" />
- <button type="submit" [disabled]="busy()">Add profile</button>
+ </hos-field>
+ <hos-button type="submit" variant="primary" [disabled]="busy()">Add profile</hos-button>
  </form>
  } @else if (busy()) {
  <p>Loading profiles…</p>
  } @else {
- <button type="button" (click)="load()">Retry</button>
+ <hos-button (click)="load()">Retry</hos-button>
  }
  @if(error()){<p role="alert">{{error()}}</p>}
  <p aria-live="polite">{{status()}}</p>

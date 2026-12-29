@@ -1,6 +1,8 @@
 import { Component, DestroyRef, inject, signal } from "@angular/core";
 import * as v from "valibot";
 import { profileOwners } from "../../core/hosting";
+import { Button } from "../../shared/ui/button";
+import { Field } from "../../shared/ui/field";
 import { preparePortrait } from "./portrait";
 
 const profile = v.strictObject({
@@ -14,6 +16,7 @@ const endpoint = "/api/v1/household/profiles";
 type Member = v.InferOutput<typeof profile>;
 
 @Component({
+	imports: [Button, Field],
 	selector: "homeos-profiles",
 	templateUrl: "./profiles.html",
 	styleUrl: "./profiles.css",

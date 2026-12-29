@@ -3,18 +3,23 @@
 	list-style: none;
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
-	gap: 1rem;
+	gap: var(--hos-space-4);
 }
 .profile-list li {
 	min-width: 0;
-	padding: 1rem;
-	background: var(--surface);
-	border: 1px solid var(--border);
-	border-radius: 0.75rem;
+	display: flex;
+	flex-direction: column;
+	align-items: start;
+	gap: var(--hos-space-3);
+	padding: var(--hos-space-4);
+	background: var(--hos-surface);
+	border: 1px solid var(--hos-border);
+	border-radius: var(--hos-radius-lg);
+	box-shadow: var(--hos-elevation-1);
 }
 .profile-name {
 	display: flex;
-	gap: 0.75rem;
+	gap: var(--hos-space-3);
 	min-height: 56px;
 	align-items: center;
 	overflow-wrap: anywhere;
@@ -26,30 +31,44 @@
 .profile-list input[type="file"] {
 	box-sizing: border-box;
 	width: 100%;
-	min-height: 44px;
-	padding-inline: 0;
+	min-height: var(--hos-touch-dense);
+	padding-block: var(--hos-space-2);
+	font-size: var(--hos-font-size-sm);
 }
-.profile-list button {
-	min-height: 44px;
-}
-
 .profile-actions {
 	display: flex;
-	gap: 0.5rem;
+	gap: var(--hos-space-2);
 	flex-wrap: wrap;
-	margin-top: 0.5rem;
+	margin: 0;
 }
-.profile-actions button {
-	font-size: 0.95rem;
+
+.profile-name strong {
+	color: var(--hos-text);
+	font: 800 var(--hos-font-size-lg) / 1.25 var(--hos-font-display);
+	letter-spacing: normal;
 }
+
+section > form,
 .profile-edit {
-	margin: 0.75rem 0 0;
-	align-items: center;
+	margin-block: var(--hos-space-4);
+	gap: var(--hos-space-2);
+	align-items: end;
 }
-.profile-edit label {
+form hos-field {
+	flex: 1 1 16rem;
+	max-width: min(100%, 30rem);
+}
+.profile-list li hos-field {
 	width: 100%;
 }
-.profile-edit input {
-	box-sizing: border-box;
-	max-width: 100%;
+.profile-list input[type="file"]::file-selector-button {
+	color: var(--hos-text);
+	background: var(--hos-surface-raised);
+	border: 1px solid var(--hos-border);
+	border-radius: var(--hos-radius-pill);
+	margin-inline-end: var(--hos-space-2);
+	padding-inline: var(--hos-space-3);
+	min-height: var(--hos-touch-dense);
+	cursor: pointer;
+	font: inherit;
 }

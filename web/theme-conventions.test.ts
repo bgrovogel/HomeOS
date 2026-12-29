@@ -16,21 +16,7 @@ const LEGACY_THEME_VARIABLE =
 
 const TOKEN_LAYER_FILES = new Set([
 	"src/core/theme/tokens.css",
-	"src/core/theme/legacy-shim.css",
 	"src/core/theme/fonts.css",
-]);
-
-// Raw colours each unmigrated file still holds. The counts only go down.
-const LEGACY_COLOR_COUNTS = new Map([
-	["src/features/assistant/assistant.css", 3],
-]);
-
-const LEGACY_THEME_SELECTOR_ALLOWLIST = new Set<string>([]);
-
-const LEGACY_VARIABLE_ALLOWLIST = new Set([
-	"style.css",
-	"src/features/assistant/assistant.css",
-	"src/features/profiles/profiles.css",
 ]);
 
 function lineIssues(
@@ -231,40 +217,26 @@ describe("theme colour conventions", () => {
 		).toEqual([]);
 	});
 
-	it("keeps raw colours inside the token layer or the shrinking legacy counts", () => {
+	it("keeps raw colours inside the token layer", () => {
 		// Arrange
 		const files = globSync(["style.css", "*.html", "src/**/*.{css,html,ts}"])
 			.map((file) => file.replaceAll("\\", "/"))
 			.filter((file) => !TOKEN_LAYER_FILES.has(file));
 
 		// Act
-		const found = new Map(
-			files.map((file) => [file, rawColors(file, readFileSync(file, "utf8"))]),
+		const issues = files.flatMap((file) =>
+			rawColors(file, readFileSync(file, "utf8")).map(
+				({ line, color }) => `${file}:${line} raw colour ${color}`,
+			),
 		);
-		const issues = [
-			...new Set([...found.keys(), ...LEGACY_COLOR_COUNTS.keys()]),
-		]
-			.map((file) => [file, found.get(file) ?? []] as const)
-			.filter(
-				([file, colors]) =>
-					colors.length !== (LEGACY_COLOR_COUNTS.get(file) ?? 0),
-			)
-			.flatMap(([file, colors]) =>
-				colors.length
-					? colors.map(
-							({ line, color }) => `${file}:${line} raw colour ${color}`,
-						)
-					: [`${file} no longer has raw colours; remove its count`],
-			);
 
 		// Assert
 		expect(files, "The colour gate must scan stylesheets").toContain(
 			"style.css",
 		);
-		expect(
-			issues,
-			`Use a token for a new colour; lower the count when one is removed\n${issues.join("\n")}`,
-		).toEqual([]);
+		expect(issues, `Use semantic colour tokens\n${issues.join("\n")}`).toEqual(
+			[],
+		);
 	});
 
 	it("keeps theme selectors out of component stylesheets", () => {
@@ -272,11 +244,7 @@ describe("theme colour conventions", () => {
 		const files = cssFiles();
 		// Act
 		const issues = files.flatMap((file) => {
-			if (
-				TOKEN_LAYER_FILES.has(file) ||
-				LEGACY_THEME_SELECTOR_ALLOWLIST.has(file)
-			)
-				return [];
+			if (TOKEN_LAYER_FILES.has(file)) return [];
 			return lineIssues(
 				file,
 				readFileSync(file, "utf8"),
@@ -304,33 +272,21 @@ describe("theme colour conventions", () => {
 		expect(issues, issues.join("\n")).toEqual([]);
 	});
 
-	it("records remaining legacy variable use and fails when the allowlist is stale", () => {
+	it("rejects legacy variables outside the token layer", () => {
 		// Arrange
 		const files = cssFiles();
 		// Act
 		const unexpected = files.flatMap((file) => {
-			if (TOKEN_LAYER_FILES.has(file) || LEGACY_VARIABLE_ALLOWLIST.has(file))
-				return [];
+			if (TOKEN_LAYER_FILES.has(file)) return [];
 			return lineIssues(
 				file,
 				readFileSync(file, "utf8"),
 				LEGACY_THEME_VARIABLE,
-				"legacy theme variables must stay on the shrinking allowlist",
+				"use semantic HomeOS tokens",
 			);
-		});
-		const unusedAllowlist = [...LEGACY_VARIABLE_ALLOWLIST].filter((file) => {
-			try {
-				return !LEGACY_THEME_VARIABLE.test(readFileSync(file, "utf8"));
-			} catch {
-				return true;
-			}
 		});
 		// Assert
 		expect(unexpected, unexpected.join("\n")).toEqual([]);
-		expect(
-			unusedAllowlist,
-			"Remove allowlist entries after a file stops using legacy theme variables",
-		).toEqual([]);
 	});
 });
 
@@ -350,7 +306,7 @@ describe("theme layer and import rules", () => {
 		).toBe(true);
 	});
 
-	it("loads theme styles before the legacy global stylesheet", () => {
+	it("loads theme styles before the global stylesheet", () => {
 		// Arrange
 		const angular = JSON.parse(readFileSync("angular.json", "utf8")) as {
 			projects: {
@@ -366,7 +322,6 @@ describe("theme layer and import rules", () => {
 		).toEqual([
 			"src/core/theme/fonts.css",
 			"src/core/theme/tokens.css",
-			"src/core/theme/legacy-shim.css",
 			"style.css",
 		]);
 	});

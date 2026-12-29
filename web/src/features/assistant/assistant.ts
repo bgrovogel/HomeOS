@@ -9,6 +9,8 @@ import {
 	viewChild,
 } from "@angular/core";
 import { profileOwners } from "../../core/hosting";
+import { Button } from "../../shared/ui/button";
+import { Field } from "../../shared/ui/field";
 import {
 	type CommandReply,
 	canPause,
@@ -39,6 +41,7 @@ const examples = [
 type Review = Extract<CommandReply, { kind: "review" }>;
 
 @Component({
+	imports: [Button, Field],
 	selector: "homeos-assistant",
 	templateUrl: "./assistant.html",
 	styleUrl: "./assistant.css",

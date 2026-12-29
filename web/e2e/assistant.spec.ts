@@ -71,6 +71,61 @@ async function ask(page: Page, command: string) {
 	return dialog;
 }
 
+test("Profiles and Ask HomeOS share labelled controls that fit a compact screen", async ({
+	page,
+}) => {
+	// Arrange
+	await page.setViewportSize({ width: 320, height: 720 });
+	await page.emulateMedia({ colorScheme: "dark" });
+	await page.goto("/#profiles");
+	const profile = page.getByRole("main");
+	await expect(
+		profile.getByLabel("Profile name", { exact: true }),
+		"Wait for the household editor",
+	).toBeVisible();
+
+	// Act
+	await page.getByRole("button", { name: "Ask HomeOS", exact: true }).click();
+	const dialog = page.getByRole("dialog", { name: "Ask HomeOS" });
+	await dialog.getByLabel("Command", { exact: true }).focus();
+
+	// Assert
+	await expect(
+		profile.locator("hos-field #profile-name"),
+		"Adding a profile uses the standard field",
+	).toHaveAccessibleName("Profile name");
+	await expect(
+		dialog.locator("hos-field input").first(),
+		"The request field needs a persistent label",
+	).toHaveAccessibleName("Command");
+	await expect(
+		dialog.getByRole("textbox", { name: "Command", exact: true }),
+		"Projected controls must receive keyboard focus",
+	).toBeFocused();
+	for (const surface of [profile, dialog]) {
+		const dimensions = await surface.evaluate((element) => ({
+			fits: element.scrollWidth <= element.clientWidth,
+			minimum: Math.min(
+				...[...element.querySelectorAll("button")]
+					.filter((button) => button.getClientRects().length)
+					.map((button) => button.getBoundingClientRect().height),
+			),
+		}));
+		expect(dimensions.fits, "The controls should fit a compact viewport").toBe(
+			true,
+		);
+		expect(
+			dimensions.minimum,
+			"Every action should have a complete touch target",
+		).toBeGreaterThanOrEqual(44);
+	}
+	await page.keyboard.press("Escape");
+	await expect(
+		dialog,
+		"Keyboard users should be able to return to the profiles",
+	).toBeHidden();
+});
+
 test("typed timers count down, pause, resume and chime once when finished", async ({
 	page,
 }) => {

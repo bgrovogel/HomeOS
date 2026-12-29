@@ -2,12 +2,12 @@
  @if(timers().length){
  <button type="button" class="timer-button" [class.ring]="ringing()" (click)="open(assistant)">{{headline()}}</button>
  }
- <button type="button" (click)="open(assistant)">Ask HomeOS</button>
+ <hos-button (click)="open(assistant)">Ask HomeOS</hos-button>
 </div>
 <dialog #assistant class="assistant" aria-labelledby="assistant-heading" (close)="closed()">
  <header>
  <h2 id="assistant-heading">Ask HomeOS</h2>
- <button type="button" (click)="assistant.close()">Close</button>
+ <hos-button variant="ghost" (click)="assistant.close()">Close</hos-button>
  </header>
  @if(speechSupported){
  <p>Speech is recognized on this device. Tap Speak, say your request, then tap Stop.</p>
@@ -15,12 +15,14 @@
  <p>Speech is not available in this browser. Type your request instead.</p>
  }
  <div class="speech">
- <button type="button" [disabled]="!speechSupported || (busy() && !listening())" (click)="listen(command, assistant)">{{listening() ? 'Stop listening' : 'Speak'}}</button>
+ <hos-button [disabled]="!speechSupported || (busy() && !listening())" (click)="listen(command, assistant)">{{listening() ? 'Stop listening' : 'Speak'}}</hos-button>
  <span role="status">{{status()}}</span>
  </div>
  <form (submit)="$event.preventDefault(); run(command)">
- <input #command aria-label="Command" placeholder="Type or speak a request" autocomplete="off" maxlength="500" required />
- <button type="submit" [disabled]="busy()">Run</button>
+ <hos-field label="Command" controlId="assistant-command">
+  <input #command id="assistant-command" placeholder="Type or speak a request" autocomplete="off" maxlength="500" required />
+ </hos-field>
+ <hos-button type="submit" variant="primary" [disabled]="busy()">Run</hos-button>
  </form>
  @if(timers().length){
  <ul class="timers" aria-label="Timers">
@@ -29,9 +31,9 @@
  <span>{{timer.name}}</span>
  <b>{{remaining(timer)}}</b>
  @if(pausable(timer)){
- <button type="button" [attr.aria-label]="(timer.paused ? 'Resume ' : 'Pause ') + timer.name" (click)="pause(timer)">{{timer.paused ? 'Resume' : 'Pause'}}</button>
+ <hos-button [accessibleLabel]="(timer.paused ? 'Resume ' : 'Pause ') + timer.name" (click)="pause(timer)">{{timer.paused ? 'Resume' : 'Pause'}}</hos-button>
  }
- <button type="button" [attr.aria-label]="(timer.rang ? 'Dismiss ' : 'Cancel ') + timer.name" (click)="cancel(timer)">{{timer.rang ? 'Dismiss' : 'Cancel'}}</button>
+ <hos-button variant="ghost" [accessibleLabel]="(timer.rang ? 'Dismiss ' : 'Cancel ') + timer.name" (click)="cancel(timer)">{{timer.rang ? 'Dismiss' : 'Cancel'}}</hos-button>
  </li>
  }
  </ul>
@@ -39,20 +41,28 @@
  @if(review(); as proposal){
  <form #reviewForm class="review" (submit)="$event.preventDefault(); save(reviewForm, command)">
  <small>LOCAL CALENDAR</small>
- <input name="name" aria-label="Event title" maxlength="200" required [value]="proposal.draft.name" />
- <input name="day" type="date" aria-label="Event date" required [value]="proposal.draft.day" />
- <input name="time" type="time" aria-label="Event time" [value]="proposal.draft.time?.slice(0, 5) ?? ''" />
- <select name="person" aria-label="Event owner">
+ <hos-field label="Event title" controlId="assistant-name">
+  <input id="assistant-name" name="name" maxlength="200" required [value]="proposal.draft.name" />
+ </hos-field>
+ <hos-field label="Event date" controlId="assistant-day">
+  <input id="assistant-day" name="day" type="date" required [value]="proposal.draft.day" />
+ </hos-field>
+ <hos-field label="Event time" controlId="assistant-time">
+  <input id="assistant-time" name="time" type="time" [value]="proposal.draft.time?.slice(0, 5) ?? ''" />
+ </hos-field>
+ <hos-field label="Event owner" controlId="assistant-person">
+  <select name="person" id="assistant-person">
  @for(owner of owners(); track owner){<option [value]="owner" [selected]="owner === proposal.draft.person">{{owner}}</option>}
  </select>
- <button type="submit" [disabled]="busy()">Save event</button>
- <button type="button" (click)="discard()">Discard</button>
+ </hos-field>
+ <hos-button type="submit" variant="primary" [disabled]="busy()">Save event</hos-button>
+ <hos-button variant="ghost" (click)="discard()">Discard</hos-button>
  </form>
  }
  <p>Keep this tab open and the screen awake for timer alerts.</p>
  <div class="examples">
  @for(example of examples; track example){
- <button type="button" (click)="useExample(command, example)">{{example}}</button>
+ <hos-button (click)="useExample(command, example)">{{example}}</hos-button>
  }
  </div>
 </dialog>
