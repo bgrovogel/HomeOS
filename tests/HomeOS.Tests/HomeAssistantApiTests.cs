@@ -40,8 +40,16 @@ public sealed class HomeAssistantApiTests
         }
     }
 
-    private static EntitySummary[] Entities(JsonElement snapshot) =>
-        snapshot.GetProperty("entities").Deserialize<EntitySummary[]>(Web)!;
+    private sealed record Shown(string Name, string Value, string Group, bool Camera, bool Native);
+
+    private static Shown[] Entities(JsonElement snapshot) =>
+        snapshot.GetProperty("entities").Deserialize<Shown[]>(Web)!;
+
+    private static Shown[] ExpectedShown =>
+        [.. EntitySummaryTests.Expected.Select(item => new Shown(item.Name, item.Value, item.Group, item.Group == "Cameras", item.Native))];
+
+    private static string IdOf(JsonElement snapshot, string name) => snapshot.GetProperty("entities").EnumerateArray()
+        .Single(item => item.GetProperty("name").GetString() == name).GetProperty("id").GetString()!;
 
     internal static async Task<string> BeginAsync(HttpClient client, string origin = "http://127.0.0.1:5288")
     {
@@ -104,7 +112,7 @@ public sealed class HomeAssistantApiTests
             Assert.That(snapshot.GetProperty("connectionMethod").GetString(), Is.EqualTo("token"), "A manual connection should report that it uses a token.");
             Assert.That(snapshot.GetProperty("updatedAt").GetDateTimeOffset(), Is.Not.EqualTo(default(DateTimeOffset)),
                 "Updated data should carry its refresh time.");
-            Assert.That(Entities(snapshot), Is.EqualTo(EntitySummaryTests.Expected),
+            Assert.That(Entities(snapshot), Is.EqualTo(ExpectedShown),
                 "Parsed states should match the legacy summary, with the temperature formatted like JavaScript.");
             Assert.That(fake.Requests, Has.Some.EqualTo($"GET {HomeAssistantFixtures.Server}/api/states Bearer {HomeAssistantFixtures.LongLivedToken}"),
                 "The state list should be read from the server origin with the bearer token.");
@@ -112,6 +120,32 @@ public sealed class HomeAssistantApiTests
                 "Responses must not include the token or server address.");
             Assert.That(string.Join('\n', logs.Lines), Does.Not.Contain(HomeAssistantFixtures.LongLivedToken).And.Not.Contain("ha.test"),
                 "Logs must not include the token or server address.");
+        }
+    }
+
+    [Test]
+    public async Task DeviceIdentifiersSurviveRenamesAndNeverRevealEntityIds()
+    {
+        // Arrange
+        var fake = new FakeHomeAssistant();
+        await using var app = new HomeAssistantHost(fake);
+        using HttpClient client = app.CreateClient();
+        using HttpResponseMessage first = await LinkTokenAsync(client);
+        JsonElement before = await ReadAsync(client);
+
+        // Act
+        fake.StatesBody = HomeAssistantFixtures.States.Replace("Front door", "Doorbell", StringComparison.Ordinal);
+        using HttpResponseMessage second = await LinkTokenAsync(client);
+        JsonElement after = await ReadAsync(client);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(IdOf(after, "Doorbell"), Is.EqualTo(IdOf(before, "Front door")), "A rename should keep the identifier.");
+            Assert.That(before.GetProperty("entities").EnumerateArray().Select(item => item.GetProperty("id").GetString()),
+                Is.Unique.And.All.Match("^[0-9a-f]{64}$"), "Every entity needs its own opaque identifier.");
+            Assert.That(before.GetRawText() + after.GetRawText(), Does.Not.Contain("camera.").And.Not.Contain("light.porch"),
+                "Entity identifiers, including those of cameras, stay on the server.");
         }
     }
 
@@ -248,7 +282,7 @@ public sealed class HomeAssistantApiTests
         // Assert
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(Entities(stale), Is.EqualTo(EntitySummaryTests.Expected), "A failed refresh should keep the last good states.");
+            Assert.That(Entities(stale), Is.EqualTo(ExpectedShown), "A failed refresh should keep the last good states.");
             Assert.That(stale.GetProperty("updatedAt").GetDateTimeOffset(), Is.EqualTo(firstUpdate),
                 "Stale data should keep the time of the last successful refresh.");
             Assert.That(recovered.GetProperty("updatedAt").GetDateTimeOffset(), Is.GreaterThan(firstUpdate),
@@ -533,7 +567,7 @@ public sealed class HomeAssistantApiTests
                     "A pending first refresh should not make the saved link appear disconnected.");
                 Assert.That(waiting.GetProperty("connectionMethod").GetString(), Is.EqualTo("token"),
                     "The saved connection method should appear before the provider answers.");
-                Assert.That(Entities(snapshot), Is.EqualTo(EntitySummaryTests.Expected), "The saved link should work after restart.");
+                Assert.That(Entities(snapshot), Is.EqualTo(ExpectedShown), "The saved link should work after restart.");
             }
         }
         finally

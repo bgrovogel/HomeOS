@@ -26,11 +26,12 @@ public static class EntitySummaries
         if (!groups.TryGetValue(domain, out string? group)) return null;
         if (domain is "sensor" or "binary_sensor" && SystemEntity(state.EntityId)) group = "System";
         EntityAttributes attributes = state.Attributes;
-        string name = string.IsNullOrEmpty(attributes.FriendlyName) ? state.EntityId : attributes.FriendlyName;
+        // A name reaches the browser, and camera identifiers may not.
+        string fallback = domain == "camera" ? "Unnamed camera" : state.EntityId;
+        string name = string.IsNullOrEmpty(attributes.FriendlyName) ? fallback : attributes.FriendlyName;
         string value = Value(domain, state.State, attributes);
-        return domain == "camera"
-            ? new EntitySummary(name, value, group, state.EntityId, (attributes.SupportedFeatures & StreamFeature) != 0)
-            : new EntitySummary(name, value, group);
+        return new EntitySummary(name, value, group, state.EntityId,
+            domain == "camera" && (attributes.SupportedFeatures & StreamFeature) != 0);
     }
 
     // Built per call rather than in a static initializer so mutation testing can attribute each entry to a test.

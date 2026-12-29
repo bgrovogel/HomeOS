@@ -2,6 +2,7 @@ import { type DestroyRef, Injectable, signal } from "@angular/core";
 import * as v from "valibot";
 import {
 	type DeviceSnapshot,
+	migrateFavorites,
 	parseSnapshot,
 	readFavorites,
 	toggleFavorite,
@@ -19,7 +20,7 @@ export class DeviceFeed {
 	readonly snapshot = signal<DeviceSnapshot | null>(null);
 	/** True when HomeOS itself could not be reached or answered badly. */
 	readonly unreachable = signal(false);
-	/** Favorite keys saved in this browser with the legacy group, name and camera format. */
+	/** Device identifiers starred in this browser. */
 	readonly favorites = signal<string[]>(this.readFavorites());
 	/** A search to apply when the Devices page opens, set by an Overview favorite. */
 	readonly pendingQuery = signal("");
@@ -90,6 +91,10 @@ export class DeviceFeed {
 	/** Stars or unstars one entity in this browser. */
 	toggleFavorite(key: string) {
 		this.favorites.update((favorites) => toggleFavorite(favorites, key));
+		this.saveFavorites();
+	}
+
+	private saveFavorites() {
 		try {
 			localStorage.setItem(favoritesKey, JSON.stringify(this.favorites()));
 		} catch {
@@ -117,8 +122,14 @@ export class DeviceFeed {
 	}
 
 	private accept(data: unknown) {
-		this.snapshot.set(parseSnapshot(data));
+		const snapshot = parseSnapshot(data);
+		this.snapshot.set(snapshot);
 		this.unreachable.set(false);
+		const moved = migrateFavorites(this.favorites(), snapshot.entities);
+		if (moved !== this.favorites()) {
+			this.favorites.set(moved);
+			this.saveFavorites();
+		}
 	}
 
 	private readFavorites() {

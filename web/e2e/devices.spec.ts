@@ -297,10 +297,11 @@ test("stale device data stays visible with the legacy warning", async ({
 				accountLinking: false,
 				entities: [
 					{
+						id: "id-kitchen-lights",
 						name: "Kitchen lights",
 						value: "on",
 						group: "Lights",
-						camera: null,
+						camera: false,
 						native: false,
 					},
 				],
@@ -368,4 +369,37 @@ test("Settings offers the manual token form only when the server allows it", asy
 		card.getByText("Manual token", { exact: true }),
 		"The token form is hidden when the server refuses tokens",
 	).toHaveCount(0);
+});
+
+test("a star saved before devices had identifiers is kept", async ({
+	page,
+	request,
+}) => {
+	// Arrange
+	await linkSample(request);
+	await page.addInitScript(() => {
+		const key = "homeos.preview.deviceFavorites.v1";
+		if (!localStorage.getItem(key))
+			localStorage.setItem(
+				key,
+				'["[\\"Lights\\",\\"Kitchen lights\\",\\"\\"]"]',
+			);
+	});
+	// Act
+	await page.goto("/#devices");
+	const devices = page.getByRole("region", { name: "Devices" });
+	// Assert
+	await expect(
+		devices.getByRole("button", { name: "Unfavorite Kitchen lights" }),
+		"The old star should still show",
+	).toHaveAttribute("aria-pressed", "true", { timeout: 3000 });
+	await expect
+		.poll(
+			() =>
+				page.evaluate(() =>
+					localStorage.getItem("homeos.preview.deviceFavorites.v1"),
+				),
+			{ message: "The saved star should now name the device by identifier" },
+		)
+		.toMatch(/^\["[0-9a-f]{64}"\]$/);
 });

@@ -8,7 +8,7 @@
 					<ul class="favorites">
 						@for (
 							entity of favorites();
-							track entity.group + entity.name + entity.camera
+							track entity.id
 						) {
 							<li>
 								<button type="button" (click)="open(entity)">

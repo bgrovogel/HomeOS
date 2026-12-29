@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 
 namespace HomeOS.Api;
@@ -20,14 +22,14 @@ internal static class HomeAssistantEndpoints
         devices.MapGet("/account/callback", FinishAsync).WithSummary("Finish Home Assistant account linking").Produces(303);
     }
 
-    private static DeviceStatus Read(HomeAssistantMonitor monitor, HomeAssistantAccount account, IConfiguration config, HttpContext context)
+    private static DeviceStatus Read(HomeAssistantMonitor monitor, HomeAssistantAccount account, IConfiguration config, HostingProfile profile, HttpContext context)
     {
         context.Response.Headers.CacheControl = "no-store";
-        return Describe(monitor.Current, account, config);
+        return Describe(monitor.Current, account, config, profile);
     }
 
     private static async Task<IResult> LinkTokenAsync(TokenLinkRequest body, HomeAssistantMonitor monitor,
-        HomeAssistantAccount account, HomeAssistantLinkStore store, IConfiguration config, CancellationToken token)
+        HomeAssistantAccount account, HomeAssistantLinkStore store, IConfiguration config, HostingProfile profile, CancellationToken token)
     {
         if (!ManualTokenAllowed(config))
             return Results.Problem(statusCode: 403, title: "Manual tokens are turned off on this server. Link the Home Assistant account instead.");
@@ -36,11 +38,12 @@ internal static class HomeAssistantEndpoints
         if (body.RequiresConfirmation(origin))
             return Results.Problem(statusCode: 400, title: "Use HTTPS or confirm unencrypted HTTP for Home Assistant on another computer.");
         DeviceSnapshot snapshot = await monitor.LinkAsync(new HomeAssistantLink(origin, store.Protect(body.Token!), null), token);
-        return Results.Ok(Describe(snapshot, account, config));
+        return Results.Ok(Describe(snapshot, account, config, profile));
     }
 
-    private static async Task<DeviceStatus> UnlinkAsync(HomeAssistantMonitor monitor, HomeAssistantAccount account, IConfiguration config, CancellationToken token) =>
-        Describe(await monitor.UnlinkAsync(token), account, config);
+    private static async Task<DeviceStatus> UnlinkAsync(HomeAssistantMonitor monitor, HomeAssistantAccount account, IConfiguration config, HostingProfile profile,
+        CancellationToken token) =>
+        Describe(await monitor.UnlinkAsync(token), account, config, profile);
 
     private static IResult Begin(HttpContext context, HomeAssistantAccount account, AccountLinkRequest? address)
     {
@@ -79,6 +82,13 @@ internal static class HomeAssistantEndpoints
     private static bool ManualTokenAllowed(IConfiguration config) =>
         config.GetValue<bool>("HomeOS:HomeAssistant:AllowManualToken");
 
-    private static DeviceStatus Describe(DeviceSnapshot snapshot, HomeAssistantAccount account, IConfiguration config) =>
-        new(snapshot.Status, snapshot.ConnectionMethod, snapshot.UpdatedAt, account.Server is not null, ManualTokenAllowed(config), snapshot.Entities);
+    private static DeviceStatus Describe(DeviceSnapshot snapshot, HomeAssistantAccount account, IConfiguration config, HostingProfile profile) =>
+        new(snapshot.Status, snapshot.ConnectionMethod, snapshot.UpdatedAt, account.Server is not null, ManualTokenAllowed(config),
+            [.. snapshot.Entities.Select(entity => Shown(entity, profile))]);
+
+    // Development gets a new household at every start, so its sample data uses a fixed key to keep identifiers stable.
+    private static DeviceEntity Shown(HomeOS.Core.EntitySummary entity, HostingProfile profile) =>
+        new(Convert.ToHexStringLower(HMACSHA256.HashData((profile.Samples ? Guid.Empty : profile.Household).ToByteArray(),
+                Encoding.UTF8.GetBytes("device:" + entity.EntityId))),
+            entity.Name, entity.Value, entity.Group, entity.Camera is not null, entity.Native);
 }
