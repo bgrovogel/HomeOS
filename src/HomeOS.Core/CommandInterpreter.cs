@@ -26,14 +26,23 @@ public static partial class CommandInterpreter
     public static CommandIntent Interpret(string text, DateOnly today)
     {
         string command = Courtesy().Replace(TrailingPunctuation().Replace(text.Trim(), ""), "");
-        if (DevicePhrase().IsMatch(command)) return new(CommandKind.Device, DeviceRefusal);
+        // Timers come first: "start the dryer timer" asks HomeOS for a countdown, not the dryer.
         if (TimerWord().IsMatch(command) && TimerLead().IsMatch(command)) return Timer(command);
+        if (AsksForADevice(command)) return new(CommandKind.Device, DeviceRefusal);
         Match grocery = GroceryPhrase().Match(command);
         if (grocery.Success) return Groceries(grocery.Groups[1].Value);
         Match move = MovePhrase().Match(command);
         if (move.Success) return Move(move.Groups[1].Value, move.Groups[2].Value, today);
         if (ScheduleLead().IsMatch(command) && NewEvent(command, today) is { } created) return created;
         return new(CommandKind.Unknown, Examples);
+    }
+
+    // Guidance for the person asking, not a safety gate: see ENGINEERING.md before adding any device action.
+    private static bool AsksForADevice(string command)
+    {
+        // Speech and pasted text can carry full-width letters.
+        string plain = string.Concat(command.Select(letter => letter is >= '\uFF01' and <= '\uFF5E' ? (char)(letter - 0xFEE0) : letter));
+        return DevicePhrase().IsMatch(Politeness().Replace(plain, ""));
     }
 
     private static CommandIntent Timer(string command)
@@ -134,7 +143,10 @@ public static partial class CommandInterpreter
     [GeneratedRegex(@"^(?:hey )?home\s*os[, ]+|^please ", RegexOptions.IgnoreCase)]
     private static partial Regex Courtesy();
 
-    [GeneratedRegex(@"^(?:(?:turn|switch)\s+(?:on|off)\b|(?:turn|switch)\s+.+\s+(?:on|off)$|(?:lock|unlock|open|close|dim|brighten)\s|set\s+(?:the\s+)?(?:thermostat|temperature)\b)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(?:(?:hey\s+)?home\s*os[,\s]+|please\s+|(?:can|could|would|will)\s+you\s+)+", RegexOptions.IgnoreCase)]
+    private static partial Regex Politeness();
+
+    [GeneratedRegex(@"^(?:(?:turn|switch)\s+(?:on|off)\b|(?:turn|switch)\s+.+\s+(?:on|off)$|(?:lock|unlock|open|close|dim|brighten|arm|disarm|raise|lower|activate|deactivate)\s|(?:start|stop|pause|run)\s+(?:(?:the|my)\s+)?(?:robot\s+)?(?:vacuum|sprinklers?|dishwasher|washer|dryer|fan)\b(?!\s+timer)|set\s+(?:(?:the|my)\s+)?(?:thermostat|temperature|lights?|ac|heat(?:ing)?|fan)\b)", RegexOptions.IgnoreCase)]
     private static partial Regex DevicePhrase();
 
     [GeneratedRegex(@"\btimer\b", RegexOptions.IgnoreCase)]

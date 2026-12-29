@@ -143,3 +143,5 @@ CI passed on [PR #119](https://github.com/bgrovogel/HomeOS/pull/119). Earlier sy
 - Not done and still required before checking MIG-18: legacy-versus-new parity runs for MIG-14 to MIG-17, offline recovery drills on a release candidate, physical Pi behavior, and the data migration rehearsal on an isolated copy, which needs Brandon's permission.
 
 OPS-04 follow-up (2026-12-29, PR #146): an unreadable saved Home Assistant credential now asks to be connected again, a busy key file is retried, and key-ring paths through a link with a missing target or a trailing separator are rejected. Checked with synthetic data; the symbolic link cases are skipped on the owner's PC and the Linux behavior has not been run.
+
+MIG-14 follow-up (2026-12-29, PR #147): more wordings of device commands get the refusal, appliance timers still start timers, and ENGINEERING.md records that the refusal is guidance only. Checked with synthetic commands and a synthetic Home Assistant.
