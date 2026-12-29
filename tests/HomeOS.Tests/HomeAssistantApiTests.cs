@@ -602,6 +602,45 @@ public sealed class HomeAssistantApiTests
     }
 
     [Test]
+    public async Task DeviceIdentifiersSurviveARestartAndDifferBetweenHouseholds()
+    {
+        // Arrange
+        var fake = new FakeHomeAssistant();
+        DirectoryInfo folder = Directory.CreateTempSubdirectory("homeos-ha-");
+        var keys = new EphemeralDataProtectionProvider();
+        string household = Guid.NewGuid().ToString();
+
+        async Task<string> LinkedIdAsync(string database, string owner)
+        {
+            await using var host = new HomeAssistantHost(fake, profile: "Local", database: Path.Combine(folder.FullName, database),
+                household: owner, keys: keys);
+            using HttpClient client = host.CreateClient();
+            using HttpResponseMessage linked = await LinkTokenAsync(client);
+            return IdOf(await AwaitStatusAsync(client, "updated"), "Porch light");
+        }
+
+        try
+        {
+            // Act
+            string first = await LinkedIdAsync("home.db", household);
+            string restarted = await LinkedIdAsync("home.db", household);
+            string neighbour = await LinkedIdAsync("other.db", Guid.NewGuid().ToString());
+
+            // Assert
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(restarted, Is.EqualTo(first), "A restart must not orphan saved favorites.");
+                Assert.That(neighbour, Is.Not.EqualTo(first), "Another household must not get the same identifier.");
+            }
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            folder.Delete(true);
+        }
+    }
+
+    [Test]
     public async Task LostKeysMarkTheLinkStaleWithoutLoggingSecrets()
     {
         // Arrange
