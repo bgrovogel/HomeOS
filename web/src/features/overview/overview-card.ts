@@ -8,6 +8,7 @@ import {
 } from "@angular/core";
 import * as v from "valibot";
 import { hosting } from "../../core/hosting";
+import { householdDay, whileVisible } from "../../core/live";
 import { Icon } from "../../shared/ui/icon";
 import type { IconName } from "../../shared/ui/icon-catalog";
 
@@ -59,7 +60,11 @@ const pointsShape = v.object({ balance: v.number() });
 export class OverviewCard {
 	/** Chooses which household summary the card displays. */
 	readonly kind = input.required<Card>();
-	private readonly sample = inject(hosting)?.profile === "Development";
+	private readonly today = householdDay(
+		inject(hosting)?.profile === "Development",
+	);
+	private readonly version = signal(0);
+	private shown = "";
 	protected readonly card = computed(() => cards[this.kind()]);
 	protected readonly icon = computed((): IconName => {
 		if (this.kind() === "chores") return "star";
@@ -75,19 +80,25 @@ export class OverviewCard {
 
 	constructor() {
 		effect((cleanup) => {
+			this.version();
 			const kind = this.kind();
+			const day = this.today();
 			const request = new AbortController();
 			cleanup(() => request.abort());
-			void this.load(kind, request.signal);
+			void this.load(kind, day, request.signal);
 		});
+		whileVisible(() => this.version.update((current) => current + 1));
 	}
 
-	private async load(kind: Card, signal: AbortSignal) {
-		this.summary.set(null);
-		this.unavailable.set(false);
-		const day = this.sample
-			? "2028-02-29"
-			: new Intl.DateTimeFormat("sv-SE").format(new Date());
+	private async load(kind: Card, day: string, signal: AbortSignal) {
+		// A refresh of a card already showing keeps its figures until new ones arrive.
+		const key = `${kind} ${day}`;
+		const repeat = this.shown === key;
+		if (!repeat) {
+			this.shown = "";
+			this.summary.set(null);
+			this.unavailable.set(false);
+		}
 		try {
 			const response = await fetch(this.summaryPath(kind, day), {
 				cache: "no-store",
@@ -95,9 +106,15 @@ export class OverviewCard {
 			});
 			if (!response.ok) throw new Error();
 			const data: unknown = await response.json();
-			if (!signal.aborted) this.summary.set(this.summarize(kind, data, day));
+			if (!signal.aborted) {
+				this.shown = key;
+				this.summary.set(this.summarize(kind, data, day));
+				this.unavailable.set(false);
+			}
 		} catch {
-			if (!signal.aborted) this.unavailable.set(true);
+			if (signal.aborted) return;
+			this.shown = key;
+			if (!repeat) this.unavailable.set(true);
 		}
 	}
 

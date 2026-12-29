@@ -5,9 +5,11 @@ import {
 	effect,
 	inject,
 	signal,
+	untracked,
 } from "@angular/core";
 import * as v from "valibot";
 import { hosting, profileOwners } from "../../core/hosting";
+import { followToday, householdDay, whileVisible } from "../../core/live";
 import { Avatar } from "../../shared/ui/avatar";
 import { Button } from "../../shared/ui/button";
 import { Card } from "../../shared/ui/card";
@@ -46,12 +48,11 @@ type Occurrence = v.InferOutput<typeof occurrences>[number];
 	styleUrl: "./chores.css",
 })
 export class Chores {
-	protected readonly today =
-		inject(hosting)?.profile === "Development"
-			? "2028-02-29"
-			: new Intl.DateTimeFormat("sv-SE").format(new Date());
-	protected readonly day = signal(this.today);
-	protected readonly canComplete = computed(() => this.day() <= this.today);
+	protected readonly today = householdDay(
+		inject(hosting)?.profile === "Development",
+	);
+	protected readonly day = signal(this.today());
+	protected readonly canComplete = computed(() => this.day() <= this.today());
 	private readonly profileNames = inject(profileOwners);
 	protected readonly owners = computed(() => [
 		"Everyone",
@@ -102,6 +103,7 @@ export class Chores {
 	});
 	private readonly lifecycle = new AbortController();
 	private readonly version = signal(0);
+	private shown = "";
 
 	constructor() {
 		inject(DestroyRef).onDestroy(() => this.lifecycle.abort());
@@ -115,6 +117,15 @@ export class Chores {
 			cleanup(() => controller.abort());
 			void this.load(query, controller.signal);
 		});
+		followToday(this.today, this.day);
+		// A confirmation opened for one day must not act on another.
+		effect(() => {
+			this.day();
+			untracked(() => this.undoTarget.set(null));
+		});
+		whileVisible(() => {
+			if (!this.saving() && !untracked(this.loading)) this.retry();
+		});
 	}
 
 	/** Person colour slot for a household profile, independent of the display name. */
@@ -127,6 +138,12 @@ export class Chores {
 			this.undoTarget.set(null);
 			this.day.set(value);
 		}
+	}
+
+	/** A retry the person asked for shows that it is loading. */
+	protected retryNow() {
+		this.shown = "";
+		this.retry();
 	}
 
 	protected retry() {
@@ -143,7 +160,7 @@ export class Chores {
 
 	private async changeCompletion(id: string, undo: boolean) {
 		const day = this.day();
-		if (this.saving() || (!undo && day > this.today)) return;
+		if (this.saving() || (!undo && day > this.today())) return;
 		this.saving.set(id);
 		this.completionError.set("");
 		try {
@@ -184,9 +201,15 @@ export class Chores {
 	}
 
 	private async load(query: URLSearchParams, signal: AbortSignal) {
-		this.loading.set(true);
-		this.error.set(false);
-		this.items.set([]);
+		// A repeat of the day on screen refreshes in place, without blanking it.
+		const key = query.toString();
+		const repeat = this.shown === key;
+		if (!repeat) {
+			this.shown = "";
+			this.loading.set(true);
+			this.error.set(false);
+			this.items.set([]);
+		}
 		try {
 			const response = await fetch(`/api/v1/household/chores/agenda?${query}`, {
 				cache: "no-store",
@@ -194,10 +217,16 @@ export class Chores {
 			});
 			if (!response.ok) throw new Error();
 			const items = v.parse(occurrences, await response.json());
-			if (!signal.aborted) this.items.set(items);
+			if (!signal.aborted) {
+				this.shown = key;
+				this.items.set(items);
+				this.error.set(false);
+			}
 			await this.loadBalances(signal);
 		} catch {
-			if (!signal.aborted) this.error.set(true);
+			if (signal.aborted) return;
+			this.shown = key;
+			if (!repeat) this.error.set(true);
 		} finally {
 			if (!signal.aborted) this.loading.set(false);
 		}
@@ -205,7 +234,7 @@ export class Chores {
 
 	private async loadBalances(signal: AbortSignal) {
 		const owners = ["Family", ...this.profileNames()];
-		const next = new Map<string, number>();
+		const next = new Map(untracked(this.balances));
 		await Promise.all(
 			owners.map(async (owner) => {
 				try {

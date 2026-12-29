@@ -1,5 +1,6 @@
 import { Component, computed, DestroyRef, inject, signal } from "@angular/core";
 import * as v from "valibot";
+import { whileVisible } from "../../core/live";
 import { Button } from "../../shared/ui/button";
 import { Card } from "../../shared/ui/card";
 import { Dialog } from "../../shared/ui/dialog";
@@ -51,6 +52,7 @@ export class Groceries {
 	constructor() {
 		inject(DestroyRef).onDestroy(() => this.lifecycle.abort());
 		void this.reload();
+		whileVisible(() => void this.refresh());
 	}
 
 	protected async reload() {
@@ -64,6 +66,25 @@ export class Groceries {
 				this.error.set("Could not load groceries.");
 		} finally {
 			this.busy.set(false);
+		}
+	}
+
+	/** Picks up another screen's changes without disturbing work in progress. */
+	private async refresh() {
+		if (this.busy() || this.editing()) return;
+		const seen = this.revision();
+		try {
+			const latest = await this.fetchList();
+			const moved = this.busy() || this.editing() || this.revision() !== seen;
+			if (moved || latest.revision === seen) return;
+			this.items.set(latest.items);
+			this.revision.set(latest.revision);
+			// Undoing an older version would remove what the other screen added.
+			this.back.set([]);
+			this.forward.set([]);
+			if (!seen) this.error.set("");
+		} catch {
+			/* The list on screen stays; the next refresh tries again. */
 		}
 	}
 
@@ -204,14 +225,19 @@ export class Groceries {
 	}
 
 	private async read() {
+		const latest = await this.fetchList();
+		this.items.set(latest.items);
+		this.revision.set(latest.revision);
+	}
+
+	private async fetchList() {
 		const response = await fetch(endpoint, {
 			cache: "no-store",
 			signal: this.deadline(),
 		});
 		const revision = response.headers.get("etag");
 		if (!response.ok || !revision) throw new Error();
-		this.items.set(v.parse(itemShape, await response.json()));
-		this.revision.set(revision);
+		return { items: v.parse(itemShape, await response.json()), revision };
 	}
 
 	private deadline() {

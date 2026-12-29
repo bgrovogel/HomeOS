@@ -5,9 +5,11 @@ import {
 	effect,
 	inject,
 	signal,
+	untracked,
 } from "@angular/core";
 import * as v from "valibot";
 import { profileOwners } from "../../core/hosting";
+import { whileVisible } from "../../core/live";
 import { Avatar } from "../../shared/ui/avatar";
 import { Button } from "../../shared/ui/button";
 import { Card } from "../../shared/ui/card";
@@ -36,6 +38,7 @@ const boardShape = v.object({
 	history: v.array(entryShape),
 });
 const endpoint = "/api/v1/household/rewards";
+const loadFailed = "Could not load rewards.";
 type Offer = v.InferOutput<typeof offerShape>;
 type Entry = v.InferOutput<typeof entryShape>;
 type Action = {
@@ -64,6 +67,7 @@ export class Rewards {
 	protected readonly action = signal<Action | null>(null);
 	protected readonly error = signal("");
 	private readonly revision = signal(0);
+	private shown = "";
 	private readonly lifecycle = new AbortController();
 
 	constructor() {
@@ -75,6 +79,9 @@ export class Rewards {
 			cleanup(() => request.abort());
 			void this.load(owner, request.signal);
 		});
+		whileVisible(() => {
+			if (!this.busy() && !untracked(this.loading)) this.retry();
+		});
 	}
 
 	/** Person colour slot for a household profile, independent of the display name. */
@@ -85,6 +92,12 @@ export class Rewards {
 	protected switchOwner(owner: string) {
 		this.cancel();
 		this.owner.set(owner);
+	}
+
+	/** A retry the person asked for shows that it is loading. */
+	protected retryNow() {
+		this.shown = "";
+		this.retry();
 	}
 
 	protected retry() {
@@ -182,9 +195,14 @@ export class Rewards {
 	}
 
 	private async load(owner: string, signal: AbortSignal) {
-		this.loading.set(true);
-		this.error.set("");
-		this.board.set(null);
+		// A repeat of the profile on screen refreshes in place, keeping any message.
+		const repeat = this.shown === owner;
+		if (!repeat) {
+			this.shown = "";
+			this.loading.set(true);
+			this.error.set("");
+			this.board.set(null);
+		}
 		try {
 			const response = await fetch(
 				`${endpoint}?${new URLSearchParams({ owner })}`,
@@ -195,17 +213,23 @@ export class Rewards {
 			);
 			if (!response.ok) throw new Error();
 			const board = v.parse(boardShape, await response.json());
-			if (!signal.aborted) this.board.set(board);
+			if (!signal.aborted) {
+				this.shown = owner;
+				this.board.set(board);
+				if (untracked(this.error) === loadFailed) this.error.set("");
+			}
 			await this.loadBalances(signal);
 		} catch {
-			if (!signal.aborted) this.error.set("Could not load rewards.");
+			if (signal.aborted) return;
+			this.shown = owner;
+			if (!repeat) this.error.set(loadFailed);
 		} finally {
 			if (!signal.aborted) this.loading.set(false);
 		}
 	}
 
 	private async loadBalances(signal: AbortSignal) {
-		const next = new Map<string, number>();
+		const next = new Map(untracked(this.balances));
 		await Promise.all(
 			this.owners().map(async (owner) => {
 				try {

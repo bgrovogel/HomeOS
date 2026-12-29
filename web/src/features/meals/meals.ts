@@ -1,6 +1,7 @@
 import { Component, computed, DestroyRef, inject, signal } from "@angular/core";
 import * as v from "valibot";
 import { hosting } from "../../core/hosting";
+import { followToday, householdDay, whileVisible } from "../../core/live";
 import { Button } from "../../shared/ui/button";
 import { Card } from "../../shared/ui/card";
 import { Chip } from "../../shared/ui/chip";
@@ -55,13 +56,12 @@ type Draft = { original: string | null; recipe: Recipe };
 	styleUrl: "./meals.css",
 })
 export class Meals {
-	private readonly initialDay =
-		inject(hosting)?.profile === "Development"
-			? "2028-02-29"
-			: new Intl.DateTimeFormat("sv-SE").format(new Date());
+	private readonly today = householdDay(
+		inject(hosting)?.profile === "Development",
+	);
 	protected readonly cookbook = signal<Cookbook | null>(null);
-	protected readonly start = signal(this.initialDay);
-	protected readonly selected = signal(this.initialDay);
+	protected readonly start = signal(this.today());
+	protected readonly selected = signal(this.today());
 	protected readonly query = signal("");
 	protected readonly favoritesOnly = signal(false);
 	protected readonly planning = signal<string | null>(null);
@@ -98,6 +98,30 @@ export class Meals {
 	constructor() {
 		inject(DestroyRef).onDestroy(() => this.lifecycle.abort());
 		void this.reload();
+		followToday(this.today, this.start, this.selected);
+		whileVisible(() => void this.refresh());
+	}
+
+	/** An open editor or review keeps the version it was opened from. */
+	private editingNow() {
+		return Boolean(
+			this.busy() ||
+				this.draft() ||
+				this.planning() ||
+				this.review() ||
+				this.removing(),
+		);
+	}
+
+	private async refresh() {
+		if (this.editingNow()) return;
+		const seen = this.revision();
+		try {
+			await this.read(() => !this.editingNow() && this.revision() === seen);
+			if (!seen && this.cookbook()) this.error.set("");
+		} catch {
+			/* The meals on screen stay; the next refresh tries again. */
+		}
 	}
 
 	protected async reload() {
@@ -479,7 +503,7 @@ export class Meals {
 		return "Check the recipe name, servings, ingredients and photo.";
 	}
 
-	private async read() {
+	private async read(stillWanted = () => true) {
 		const response = await fetch(endpoint, {
 			cache: "no-store",
 			signal: this.deadline(),
@@ -487,9 +511,11 @@ export class Meals {
 		const revision = response.headers.get("etag");
 		if (!response.ok || !revision) throw new Error();
 		const cookbook = v.parse(cookbookShape, await response.json());
+		if (!stillWanted()) return;
+		this.remember(response);
+		if (revision === this.revision()) return;
 		this.cookbook.set({ recipes: cookbook.recipes, meals: cookbook.meals });
 		this.revision.set(revision);
-		this.remember(response);
 	}
 
 	private remember(response: Response) {
