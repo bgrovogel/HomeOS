@@ -11,6 +11,9 @@ main {
 	margin: 0 auto;
 	padding: clamp(0.75rem, 2vw, 1.5rem);
 }
+main[data-route="cameras"] {
+	max-width: none;
+}
 strong {
 	color: var(--accent);
 	letter-spacing: 0.14em;
