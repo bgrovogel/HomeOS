@@ -30,12 +30,33 @@ export function areasFor(files) {
  return Object.fromEntries(areas.map(area => [area, needed.has(area)]));
 }
 
-// Usage: node tools/ci-changes.mjs <base-ref> | --all
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// The Core files mutation testing can be narrowed to. Empty means all of them,
+// which is the answer whenever anything else that shapes the run also changed.
+export function mutationScope(files) {
+ const relevant = files.filter(file => areasFor([file]).mutation);
+ return relevant.every(file => /^src\/HomeOS\.Core\/.*\.cs$/.test(file))
+  ? relevant.map(file => "**/" + file.split("/").pop())
+  : [];
+}
+
+// Reads "git diff --numstat -z". A binary file shows "-" and counts as removed.
+export const removesLines = numstat => numstat.split("\0").filter(Boolean).some(entry => entry.split("\t")[1] !== "0");
+
+const changedSince = (base, ...options) =>
+ execFileSync("git", ["diff", "--name-only", "--no-renames", "-z", ...options, base, "HEAD"], { encoding: "utf8" }).split("\0").filter(Boolean);
+
+// Usage: node tools/ci-changes.mjs <base-ref> | --all | --mutation-scope <base-ref>
+const invoked = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (invoked && process.argv[2] === "--mutation-scope") {
+ // A deleted file has nothing left to mutate.
+ // Changing or removing a test can uncover code in a file the pull request never touched.
+ const testEdits = execFileSync("git", ["diff", "--numstat", "--no-renames", "-z", process.argv[3], "HEAD", "--", ":/tests"], { encoding: "utf8" });
+ if (!removesLines(testEdits)) process.stdout.write(mutationScope(changedSince(process.argv[3], "--diff-filter=d")).join("\n"));
+} else if (invoked) {
  const base = process.argv[2];
  const result = !base || base === "--all"
   ? Object.fromEntries(areas.map(area => [area, true]))
-  : areasFor(execFileSync("git", ["diff", "--name-only", "--no-renames", "-z", base, "HEAD"], { encoding: "utf8" }).split("\0").filter(Boolean));
+  : areasFor(changedSince(base));
  const lines = Object.entries(result).map(([area, needed]) => `${area}=${needed}`).join("\n") + "\n";
  process.stdout.write(lines);
  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, lines);

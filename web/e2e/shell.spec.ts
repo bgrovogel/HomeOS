@@ -192,7 +192,8 @@ test.describe("Direction D application shell", () => {
 		).toBe(true);
 	});
 
-	test("keeps home control and every existing route reachable from the shell", async ({
+	// Named for the 3D house so it runs with the other WebGL tests, which get the runner to themselves.
+	test("keeps home control and every route reachable after opening the 3D house", async ({
 		page,
 	}) => {
 		// Arrange

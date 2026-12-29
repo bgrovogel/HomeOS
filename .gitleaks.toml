@@ -33,6 +33,18 @@ id = "homeos-private-data-file"
 description = "Committed live-data file name"
 path = '''(?i)(^|/)private/(connections|ha-url|house|previous)\.json$'''
 
+# The legacy server's per-launch sign-in token.
+[[rules]]
+id = "homeos-launch-token-file"
+description = "Committed launch token file"
+path = '''(?i)(^|/)launch-token$'''
+
+# The key ring that protects saved links, and certificate bundles.
+[[rules]]
+id = "homeos-key-file"
+description = "Committed key ring or certificate file"
+path = '''(?i)((^|/)key-[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.xml|\.(pfx|p12))$'''
+
 # Add narrow allowlist entries only for a reviewed false positive, with a
 # reason, the backlog ID, the owner and an expiry. Prefer fingerprints in
 # .gitleaksignore for a single historic finding.
