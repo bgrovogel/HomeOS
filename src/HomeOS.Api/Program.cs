@@ -13,6 +13,13 @@ if (args is ["restore-copy", var source, var destination])
     return;
 }
 
+if (args is [var command, .. var settings] && HomeOS.Api.PairingCommands.Known(command))
+{
+    ConfigurationManager configuration = WebApplication.CreateBuilder(settings).Configuration;
+    Environment.ExitCode = HomeOS.Api.PairingCommands.Run(command, configuration, Console.Out);
+    return;
+}
+
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(server => server.AddServerHeader = false);
 var profile = HomeOS.Api.HostingProfile.Load(builder.Configuration);
