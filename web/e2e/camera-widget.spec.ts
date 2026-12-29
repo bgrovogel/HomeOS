@@ -106,6 +106,16 @@ test("Overview saves camera pins and layout and opens the selected camera", asyn
 
 	await page.goBack();
 	await widget.getByText("Choose cameras", { exact: true }).click();
+	await expect(
+		widget.locator("hos-field select"),
+		"Pinned camera playback should follow the same Settings field standard",
+	).toHaveAccessibleName("Open pinned cameras with");
+	await expect(
+		widget
+			.locator("hos-button button")
+			.filter({ hasText: "Clear camera pins" }),
+		"Clearing pins should use the shared secondary action",
+	).toBeVisible();
 	await widget.getByLabel("Open pinned cameras with").selectOption("snapshot");
 	await page.reload();
 	await widget.getByText("Choose cameras", { exact: true }).click();

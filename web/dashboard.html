@@ -108,71 +108,79 @@
  @if(host?.calendar && (route() === 'overview' || route() === 'settings')){
   <details class="view-customize">
    <summary>Panel order</summary>
+  <div class="preference-grid">
    <fieldset class="panel-order" aria-label="Choose the first overview panel">
     @for(name of choices; track name){
-     <button type="button" [attr.aria-pressed]="panels()[0] === name" (click)="placeFirst(name)">{{name}} first</button>
+     <hos-button [pressed]="panels()[0] === name" [variant]="panels()[0] === name ? 'primary' : 'secondary'" (click)="placeFirst(name)">{{name}} first</hos-button>
     }
    </fieldset>
    @if(choices.includes('Cameras')){
-    <label for="camera-position">Cameras widget position</label>
+    <hos-field controlId="camera-position" label="Cameras widget position">
     <select id="camera-position" #cameraPosition (change)="movePanel('Cameras', cameraPosition.selectedIndex + 1)">
      @for(panel of panels(); track $index; let rank = $index){
       <option [value]="rank + 1" [selected]="panel === 'Cameras'">{{rank + 1}}</option>
      }
     </select>
+ </hos-field>
    }
-  </details>
+  </div>
+ </details>
  }
  <details class="display-settings" [hidden]="route() !== 'overview' && route() !== 'settings'">
  <summary>Display settings</summary>
- <div>
- <label for="display-theme">Theme</label>
+  <div class="preference-grid">
+ <hos-field controlId="display-theme" label="Theme">
  <select id="display-theme" #themeOption [value]="themePreference()" (change)="setTheme(themeOption.value)">
  <option value="system">System</option>
  <option value="dark">Dark</option>
  <option value="light">Light</option>
  </select>
- </div>
- <div>
- <label for="display-scale">Display scale</label>
+ </hos-field>
+ <hos-field controlId="display-scale" label="Display scale">
  <select id="display-scale" #scaleOption (change)="setScale(scaleOption.value)">
  @for(value of scales; track value){<option [value]="value" [selected]="scale() === value">{{value}}%</option>}
  </select>
- </div>
- <div>
- <label for="panel-spacing">Panel spacing</label>
+ </hos-field>
+ <hos-field controlId="panel-spacing" label="Panel spacing">
  <select id="panel-spacing" #spacingOption (change)="setSpacing(spacingOption.value)">
  @for(value of spacings; track value){<option [value]="value" [selected]="spacing() === value">{{value}}</option>}
  </select>
+ </hos-field>
  </div>
+ <fieldset class="preference-grid" aria-label="Overview panels">
  @for(panel of panels(); track panel){
- <div>
- <label for="display-width-{{$index}}">{{panel}} width</label>
+ <div class="preference-item">
+ <hos-field controlId="display-width-{{$index}}" label="{{panel}} width">
  <select id="display-width-{{$index}}" #widthOption [value]="widths()[panel]" (change)="setWidth(panel, widthOption.value)">
  <option value="full">Full</option>
  <option value="compact">Compact</option>
  </select>
- </div>
+ </hos-field>
  <label class="panel-visibility">
  <input #visibilityOption type="checkbox" [checked]="visible()[panel]" (change)="setVisible(panel, visibilityOption.checked)" />
  Show {{panel}} on Overview
  </label>
+ </div>
  }
- <button type="button" (click)="resetLayout()">Reset layout</button>
+ <hos-button (click)="resetLayout()">Reset layout</hos-button>
+ </fieldset>
  </details>
  <details class="display-settings" [hidden]="route() !== 'settings'">
  <summary>Navigation order</summary>
+  <div class="preference-grid">
  @for(item of availableRoutes; track item.id){
- <div>
- <label for="nav-position-{{item.id}}">{{item.label}} position</label>
+ <div class="preference-item">
+ <hos-field controlId="nav-position-{{item.id}}" label="{{item.label}} position">
  <select id="nav-position-{{item.id}}" #position (change)="setNavigationPosition(item.id, position.value)">
  @for(option of availableRoutes; track option.id; let rank = $index){
  <option [value]="rank + 1" [selected]="navigationPosition(item.id) === rank + 1">{{rank + 1}}</option>
  }
  </select>
+ </hos-field>
  </div>
  }
- <button type="button" (click)="resetNavigation()">Reset navigation</button>
+ <hos-button (click)="resetNavigation()">Reset navigation</hos-button>
+ </div>
  </details>
  @if(route() === 'overview' && overviewIsEmpty()){
  <p>No panels on Overview. Show a panel in Display settings.</p>
@@ -202,8 +210,8 @@
  @if(route() === 'overview'){<h2>Import preview</h2>}@else{<h1>Import preview</h1>}
  <p>See the 7 days before and 92 days after a date. This preview does not connect to your calendar.</p>
  <form (submit)="$event.preventDefault(); preview(day.value)">
- <label>Reference date<input #day required type="date" [disabled]="busy()" /></label>
- <button type="submit" [disabled]="busy()">Preview dates</button>
+ <hos-field label="Reference date" controlId="preview-date"><input id="preview-date" #day required type="date" [disabled]="busy()" /></hos-field>
+ <hos-button type="submit" variant="primary" [disabled]="busy()">Preview dates</hos-button>
  </form>
  <output aria-live="polite">{{ message() }}</output>
  @if(host){

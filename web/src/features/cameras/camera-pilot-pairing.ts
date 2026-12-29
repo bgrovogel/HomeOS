@@ -1,4 +1,7 @@
 import { Component, DestroyRef, inject, signal } from "@angular/core";
+import { Button } from "../../shared/ui/button";
+import { Field } from "../../shared/ui/field";
+import { StatusMessage } from "../../shared/ui/status-message";
 import {
 	checkCameraStorage,
 	clearCameraProof,
@@ -7,7 +10,6 @@ import {
 	saveCameraProof,
 	watchCameraTrust,
 } from "./camera-pilot-proof";
-
 import { DisplayManager } from "./display-manager";
 
 const endpoint = "/api/v1/camera-pilot/session";
@@ -23,7 +25,8 @@ type PairingState = keyof typeof messages;
 /** Pairs a browser for the explicitly enabled local camera pilot. */
 @Component({
 	selector: "homeos-camera-pilot-pairing",
-	imports: [DisplayManager],
+	imports: [Button, DisplayManager, Field, StatusMessage],
+	styleUrl: "./camera-access.css",
 	templateUrl: "./camera-pilot-pairing.html",
 })
 export class CameraPilotPairing {

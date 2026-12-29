@@ -29,6 +29,8 @@ import { OverviewCard } from "./src/features/overview/overview-card";
 import { Profiles } from "./src/features/profiles/profiles";
 import { Rewards } from "./src/features/rewards/rewards";
 import { AppShell } from "./src/shared/shell/app-shell";
+import { Button } from "./src/shared/ui/button";
+import { Field } from "./src/shared/ui/field";
 
 const dashboardPanels = [
 	"Import preview",
@@ -73,6 +75,8 @@ const panelRoutes: Partial<Record<Panel, string>> = {
 		HomeAssistant,
 		SetupCalendars,
 		DevicesWithAccess,
+		Button,
+		Field,
 		AppShell,
 	],
 	selector: "homeos-preview",

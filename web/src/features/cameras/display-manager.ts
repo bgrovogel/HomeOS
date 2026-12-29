@@ -1,6 +1,8 @@
 import { Component, DestroyRef, inject, output, signal } from "@angular/core";
 import * as v from "valibot";
 import { Button } from "../../shared/ui/button";
+import { Field } from "../../shared/ui/field";
+import { StatusMessage } from "../../shared/ui/status-message";
 import { readCameraProof } from "./camera-pilot-proof";
 import { cameraPilotEndpoint } from "./camera-pilot-request";
 import { cameraKeyShape } from "./paired-camera-catalog";
@@ -25,9 +27,9 @@ type Display = Directory["displays"][number];
 /** Lets a host operator edit grants without borrowing a display's credentials. */
 @Component({
 	selector: "homeos-display-manager",
-	imports: [Button],
+	imports: [Button, Field, StatusMessage],
 	templateUrl: "./display-manager.html",
-	styleUrl: "./display-manager.css",
+	styleUrl: "./camera-access.css",
 })
 export class DisplayManager {
 	/** Refresh the pairing indicator after changing this browser's access. */

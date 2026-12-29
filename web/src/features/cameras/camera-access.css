@@ -1,0 +1,108 @@
+:host {
+	display: block;
+	min-width: 0;
+	margin-block-start: var(--hos-space-5);
+	border-block-start: 1px solid var(--hos-border);
+	padding-block-start: var(--hos-space-5);
+	color: var(--hos-text);
+}
+
+section,
+form,
+fieldset,
+.choices {
+	display: grid;
+	min-width: 0;
+	gap: var(--hos-space-3);
+}
+form {
+	margin: 0;
+}
+section,
+form {
+	grid-template-columns: minmax(0, 1fr);
+}
+h2,
+p {
+	margin: 0;
+}
+legend {
+	padding-inline: var(--hos-space-2);
+	max-width: 100%;
+}
+h2,
+legend {
+	font: 800 var(--hos-font-size-md) / 1.2 var(--hos-font-display);
+	overflow-wrap: anywhere;
+}
+.choices > legend,
+.choice {
+	font: 700 var(--hos-font-size-sm) / 1.35 var(--hos-font-body);
+}
+p {
+	font: 500 var(--hos-font-size-sm) / 1.5 var(--hos-font-body);
+	color: var(--hos-text-muted);
+	overflow-wrap: anywhere;
+}
+hos-field {
+	max-width: 32rem;
+}
+hos-button {
+	justify-self: start;
+}
+header,
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--hos-space-2);
+}
+header {
+	justify-content: space-between;
+}
+fieldset {
+	margin: 0;
+	border: 1px solid var(--hos-border);
+	border-radius: var(--hos-radius-md);
+	padding: var(--hos-space-4);
+	grid-template-columns: minmax(0, 1fr);
+	background: var(--hos-surface-raised);
+}
+fieldset.choices {
+	padding: 0;
+	border: 0;
+	background: transparent;
+	gap: var(--hos-space-2);
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+.choice {
+	padding-inline: var(--hos-space-3);
+	padding-block: var(--hos-space-2);
+	display: flex;
+	align-items: center;
+	gap: var(--hos-space-3);
+	background: var(--hos-surface);
+	border: 1px solid var(--hos-border);
+	border-radius: var(--hos-radius-sm);
+	overflow-wrap: anywhere;
+	cursor: pointer;
+	min-height: var(--hos-touch-row);
+	box-sizing: border-box;
+}
+.choice:has(:checked) {
+	background: var(--hos-accent-soft);
+	border-color: var(--hos-accent);
+}
+.choice:has(:focus-visible) {
+	outline: 3px solid var(--hos-focus);
+	outline-offset: 2px;
+}
+.choice input {
+	flex: none;
+	width: var(--hos-font-size-lg);
+	height: var(--hos-font-size-lg);
+	margin: 0;
+	padding: 0;
+	accent-color: var(--hos-accent);
+	cursor: inherit;
+}

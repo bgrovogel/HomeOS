@@ -185,6 +185,8 @@ Within each stage, take one user-visible improvement or defect at a time. Keep b
 - [x] UI-19 Migrate House and Cameras to Direction D Soft Violet (issue #107). Slice 3e of the owner-directed UI overhaul: House view, room control, whole-home panels, camera tiles, viewer Retry/Close and Arrange cameras, with the existing simulated house and camera journeys kept. PR #109 merged with passing CI. The 2D plan label overlap (#111) is fixed by shortening the three bedroom names on the plan only; a browser test checks that each name fits its room at three screen sizes.
 - [x] UI-20 Open screens pick up other screens' changes every ten seconds while visible (#135). A failed background refresh keeps the last result; only the calendar says so.
 - [x] UI-21 Screens left open past midnight move to the new day; a day chosen on purpose stays (#136).
+- [ ] **UI-22** Align Settings, display permissions and Overview controls with the shared UI. Verify light and dark themes, mobile and wall widths, touch and keyboard navigation. [Checks](MIGRATION.md#ui-22-settings-and-overview-controls).
+- [ ] UI-23 Migrate the remaining legacy styling in Profiles, Ask HomeOS and the global stylesheet. Remove the remaining colour and variable exceptions from the theme checks after migration.
 
 <a id="voice"></a>
 

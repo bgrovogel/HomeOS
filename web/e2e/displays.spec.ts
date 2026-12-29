@@ -50,8 +50,51 @@ test("the operator can grant a camera to another display and confirm removal", a
 	await page.goto("/#settings/home-assistant");
 
 	// Act
+	await page.setViewportSize({ width: 390, height: 844 });
+	const pairing = page.getByRole("region", { name: "Camera pilot access" });
+	const management = page.getByRole("region", { name: "Paired displays" });
+	await expect(
+		pairing.locator("hos-field input"),
+		"The pairing code should use the shared themed field",
+	).toHaveAccessibleName("One-time code");
+	await expect(
+		pairing.locator("hos-button button"),
+		"The paired wall must offer a full-sized primary action",
+	).toHaveClass(/hos-button-primary/);
+	await expect(
+		management.locator("hos-field input"),
+		"The operator code should use the same field",
+	).toHaveAccessibleName("Display management code");
+	await expect(
+		management.locator("hos-button button"),
+		"The host's management action should be easy to spot",
+	).toHaveClass(/hos-button-primary/);
 	await page.getByLabel("Display management code").fill(code);
 	await page.getByRole("button", { name: "Manage displays" }).click();
+	await expect(
+		management.locator("hos-field input"),
+		"Display names keep the standard focus and surface treatment",
+	).toHaveAccessibleName("Display name");
+	for (const width of [390, 1280]) {
+		await page.setViewportSize({ width, height: 800 });
+		const fits = await management.evaluate(
+			(element) => element.scrollWidth <= element.clientWidth,
+		);
+		expect(
+			fits,
+			"The permission editor must fit its column on a phone and a wall",
+		).toBe(true);
+		const rowHeight = await management
+			.getByLabel("Entry", { exact: true })
+			.evaluate(
+				(element) =>
+					element.closest("label")?.getBoundingClientRect().height ?? 0,
+			);
+		expect(
+			rowHeight,
+			"The whole camera row should be a touch target",
+		).toBeGreaterThanOrEqual(44);
+	}
 	await page.getByLabel("Display name").fill("Kitchen");
 	await page.getByLabel("Entry", { exact: true }).check();
 	await page.getByRole("button", { name: "Refresh" }).click();
