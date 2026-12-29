@@ -388,7 +388,7 @@ public sealed class MealApiTests
             new([rice], [dinner, dinner], null),
             new([rice], [new MealRequest("2028-02-29", " ", 4)], null),
             new([rice], [new MealRequest("2028-02-29", "Rice", 0)], null),
-            new([rice], [dinner], new GroceryAdditionRequest("", null, null, null)),
+            new([rice], [dinner], new GroceryAdditionRequest("", ["ok"], null, null)),
             new([rice], [dinner], new GroceryAdditionRequest(groceryRevision, ["ok"], "Rice", "2028-02-29")),
             new([rice], [dinner], new GroceryAdditionRequest(groceryRevision, [" "], null, null)),
             new([rice], [dinner], new GroceryAdditionRequest(groceryRevision, [new string('a', 241)], null, null)),

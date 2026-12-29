@@ -11,6 +11,18 @@ public sealed class WriteRouteGuardTests
 {
     private static readonly string[] ReadMethods = ["GET", "HEAD", "OPTIONS"];
 
+    private string _folder = "";
+
+    [SetUp]
+    public void CreateFolder() => _folder = Directory.CreateTempSubdirectory("homeos-guard-").FullName;
+
+    [TearDown]
+    public void DeleteFolder()
+    {
+        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        Directory.Delete(_folder, true);
+    }
+
     private static (HttpMethod Method, Uri Path)[] WriteRoutes(IServiceProvider services) =>
         services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
             .SelectMany(endpoint => (endpoint.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? [])
@@ -42,11 +54,10 @@ public sealed class WriteRouteGuardTests
     public async Task EveryWriteRouteRefusesAForeignOriginAndHost([Values("Development", "Local")] string profile)
     {
         // Arrange
-        string folder = Directory.CreateTempSubdirectory("homeos-guard-").FullName;
         bool local = profile == "Local";
         await using IsolatedHost app = new(
             profile,
-            local ? Path.Combine(folder, "homeos.db") : null,
+            local ? Path.Combine(_folder, "homeos.db") : null,
             local ? Guid.NewGuid().ToString() : null);
         await using Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> piloted = app.WithWebHostBuilder(builder => builder.UseSetting("HomeOS:CameraPilot:Enabled", "true"));
         using HttpClient client = piloted.CreateClient();
