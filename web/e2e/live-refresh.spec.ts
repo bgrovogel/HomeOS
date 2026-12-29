@@ -567,7 +567,9 @@ test("returning to a day after a slow one shows the failure, not an empty day", 
 	).toBeVisible();
 
 	// Act
+	const slow = page.waitForRequest(/2028-02-10/);
 	await date.fill("2028-02-10");
+	await slow;
 	broken = true;
 	await date.fill("2028-02-29");
 
