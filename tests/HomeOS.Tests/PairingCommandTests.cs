@@ -93,6 +93,23 @@ public sealed class PairingCommandTests
         }
     }
 
+    [Test]
+    public async Task RemovingAllDevicesCancelsAnOutstandingCode()
+    {
+        // Arrange
+        await using IsolatedHost app = Hub();
+        using HttpClient client = app.CreateClient();
+        using StringWriter output = new();
+        PairingCommands.Run("new-pairing-code", Settings(), output);
+
+        // Act
+        PairingCommands.Run("remove-all-devices", Settings(), TextWriter.Null);
+
+        // Assert
+        Assert.That(await Pair(client, output.ToString().Trim()), Is.EqualTo(HttpStatusCode.Unauthorized),
+            "An earlier code must not survive removing everyone.");
+    }
+
     [TestCase("Development")]
     [TestCase("Cloud")]
     public void TheCommandsAreRefusedForProfilesWithoutPairing(string profile)

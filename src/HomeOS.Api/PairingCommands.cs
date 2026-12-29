@@ -24,7 +24,7 @@ internal static class PairingCommands
         if (command == "new-pairing-code") output.WriteLine(new PairingCodes(profile, keys, TimeProvider.System).Issue());
         else
         {
-            new DeviceStore(profile, keys, TimeProvider.System).RemoveAll();
+            new DeviceStore(profile, keys, TimeProvider.System).RemoveAll(new PairingCodes(profile, keys, TimeProvider.System).Cancel);
             output.WriteLine("Removed every paired device.");
         }
 

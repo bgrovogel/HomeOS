@@ -57,6 +57,16 @@ internal sealed class PairingCodes(HostingProfile profile, IDataProtectionProvid
         }
     }
 
+    /// <summary>Discards any outstanding code, which a removed device may have created.</summary>
+    internal void Cancel()
+    {
+        lock (sync)
+        {
+            using FileStream held = Hold();
+            File.Delete(path);
+        }
+    }
+
     private static string Digest(string code) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(code)));
 
     private static bool Matches(string digest, string code) =>

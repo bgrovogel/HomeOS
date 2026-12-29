@@ -115,6 +115,28 @@ public sealed class DeviceStoreTests
     }
 
     [Test]
+    public async Task RemovalCannotSlipBetweenAcceptingACodeAndSavingTheDevice()
+    {
+        // Arrange
+        using AccessFolder folder = new();
+        DeviceStore hub = folder.Devices();
+        DeviceStore command = folder.Devices();
+        Task removal = Task.CompletedTask;
+
+        // Act
+        hub.Pair("Phone", () =>
+        {
+            removal = Task.Run(command.RemoveAll);
+            Assert.That(removal.Wait(300), Is.False, "Removal must wait until the new device is saved.");
+            return true;
+        });
+        await removal.WaitAsync(TimeSpan.FromSeconds(10));
+
+        // Assert
+        Assert.That(hub.All(), Is.Empty, "Removing everyone should include the device that was being added.");
+    }
+
+    [Test]
     public async Task AChangeWaitsForAnotherProcessToFinishWithTheList()
     {
         // Arrange

@@ -39,7 +39,8 @@ internal static class CameraPilotEndpoints
             RelayAsync(context, access, token => relay.MediaAsync(id, token)));
     }
 
-    private static async Task ImageStreamAsync(HttpContext context, string key, CameraPilotAccess access, CameraPilotRelay relay)
+    private static async Task ImageStreamAsync(HttpContext context, string key, CameraPilotAccess access, CameraPilotRelay relay,
+        DeviceStore devices)
     {
         if (BrowserOrigin(context, write: true) is not { } origin)
         {
@@ -48,7 +49,9 @@ internal static class CameraPilotEndpoints
         }
         string? cookie = context.Request.Cookies[CookieName(context)];
         string proof = context.Request.Headers["X-HomeOS-Camera-Proof"].ToString();
-        bool Authorized() => access.AllowsMedia(cookie, origin, proof);
+        Guid device = (context.Items[typeof(PairedDevice)] as PairedDevice)?.Id ?? Guid.Empty;
+        // Checked before every frame, so removing the device stops an open stream.
+        bool Authorized() => access.AllowsMedia(cookie, origin, proof) && devices.Holds(device);
         if (!Authorized())
         {
             context.Response.StatusCode = StatusCodes.Status401Unauthorized;

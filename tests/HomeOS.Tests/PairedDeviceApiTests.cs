@@ -190,6 +190,28 @@ public sealed class PairedDeviceApiTests
     }
 
     [Test]
+    public async Task RemovingADeviceCancelsAnOutstandingCode()
+    {
+        // Arrange
+        await using IsolatedHost app = Household();
+        using HttpClient lost = app.CreateClient();
+        using HttpClient intruder = app.CreateClient();
+        await Pair(lost, IssueCode(app));
+        using HttpRequestMessage request = Write(HttpMethod.Post, "/api/v1/pairing/codes");
+        using HttpResponseMessage response = await lost.SendAsync(request);
+        string kept = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString()!;
+        JsonElement devices = await lost.GetFromJsonAsync<JsonElement>(new Uri("/api/v1/pairing/devices", UriKind.Relative));
+        using HttpRequestMessage removal = Write(HttpMethod.Delete, $"/api/v1/pairing/devices/{devices[0].GetProperty("id").GetGuid()}");
+
+        // Act
+        using HttpResponseMessage removed = await lost.SendAsync(removal);
+        HttpStatusCode result = await Pair(intruder, kept);
+
+        // Assert
+        Assert.That(result, Is.EqualTo(HttpStatusCode.Unauthorized), "A removed device must not keep a way back in.");
+    }
+
+    [Test]
     public async Task PairingFromAForeignOriginIsForbidden()
     {
         // Arrange

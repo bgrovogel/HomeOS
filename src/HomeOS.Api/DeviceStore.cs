@@ -19,13 +19,19 @@ internal sealed class DeviceStore(HostingProfile profile, IDataProtectionProvide
     private readonly IDataProtector protector = keys.CreateProtector("HomeOS.Devices.v1", profile.Household.ToString("N"));
 
     /// <summary>Pairs a device and returns the secret its browser must present.</summary>
-    internal string Add(string name)
+    internal string Add(string name) => Pair(name, static () => true)!;
+
+    /// <summary>
+    /// Adds a device when its code redeems, holding the list throughout so a removal cannot fall between the two.
+    /// </summary>
+    internal string? Pair(string name, Func<bool> redeem)
     {
         string secret = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24));
         DateTimeOffset now = clock.GetUtcNow();
         lock (sync)
         {
             using FileStream held = Hold();
+            if (!redeem()) return null;
             Save([.. Load(), new PairedDevice(Guid.NewGuid(), name, Digest(secret), now, now)]);
         }
         return secret;
@@ -62,23 +68,30 @@ internal sealed class DeviceStore(HostingProfile profile, IDataProtectionProvide
         }
     }
 
-    internal bool Remove(Guid id)
+    internal bool Holds(Guid id) => All().Any(device => device.Id == id);
+
+    /// <summary>Removes one device, first running <paramref name="whileHeld"/> so no pairing can intervene.</summary>
+    internal bool Remove(Guid id, Action? whileHeld = null)
     {
         lock (sync)
         {
             using FileStream held = Hold();
             List<PairedDevice> devices = Load();
             if (devices.RemoveAll(device => device.Id == id) == 0) return false;
+            whileHeld?.Invoke();
             Save(devices);
             return true;
         }
     }
 
-    internal void RemoveAll()
+    internal void RemoveAll() => RemoveAll(static () => { });
+
+    internal void RemoveAll(Action whileHeld)
     {
         lock (sync)
         {
             using FileStream held = Hold();
+            whileHeld();
             Save([]);
         }
     }
