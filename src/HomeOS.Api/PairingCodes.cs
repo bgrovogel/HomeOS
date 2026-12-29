@@ -1,0 +1,75 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+namespace HomeOS.Api;
+
+/// <summary>
+/// The one-time code that pairs a device. It lives in a file so the command line can issue one for a running hub.
+/// </summary>
+internal sealed class PairingCodes(HostingProfile profile, TimeProvider clock)
+{
+    private const int AllowedFailures = 5;
+    private static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(5);
+
+    private readonly Lock sync = new();
+    private readonly string path = Path.Combine(profile.KeyRingDirectory, $"pairing-{profile.Household:N}.code");
+
+    /// <summary>Replaces any outstanding code with a new eight-digit one.</summary>
+    internal string Issue()
+    {
+        string code = RandomNumberGenerator.GetInt32(100_000_000).ToString("D8", CultureInfo.InvariantCulture);
+        lock (sync) Save(new PairingCode(Digest(code), clock.GetUtcNow() + Lifetime, 0));
+        return code;
+    }
+
+    /// <summary>Consumes the code when it matches. Five wrong guesses cancel it.</summary>
+    internal bool Redeem(string? code)
+    {
+        lock (sync)
+        {
+            if (Load() is not { } outstanding) return false;
+            DateTimeOffset now = clock.GetUtcNow();
+            // A clock set back past the moment of issue also cancels the code.
+            if (now >= outstanding.Expires || now < outstanding.Expires - Lifetime)
+            {
+                File.Delete(path);
+                return false;
+            }
+
+            if (code is not null && Matches(outstanding.Digest, code))
+            {
+                File.Delete(path);
+                return true;
+            }
+
+            if (outstanding.Failures + 1 >= AllowedFailures) File.Delete(path);
+            else Save(outstanding with { Failures = outstanding.Failures + 1 });
+            return false;
+        }
+    }
+
+    private static string Digest(string code) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(code)));
+
+    private static bool Matches(string digest, string code) =>
+        CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(digest), Encoding.ASCII.GetBytes(Digest(code)));
+
+    private PairingCode? Load()
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<PairingCode>(File.ReadAllBytes(path));
+        }
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException or JsonException)
+        {
+            return null;
+        }
+    }
+
+    private void Save(PairingCode code)
+    {
+        Directory.CreateDirectory(profile.KeyRingDirectory);
+        File.WriteAllBytes(path, JsonSerializer.SerializeToUtf8Bytes(code));
+    }
+}
