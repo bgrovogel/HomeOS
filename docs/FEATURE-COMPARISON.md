@@ -2,7 +2,7 @@
 
 This matrix lists every legacy HomeOS entry point and feature next to its equivalent in the .NET and Angular application. It is the MIG-18 feature-by-feature comparison. The legacy dashboard stays authoritative until cutover ([MIGRATION.md](../MIGRATION.md)).
 
-Updated December 28, 2026 (America/Chicago). The reference build is main at `e05ee8a`. The legacy dashboard files are unchanged since the first version of this matrix. The isolated Windows pilot, run on the earlier `35c29c6`, verified a clean build, startup, diagnostics, shutdown, synthetic calendar staging and offline restore. Rows that still need physical hardware, an owner decision, or a real-household rehearsal remain open.
+Updated December 28, 2026 (America/Chicago). The reference build is main at `9f285dd`. The legacy dashboard files are unchanged since the first version of this matrix. The isolated Windows pilot, run on the earlier `35c29c6`, verified a clean build, startup, diagnostics, shutdown, synthetic calendar staging and offline restore. Rows that still need physical hardware, an owner decision, or a real-household rehearsal remain open.
 
 ## How to read the statuses
 
@@ -59,7 +59,7 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 | B5 | Owner filters with profile colors | `Household.html`, `shell.js` | Colored profile filters | MIG-06, MIG-11a | Migrated |  |
 | B6 | Overview shows today's recurring appointments | `Household.html` | Calendar panel on the overview, which opens on today | MIG-10 | Partial | Opens on today and includes repeats. The day does not advance on a screen left open past midnight, so it keeps showing yesterday. Legacy moves to the new day on its next sync (#136) |
 | B7 | Read-only subscriptions with stale warnings and last good snapshot | `Household.html`, `server.mjs`, `calendar-feed.mjs` | Calendar subscriptions, `/api/v1/calendar/feeds` status, offline ICS file import | MIG-08a, MIG-08b | Migrated | Past week to 92 days ahead. Offline recovery of stale feeds is a MIG-18 check still to be run on a candidate build |
-| B8 | Weather tile on the overview with a link to the 3D house | `Household.html` | House & weather overview card | MIG-10 | Partial | Verified on synthetic weather data only |
+| B8 | Weather tile on the overview with a link to the 3D house | `Household.html` | House & weather overview card | MIG-10 | Partial | The new card links to Devices, not to the 3D house. Verified on synthetic weather data only |
 
 ## Profiles
 
@@ -101,7 +101,7 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 | F3 | Navigation order editable and resettable | `shell.js` (`navigation`) | Navigation reorder and reset per screen | MIG-10f | Migrated |  |
 | F4 | Display size and tile spacing | `shell.js` (`applyScale`) | Display scale and panel spacing | MIG-10e | Migrated | Per browser, not per profile |
 | F5 | Independent layouts for Overview, Household, Devices, Cameras and Settings | `shell.js` | Per-screen overview and navigation preferences, plus independent tile order and width on the Local camera wall. | MIG-10 | Partial | Devices and the camera wall have dedicated routes. Other legacy layout options remain to be compared. |
-| F6 | Preferences stored in browser local storage under `homeos.layouts.v2` | `shell.js` | New keys `homeos.preview.<key>.v1`. Old layouts are not imported | MIG-19 | Unassigned | ENGINEERING.md says browser-local settings are not imported. Whether users start from defaults at cutover needs a decision |
+| F6 | Preferences stored in browser local storage under `homeos.layouts.v2` | `shell.js` | New keys `homeos.preview.<key>.v1`. Old layouts are not imported | None | Unassigned | MIG-19 does not cover this. ENGINEERING.md says browser-local settings are not imported. Whether users start from defaults at cutover needs a decision |
 | F7 | Unified shell navigation and frame embedding limited to the same origin | `shell.js`, `server.mjs` CSP | Dashboard navigation and `frame-ancestors 'self'` policy | MIG-10, QA-01 | Migrated |  |
 
 ## Smart home and cameras
