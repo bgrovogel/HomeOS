@@ -116,6 +116,8 @@ public sealed class LoopbackBindingTests
         }
     }
 
+    [TestCase("Development", "http://0.0.0.0:5187")]
+    [TestCase("Development", "http://[::]:5187")]
     [TestCase("Local", "http://0.0.0.0:5187")]
     [TestCase("Local", "http://[::]:5187")]
     [TestCase("Local", "http://192.168.1.20:5187")]
@@ -135,6 +137,7 @@ public sealed class LoopbackBindingTests
             "A household profile must stop when the address the server actually listens on reaches beyond this computer.");
     }
 
+    [TestCase("Development", "http://127.0.0.1:5187")]
     [TestCase("Local", "http://127.0.0.1:5187")]
     [TestCase("Local", "http://localhost:5187", "http://[::1]:5187")]
     [TestCase("Hybrid", "http://127.0.0.1:0")]
@@ -198,12 +201,28 @@ public sealed class LoopbackBindingTests
         Assert.That(start.IsCompletedSuccessfully, Is.True, "A real Kestrel server on loopback should pass the guard.");
     }
 
-    [TestCase("Development")]
-    [TestCase("Cloud")]
-    public async Task ProfilesWithoutHouseholdDataIgnoreTheBindingAddress(string profile)
+    [TestCase("http://0.0.0.0:5187")]
+    [TestCase("http://[::]:5187")]
+    public async Task DevelopmentRefusesAConfiguredAddressBeyondLoopback(string address)
     {
         // Arrange
-        await using var isolated = new IsolatedHost(profile);
+        await using var isolated = new IsolatedHost("Development");
+        using WebApplicationFactory<Program> app = isolated.WithWebHostBuilder(builder =>
+            builder.UseSetting("urls", address));
+
+        // Act
+        void Start() => app.CreateClient().Dispose();
+
+        // Assert
+        Assert.That(Start, Throws.InvalidOperationException.With.Message.Contains("loopback"),
+            "Development has no authentication either, so it must not listen beyond this computer.");
+    }
+
+    [Test]
+    public async Task CloudIgnoresTheBindingAddress()
+    {
+        // Arrange
+        await using var isolated = new IsolatedHost("Cloud");
         using WebApplicationFactory<Program> app = isolated.WithWebHostBuilder(builder =>
             builder.UseSetting("urls", "http://0.0.0.0:5187"));
 
@@ -212,6 +231,6 @@ public sealed class LoopbackBindingTests
 
         // Assert
         Assert.That(Start, Throws.Nothing,
-            "Only profiles that hold household data refuse a non-loopback address; Development and Cloud keep their documented behavior.");
+            "Cloud has no household routes and keeps its documented behavior.");
     }
 }

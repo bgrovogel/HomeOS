@@ -9,7 +9,7 @@ internal static class LoopbackBinding
         if (Violation(config) is { } setting)
         {
             throw new InvalidOperationException(
-                $"HomeOS household profiles accept loopback addresses only, so {setting} must not expose the API beyond this computer.");
+                $"This HomeOS profile accepts loopback addresses only, so {setting} must not expose the API beyond this computer.");
         }
     }
 
@@ -20,7 +20,7 @@ internal static class LoopbackBinding
         if (exposed is not null)
         {
             throw new InvalidOperationException(
-                $"HomeOS household profiles accept loopback addresses only, so the bound address {exposed} must not expose the API beyond this computer.");
+                $"This HomeOS profile accepts loopback addresses only, so the bound address {exposed} must not expose the API beyond this computer.");
         }
     }
 
