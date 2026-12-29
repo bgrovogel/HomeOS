@@ -1,0 +1,44 @@
+<section aria-labelledby="paired-display-title">
+  <h2 id="paired-display-title">Paired displays</h2>
+  @if(directory(); as list){
+    <div class="actions">
+      <hos-button [disabled]="busy()" (click)="update()">Refresh</hos-button>
+      <hos-button [disabled]="busy()" (click)="lock()">Lock</hos-button>
+    </div>
+    <p>Management locks after two minutes of inactivity. Saving stops active streams on that display.</p>
+    @for(display of list.displays; track display){
+      <form (submit)="$event.preventDefault();save(display,label.value,editor)" #editor>
+        <fieldset [disabled]="busy()">
+          <legend>{{display.name}}</legend>
+          <p>{{display.trusted ? "Trusted" : "One-hour session"}} · {{display.id.slice(0,6)}} @if(display.here){ · This browser }</p>
+          <label>Display name<input #label type="text" required maxlength="48" [value]="display.name" /></label>
+          <h3>Camera access · {{display.cameras.length}} of {{list.cameras.length}} saved</h3>
+          <div class="choices">
+          @for(camera of list.cameras; track camera.key){
+            <label><input type="checkbox" name="camera" [value]="camera.key" [checked]="display.cameras.includes(camera.key)" /> {{camera.name}}</label>
+          } @empty {<p>No cameras configured on the host.</p>}
+          </div>
+          @if(pending()===display.id){
+            <p>Remove {{display.name}}? It will need a new pairing code to reconnect.</p>
+            <div class="actions">
+              <hos-button variant="danger" (click)="remove(display)">Confirm removal</hos-button>
+              <hos-button (click)="pending.set('')">Cancel</hos-button>
+            </div>
+          } @else {
+            <div class="actions">
+              <hos-button type="submit" variant="primary">Save access</hos-button>
+              <hos-button variant="danger" (click)="pending.set(display.id)">Revoke display</hos-button>
+            </div>
+          }
+        </fieldset>
+      </form>
+    } @empty {<p>No paired displays.</p>}
+  } @else {
+    <p>Use the management code from your HomeOS host to choose cameras or remove a lost display.</p>
+    <form (submit)="$event.preventDefault();unlock(codeField)">
+      <label>Display management code<input #codeField type="password" autocomplete="off" required maxlength="48" pattern="[0-9a-fA-F]{48}" /></label>
+      <hos-button type="submit" [disabled]="busy()">Manage displays</hos-button>
+    </form>
+  }
+  <p role="status">{{message()}}</p>
+</section>

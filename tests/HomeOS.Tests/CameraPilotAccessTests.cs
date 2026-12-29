@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
@@ -5,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace HomeOS.Tests;
 
@@ -14,6 +16,119 @@ public sealed class CameraPilotAccessTests
     private const string Origin = "http://127.0.0.1:5488";
     private const string Code = "9ba654f321c00f5ff78f2bc4d16a3ebc2cb329d61ece11ae";
     private static readonly Uri Session = new("/api/v1/camera-pilot/session", UriKind.Relative);
+
+    [TestCase("invalid", true)]
+    [TestCase("", false)]
+    [TestCase(Code, true)]
+    [TestCase(Code, false)]
+    public async Task UnsafeOperatorConfigurationCannotEnrollDisplays(string manager, bool trusted)
+    {
+        // Arrange
+        DirectoryInfo folder = Directory.CreateTempSubdirectory("display-rights-");
+        try
+        {
+            string database = Path.Combine(folder.CreateSubdirectory("data").FullName, "pilot.db");
+            string household = Guid.NewGuid().ToString();
+            string keys = Path.Combine(folder.FullName, "keys");
+            await using var root = new IsolatedHost("Local", database, household, keyRing: keys);
+            await using WebApplicationFactory<Program> app = root.WithWebHostBuilder(builder =>
+            {
+                builder.UseSetting("HomeOS:CameraPilot:PairingCode", Code);
+                builder.UseSetting("HomeOS:CameraPilot:ManagerCode", manager);
+            });
+            using HttpClient viewer = DisplayBrowser(app);
+            string proof = new('e', 48);
+
+            // Act
+            using HttpResponseMessage result = await viewer.PostAsJsonAsync(Session, new { code = Code, proof, trusted });
+
+            viewer.DefaultRequestHeaders.Add("X-HomeOS-Display-Manager", Code);
+            using HttpResponseMessage registry = await viewer.GetAsync(new Uri("/api/v1/camera-pilot/displays", UriKind.Relative));
+
+            // Assert
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(result.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), "Invalid or shared operator codes must block enrollment.");
+                Assert.That(registry.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), "A pairing code cannot authorize the display registry.");
+            }
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            folder.Delete(true);
+        }
+    }
+
+    [Test]
+    public async Task OnlyTheOperatorCanListRestrictAndRevokeAPairedDisplay()
+    {
+        // Arrange
+        DirectoryInfo folder = Directory.CreateTempSubdirectory("display-rights-");
+        try
+        {
+            string database = Path.Combine(folder.CreateSubdirectory("data").FullName, "pilot.db");
+            string household = Guid.NewGuid().ToString();
+            string keys = Path.Combine(folder.FullName, "keys");
+            string manager = new('9', 48);
+            string proof = new('c', 48);
+            var registry = new Uri("/api/v1/camera-pilot/displays", UriKind.Relative);
+            await using var root = new IsolatedHost("Local", database, household, keyRing: keys);
+            await using WebApplicationFactory<Program> app = root.WithWebHostBuilder(builder =>
+            {
+                builder.UseSetting("HomeOS:CameraPilot:PairingCode", Code);
+                builder.UseSetting("HomeOS:CameraPilot:ManagerCode", manager);
+                builder.UseSetting("HomeOS:CameraPilot:AllowedEntities", "camera.entry,camera.hall");
+            });
+            using HttpClient owner = DisplayBrowser(app);
+            using HttpClient viewer = DisplayBrowser(app);
+            owner.DefaultRequestHeaders.Add("X-HomeOS-Display-Manager", manager);
+            using HttpResponseMessage pair = await viewer.PostAsJsonAsync(Session, new { code = Code, proof, trusted = true });
+            pair.EnsureSuccessStatusCode();
+            string cookie = pair.Headers.GetValues("Set-Cookie").Single().Split(';')[0];
+            using HttpClient display = DisplayBrowser(app, cookie, proof);
+
+            // Act
+            using HttpResponseMessage hidden = await display.GetAsync(registry);
+            using HttpResponseMessage list = await owner.GetAsync(registry);
+            Assert.That(list.StatusCode, Is.EqualTo(HttpStatusCode.OK), "An operator can manage displays without enrolling as a viewer.");
+            using System.Text.Json.JsonDocument inventory = System.Text.Json.JsonDocument.Parse(await list.Content.ReadAsStringAsync());
+            System.Text.Json.JsonElement row = inventory.RootElement.GetProperty("displays").EnumerateArray().Single();
+            string key = inventory.RootElement.GetProperty("cameras")[0].GetProperty("key").GetString()!;
+            var target = new Uri($"{registry}/{row.GetProperty("id").GetGuid()}", UriKind.Relative);
+            var update = new { name = "Workshop", cameras = new[] { key }, version = row.GetProperty("version").GetGuid() };
+            using HttpResponseMessage blocked = await display.PutAsJsonAsync(target, update);
+            using HttpResponseMessage invalid = await owner.PutAsJsonAsync(target, update with { cameras = new[] { key + "x" } });
+            using HttpResponseMessage saved = await owner.PutAsJsonAsync(target, update);
+            using HttpResponseMessage stale = await owner.PutAsJsonAsync(target, update);
+            using HttpResponseMessage current = await owner.GetAsync(registry);
+            using System.Text.Json.JsonDocument state = System.Text.Json.JsonDocument.Parse(await current.Content.ReadAsStringAsync());
+            System.Text.Json.JsonElement changed = state.RootElement.GetProperty("displays")[0];
+            using var removal = new HttpRequestMessage(HttpMethod.Delete, target);
+            removal.Headers.TryAddWithoutValidation("If-Match", $"\"{changed.GetProperty("version").GetGuid()}\"");
+            using HttpResponseMessage revoked = await owner.SendAsync(removal);
+            using HttpResponseMessage denied = await display.GetAsync(Session);
+
+            // Assert
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(hidden.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), "A wall cannot enumerate its peers.");
+                Assert.That(row.GetProperty("cameras").GetArrayLength(), Is.Zero, "New displays start empty.");
+                Assert.That(blocked.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), "Viewing does not authorize editing.");
+                Assert.That(invalid.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest), "Unknown keys cannot be approved.");
+                Assert.That(saved.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), "The host can grant one camera.");
+                Assert.That(stale.StatusCode, Is.EqualTo(HttpStatusCode.Conflict), "A stale tab cannot overwrite a newer grant.");
+                Assert.That(changed.GetProperty("name").GetString(), Is.EqualTo("Workshop"), "A friendly display name identifies the station.");
+                Assert.That(changed.GetProperty("cameras").GetArrayLength(), Is.EqualTo(1), "The selected camera was saved.");
+                Assert.That(revoked.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), "The owner can remove a different browser.");
+                Assert.That(denied.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized), "The original credentials no longer work.");
+            }
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            folder.Delete(true);
+        }
+    }
 
     [Test]
     public async Task TrustedDisplaySurvivesRestartButRevokedCredentialsStayDenied()
@@ -81,6 +196,65 @@ public sealed class CameraPilotAccessTests
             SqliteConnection.ClearAllPools();
             folder.Delete(true);
         }
+    }
+
+    [Test]
+    public async Task LegacyApprovalsKeepExistingCamerasWithoutAutomaticallyReceivingFutureOnes()
+    {
+        // Arrange
+        DirectoryInfo folder = Directory.CreateTempSubdirectory("legacy-grant-");
+        try
+        {
+            string database = Path.Combine(folder.CreateSubdirectory("data").FullName, "local.db");
+            Guid household = Guid.NewGuid();
+            string ring = Path.Combine(folder.FullName, "keys");
+            string manager = new('e', 48);
+            string cookie;
+            string proof = new('d', 48);
+            await using (var initial = new IsolatedHost("Local", database, household.ToString(), keyRing: ring))
+            {
+                await using WebApplicationFactory<Program> app = DisplayHost(initial, new FakeTimeProvider(), allowPairing: true);
+                using HttpClient viewer = DisplayBrowser(app);
+                using HttpResponseMessage pair = await viewer.PostAsJsonAsync(Session, new { code = Code, proof, trusted = true });
+                cookie = pair.Headers.GetValues("Set-Cookie").Single().Split(';')[0];
+                string path = Directory.GetFiles(ring, "camera-displays-*.bin").Single();
+                IDataProtector protector = app.Services.GetRequiredService<IDataProtectionProvider>()
+                    .CreateProtector("HomeOS.CameraDisplays.v1", household.ToString("N"));
+                using JsonDocument saved = JsonDocument.Parse(protector.Unprotect(File.ReadAllBytes(path)));
+                string[] fingerprints = [.. saved.RootElement.EnumerateObject().Select(item => item.Name)];
+                File.WriteAllBytes(path, protector.Protect(JsonSerializer.SerializeToUtf8Bytes(fingerprints)));
+            }
+
+            // Act
+            string first = await ReadUpgradeAsync(database, household, ring, manager, cookie, proof, "camera.entry");
+            string next = await ReadUpgradeAsync(database, household, ring, manager, cookie, proof, "camera.entry,camera.hall");
+
+            // Assert
+            Assert.That(next, Is.EqualTo(first), "An upgrade should preserve the original camera without approving new cameras.");
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            folder.Delete(true);
+        }
+    }
+
+    private static async Task<string> ReadUpgradeAsync(string database, Guid household, string ring, string manager,
+        string cookie, string proof, string entities)
+    {
+        await using var root = new IsolatedHost("Local", database, household.ToString(), keyRing: ring);
+        await using WebApplicationFactory<Program> app = root.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("HomeOS:CameraPilot:Enabled", "true");
+            builder.UseSetting("HomeOS:CameraPilot:ManagerCode", manager);
+            builder.UseSetting("HomeOS:CameraPilot:AllowedEntities", entities);
+        });
+        using HttpClient viewer = DisplayBrowser(app, cookie, proof);
+        using HttpResponseMessage session = await viewer.GetAsync(Session);
+        session.EnsureSuccessStatusCode();
+        viewer.DefaultRequestHeaders.Add("X-HomeOS-Display-Manager", manager);
+        JsonElement list = await viewer.GetFromJsonAsync<JsonElement>(new Uri("/api/v1/camera-pilot/displays", UriKind.Relative));
+        return list.GetProperty("displays")[0].GetProperty("cameras").EnumerateArray().Single().GetString()!;
     }
 
     private static WebApplicationFactory<Program> DisplayHost(IsolatedHost root, TimeProvider clock, bool allowPairing = false) =>
