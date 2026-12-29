@@ -732,6 +732,8 @@ test("paired camera tiles show thumbnails that refresh automatically", async ({
 		"The camera wall closes before time moves on",
 	).toBeHidden();
 	await page.clock.fastForward(30_000);
+	// A request the clock triggered needs real time to reach the route.
+	await new Promise((done) => setTimeout(done, 500));
 	expect(reads.length, "Leaving the camera wall stops polling").toBe(4);
 });
 
