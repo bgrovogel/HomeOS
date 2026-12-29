@@ -14,6 +14,8 @@ export default defineConfig({
 				HomeOS__Profile: "Development",
 				HomeOS__Database: "",
 				HomeOS__Household: "",
+				// The browser specs link the synthetic Home Assistant with a pasted token.
+				HomeOS__HomeAssistant__AllowManualToken: "true",
 				// Override the default preview-port entries so the browser must be same-origin.
 				HomeOS__AllowedOrigins__0: apiUrl,
 				HomeOS__AllowedOrigins__1: `http://localhost:${apiPort()}`,

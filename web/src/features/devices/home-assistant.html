@@ -47,63 +47,65 @@
 			>
 		</form>
 	</details>
-	<details>
-		<summary>Manual token</summary>
-		<p>
-			Use a dedicated non-admin account. Enter the trusted server address and
-			long-lived access token locally. Use HTTPS for another computer.
-		</p>
-		<form
-			(submit)="$event.preventDefault(); connect(address, secret, confirmation)"
-		>
-			<hos-field label="Home Assistant address" controlId="home-assistant-url">
-				<input
-					id="home-assistant-url"
-					#address
-					(input)="confirmation.checked = false"
-					type="url"
-					placeholder="https://home.example"
-					maxlength="2048"
-					autocomplete="off"
-					required
-					[disabled]="busy()"
-				/>
-			</hos-field>
-			<hos-field
-				label="Long-lived access token"
-				controlId="home-assistant-token"
-			>
-				<input
-					id="home-assistant-token"
-					#secret
-					type="password"
-					maxlength="8192"
-					autocomplete="off"
-					required
-					[disabled]="busy()"
-				/>
-			</hos-field>
-			<label class="http-confirmation">
-				<input
-					#confirmation
-					type="checkbox"
-					aria-describedby="home-assistant-http-warning"
-					[disabled]="busy()"
-				/>
-				Allow unencrypted HTTP on my trusted network
-			</label>
-			<p id="home-assistant-http-warning">
-				Use this only if your local Home Assistant instance requires HTTP. The
-				token will travel without encryption.
+	@if (feed.snapshot()?.manualToken) {
+		<details>
+			<summary>Manual token</summary>
+			<p>
+				Use a dedicated non-admin account. Enter the trusted server address and
+				long-lived access token locally. Use HTTPS for another computer.
 			</p>
-			<hos-button type="submit" [disabled]="busy()">Connect</hos-button>
-		</form>
-		<p>
-			The token is encrypted on this HomeOS server and never sent back to the
-			browser. To revoke access, also remove the HomeOS session in your Home
-			Assistant security profile.
-		</p>
-	</details>
+			<form
+				(submit)="$event.preventDefault(); connect(address, secret, confirmation)"
+			>
+				<hos-field label="Home Assistant address" controlId="home-assistant-url">
+					<input
+						id="home-assistant-url"
+						#address
+						(input)="confirmation.checked = false"
+						type="url"
+						placeholder="https://home.example"
+						maxlength="2048"
+						autocomplete="off"
+						required
+						[disabled]="busy()"
+					/>
+				</hos-field>
+				<hos-field
+					label="Long-lived access token"
+					controlId="home-assistant-token"
+				>
+					<input
+						id="home-assistant-token"
+						#secret
+						type="password"
+						maxlength="8192"
+						autocomplete="off"
+						required
+						[disabled]="busy()"
+					/>
+				</hos-field>
+				<label class="http-confirmation">
+					<input
+						#confirmation
+						type="checkbox"
+						aria-describedby="home-assistant-http-warning"
+						[disabled]="busy()"
+					/>
+					Allow unencrypted HTTP on my trusted network
+				</label>
+				<p id="home-assistant-http-warning">
+					Use this only if your local Home Assistant instance requires HTTP. The
+					token will travel without encryption.
+				</p>
+				<hos-button type="submit" [disabled]="busy()">Connect</hos-button>
+			</form>
+			<p>
+				The token is encrypted on this HomeOS server and never sent back to the
+				browser. To revoke access, also remove the HomeOS session in your Home
+				Assistant security profile.
+			</p>
+		</details>
+	}
 	@if (error()) {
 		<hos-status-message tone="danger">{{ error() }}</hos-status-message>
 	}

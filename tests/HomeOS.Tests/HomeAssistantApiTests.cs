@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Hosting;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -112,6 +113,52 @@ public sealed class HomeAssistantApiTests
                 "Responses must not include the token or server address.");
             Assert.That(string.Join('\n', logs.Lines), Does.Not.Contain(HomeAssistantFixtures.LongLivedToken).And.Not.Contain("ha.test"),
                 "Logs must not include the token or server address.");
+        }
+    }
+
+    [TestCase(null)]
+    [TestCase(false)]
+    public async Task ManualTokenLinkIsRefusedUnlessTheServerAllowsIt(bool? setting)
+    {
+        // Arrange
+        var fake = new FakeHomeAssistant();
+        await using var app = new HomeAssistantHost(fake, manualToken: setting);
+        using HttpClient client = app.CreateClient();
+
+        // Act
+        using HttpResponseMessage linked = await LinkTokenAsync(client);
+        JsonElement snapshot = await ReadAsync(client);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(linked.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "A long-lived token needs the server's permission.");
+            Assert.That(snapshot.GetProperty("manualToken").GetBoolean(), Is.False, "The dashboard should know not to offer the token form.");
+            Assert.That(snapshot.GetProperty("status").GetString(), Is.EqualTo("disconnected"), "A refused link must not be saved.");
+            Assert.That(fake.Requests, Is.Empty, "A refused token must not be sent anywhere.");
+        }
+    }
+
+    [TestCase("")]
+    [TestCase("1")]
+    [TestCase("yes")]
+    public async Task AnUnreadableManualTokenSettingCountsAsOff(string setting)
+    {
+        // Arrange
+        var fake = new FakeHomeAssistant();
+        await using var app = new HomeAssistantHost(fake, manualToken: null);
+        using HttpClient client = app.Factory.WithWebHostBuilder(builder =>
+            builder.UseSetting("HomeOS:HomeAssistant:AllowManualToken", setting)).CreateClient();
+
+        // Act
+        using HttpResponseMessage status = await client.GetAsync(Devices);
+        using HttpResponseMessage linked = await LinkTokenAsync(client);
+
+        // Assert
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(status.StatusCode, Is.EqualTo(HttpStatusCode.OK), "A typo in the setting must not break the device pages.");
+            Assert.That(linked.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden), "Only the word true turns manual tokens on.");
         }
     }
 

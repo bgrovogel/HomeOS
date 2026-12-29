@@ -14,12 +14,13 @@ internal sealed class HomeAssistantHost : IAsyncDisposable
 
     public HomeAssistantHost(HttpMessageHandler transport, TimeProvider? clock = null, string profile = "Development",
         string? database = null, string? household = null, IDataProtectionProvider? keys = null,
-        string? server = HomeAssistantFixtures.Server, ILoggerProvider? logs = null)
+        string? server = HomeAssistantFixtures.Server, ILoggerProvider? logs = null, bool? manualToken = true)
     {
         root = new IsolatedHost(profile, database, household, keys: keys);
         Factory = root.WithWebHostBuilder(builder =>
         {
             if (server is not null) builder.UseSetting("HomeOS:HomeAssistant:Url", server);
+            if (manualToken is { } allowed) builder.UseSetting("HomeOS:HomeAssistant:AllowManualToken", allowed.ToString());
             // The dashboard origins the S-M1 guard accepts, plus two non-loopback shapes the endpoint itself must still refuse.
             string[] origins = profile == "Local"
                 ? ["http://127.0.0.1:5288", "http://localhost:5288"]

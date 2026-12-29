@@ -12,7 +12,7 @@ internal static class HomeAssistantEndpoints
         devices.MapPut("/connection", LinkTokenAsync)
             .WithSummary("Link Home Assistant with a trusted address and long-lived access token")
             .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(32_000))
-            .Produces<DeviceStatus>().ProducesProblem(400);
+            .Produces<DeviceStatus>().ProducesProblem(400).ProducesProblem(403);
         devices.MapDelete("/connection", UnlinkAsync).WithSummary("Disconnect Home Assistant").Produces<DeviceStatus>();
         devices.MapPost("/account", Begin).WithSummary("Start Home Assistant account linking")
             .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(8_192))
@@ -20,25 +20,27 @@ internal static class HomeAssistantEndpoints
         devices.MapGet("/account/callback", FinishAsync).WithSummary("Finish Home Assistant account linking").Produces(303);
     }
 
-    private static DeviceStatus Read(HomeAssistantMonitor monitor, HomeAssistantAccount account, HttpContext context)
+    private static DeviceStatus Read(HomeAssistantMonitor monitor, HomeAssistantAccount account, IConfiguration config, HttpContext context)
     {
         context.Response.Headers.CacheControl = "no-store";
-        return Describe(monitor.Current, account);
+        return Describe(monitor.Current, account, config);
     }
 
     private static async Task<IResult> LinkTokenAsync(TokenLinkRequest body, HomeAssistantMonitor monitor,
-        HomeAssistantAccount account, HomeAssistantLinkStore store, CancellationToken token)
+        HomeAssistantAccount account, HomeAssistantLinkStore store, IConfiguration config, CancellationToken token)
     {
+        if (!ManualTokenAllowed(config))
+            return Results.Problem(statusCode: 403, title: "Manual tokens are turned off on this server. Link the Home Assistant account instead.");
         if (body.Address() is not { } origin)
             return Results.Problem(statusCode: 400, title: "Enter an http or https Home Assistant address and an access token.");
         if (body.RequiresConfirmation(origin))
             return Results.Problem(statusCode: 400, title: "Use HTTPS or confirm unencrypted HTTP for Home Assistant on another computer.");
         DeviceSnapshot snapshot = await monitor.LinkAsync(new HomeAssistantLink(origin, store.Protect(body.Token!), null), token);
-        return Results.Ok(Describe(snapshot, account));
+        return Results.Ok(Describe(snapshot, account, config));
     }
 
-    private static async Task<DeviceStatus> UnlinkAsync(HomeAssistantMonitor monitor, HomeAssistantAccount account, CancellationToken token) =>
-        Describe(await monitor.UnlinkAsync(token), account);
+    private static async Task<DeviceStatus> UnlinkAsync(HomeAssistantMonitor monitor, HomeAssistantAccount account, IConfiguration config, CancellationToken token) =>
+        Describe(await monitor.UnlinkAsync(token), account, config);
 
     private static IResult Begin(HttpContext context, HomeAssistantAccount account, AccountLinkRequest? address)
     {
@@ -73,6 +75,10 @@ internal static class HomeAssistantEndpoints
         }
     }
 
-    private static DeviceStatus Describe(DeviceSnapshot snapshot, HomeAssistantAccount account) =>
-        new(snapshot.Status, snapshot.ConnectionMethod, snapshot.UpdatedAt, account.Server is not null, snapshot.Entities);
+    // A long-lived token carries all of that user's rights, so pasting one is off unless the server allows it.
+    private static bool ManualTokenAllowed(IConfiguration config) =>
+        string.Equals(config["HomeOS:HomeAssistant:AllowManualToken"], "true", StringComparison.OrdinalIgnoreCase);
+
+    private static DeviceStatus Describe(DeviceSnapshot snapshot, HomeAssistantAccount account, IConfiguration config) =>
+        new(snapshot.Status, snapshot.ConnectionMethod, snapshot.UpdatedAt, account.Server is not null, ManualTokenAllowed(config), snapshot.Entities);
 }
