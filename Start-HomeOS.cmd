@@ -2,6 +2,8 @@
 setlocal
 cd /d "%~dp0"
 set "VB=%ProgramFiles%\Oracle\VirtualBox\VBoxManage.exe"
+rem HOMEOS_SKIP_VM and HOMEOS_BROWSER let the launcher test run without the VM or a real browser.
+if defined HOMEOS_SKIP_VM goto dashboard
 if not exist "%VB%" goto dashboard
 "%VB%" showvminfo "HomeOS-HA" --machinereadable 2>nul | findstr /B "VMState=" | findstr /I "poweroff saved" >nul
 if not errorlevel 1 "%VB%" startvm "HomeOS-HA" --type headless
@@ -23,5 +25,9 @@ timeout /t 1 /nobreak >nul
 goto wait
 :read
 if exist "%DATA%\launch-token" set /p TOKEN=<"%DATA%\launch-token"
-start "" "http://127.0.0.1:4177/?launch=%TOKEN%"
+if defined HOMEOS_BROWSER (
+ call "%HOMEOS_BROWSER%" "http://127.0.0.1:4177/?launch=%TOKEN%"
+) else (
+ start "" "http://127.0.0.1:4177/?launch=%TOKEN%"
+)
 endlocal
