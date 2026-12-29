@@ -181,6 +181,7 @@ public sealed class CameraRelayApiTests
     }
 
     private static readonly string OperatorCode = new('8', 48);
+    private static readonly string[] ForwardedQueries = ["?_HLS_msn=4&_HLS_part=1&_HLS_skip=YES", ""];
 
     [Test]
     public async Task RestrictingADisplayClosesOldMediaAndBlocksDirectCameraRoutes()
@@ -255,6 +256,50 @@ public sealed class CameraRelayApiTests
         using HttpResponseMessage saved = await owner.PutAsJsonAsync(Route($"displays/{row.GetProperty("id").GetGuid()}"),
             new { name = "Kitchen", cameras, version = row.GetProperty("version").GetGuid() });
         saved.EnsureSuccessStatusCode();
+    }
+
+    [Test]
+    public async Task LowDelayPlaylistRequestsReachTheProvider()
+    {
+        // Arrange
+        await using var upstream = new CameraRelayProvider("working");
+        await upstream.StartAsync();
+        DirectoryInfo folder = Directory.CreateTempSubdirectory("homeos-low-delay-");
+        try
+        {
+            await using var root = new IsolatedHost("Local", Path.Combine(folder.FullName, "pilot.db"), Guid.NewGuid().ToString());
+            await using WebApplicationFactory<Program> app = root.WithWebHostBuilder(builder =>
+            {
+                builder.UseSetting("HomeOS:CameraPilot:PairingCode", Code);
+                builder.UseSetting("HomeOS:HomeAssistant:AllowManualToken", "true");
+                builder.UseSetting("HomeOS:CameraPilot:AllowedEntity", "camera.sample_entry");
+            });
+            using HttpClient browser = app.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri(BrowserOrigin) });
+            browser.DefaultRequestHeaders.Add("Origin", BrowserOrigin);
+            browser.DefaultRequestHeaders.Add("Sec-Fetch-Site", "same-origin");
+            browser.DefaultRequestHeaders.Add("X-HomeOS-Camera-Proof", Proof);
+            using HttpResponseMessage link = await browser.PutAsJsonAsync(new Uri("/api/v1/devices/connection", UriKind.Relative),
+                new { url = upstream.Origin, token = HomeAssistantFixtures.LongLivedToken });
+            link.EnsureSuccessStatusCode();
+            using HttpResponseMessage pair = await browser.PostAsJsonAsync(Route("session"), new { code = Code, proof = Proof });
+            pair.EnsureSuccessStatusCode();
+            using HttpResponseMessage stream = await browser.PostAsync(Route("stream"), null);
+            Uri manifest = await ManifestAsync(stream);
+
+            // Act
+            using HttpResponseMessage waited = await browser.GetAsync(
+                new Uri(manifest.OriginalString + "?_HLS_msn=4&_HLS_part=1&_HLS_skip=YES&authSig=forged&_HLS_msn_x=9", UriKind.Relative));
+            using HttpResponseMessage junk = await browser.GetAsync(new Uri(manifest.OriginalString + "?_HLS_msn=abc", UriKind.Relative));
+
+            // Assert
+            Assert.That(upstream.ManifestQueries, Is.EqualTo(ForwardedQueries),
+                "Only well formed low-delay requests should be passed on.");
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            folder.Delete(true);
+        }
     }
 
     [Test]

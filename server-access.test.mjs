@@ -103,6 +103,18 @@ test('the launch token is exchanged for an HttpOnly same-site session cookie',as
  assert.equal(res.headers['referrer-policy'],'no-referrer')
 })
 
+test('a launched browser can ask for a newer snapshot under a numbered address',async()=>{
+ // Arrange
+ const {cookie}=await login(),headers=asBrowser(cookie,{'sec-fetch-site':'same-origin'})
+ // Act
+ const numbered=await send('/camera/snapshot/'+camera+'?at=1798552504142',{headers})
+ const other=await send('/camera/snapshot/'+camera+'?at=1&entity=camera.other',{headers})
+ // Assert
+ assert.equal(numbered.status,200,'each refresh needs its own address')
+ assert.equal(numbered.headers['content-type'],'image/jpeg')
+ assert.equal(other.status,404,'only the number is accepted')
+})
+
 test('a launched browser session still reaches the page, data, snapshot and saves',async()=>{
  const {cookie}=await login()
  const page=await send('/',{headers:asBrowser(cookie)})

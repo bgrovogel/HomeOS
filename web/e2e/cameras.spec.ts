@@ -1048,3 +1048,91 @@ test("opening a third camera closes the oldest stream before starting it", async
 		"The surviving video stays live during the handoff",
 	).toBeVisible();
 });
+
+/** A paired Local wall with one live camera; returns the snapshot requests it makes. */
+async function pairedWall(page: import("@playwright/test").Page) {
+	const snapshots: string[] = [];
+	await page.route("**/api/v1/capabilities", (route) =>
+		route.fulfill({
+			json: { profile: "Local", calendar: true, cameraPilot: true },
+		}),
+	);
+	await page.addInitScript(() =>
+		sessionStorage.setItem(
+			"homeos.cameraPilot.proof",
+			"1234567890abcdef".repeat(3),
+		),
+	);
+	await page.route("**/api/v1/camera-pilot/cameras", (route) =>
+		route.fulfill({
+			json: [{ key: "a".repeat(64), name: "Sample front entry", live: true }],
+		}),
+	);
+	await page.route("**/api/v1/camera-pilot/cameras/*/snapshot", (route) => {
+		snapshots.push(route.request().url());
+		return route.fulfill({
+			path: "src/features/cameras/demo/entrance.png",
+			contentType: "image/png",
+		});
+	});
+	return snapshots;
+}
+
+test("idle camera pictures refresh every five seconds", async ({ page }) => {
+	// Arrange
+	await page.clock.install();
+	const snapshots = await pairedWall(page);
+	await page.goto("/#cameras");
+	await expect(
+		page.getByRole("img", { name: "Sample front entry preview" }),
+		"The first picture loads",
+	).toBeVisible();
+
+	// Act
+	await page.clock.fastForward(5_500);
+
+	// Assert
+	await expect
+		.poll(() => snapshots.length, { message: "A newer picture is requested" })
+		.toBe(2);
+});
+
+test("live video asks the player for low delay", async ({ page }) => {
+	// Arrange
+	await pairedWall(page);
+	await page.route("**/camera-player/hls.light.min.js", (route) =>
+		route.fulfill({
+			contentType: "text/javascript",
+			body: `window.Hls = class {
+				static Events = { ERROR: "error" };
+				static isSupported() { return true; }
+				constructor(config) { window.playerConfig = config; }
+				on() {} loadSource() {} attachMedia() {} destroy() {}
+			};`,
+		}),
+	);
+	await page.route("**/api/v1/camera-pilot/cameras/*/stream", (route) =>
+		route.request().method() === "DELETE"
+			? route.fulfill({ status: 204 })
+			: route.fulfill({
+					json: { playlist: "/api/v1/camera-pilot/media/sample" },
+				}),
+	);
+	await page.goto("/#cameras");
+
+	// Act
+	await page.getByRole("button", { name: "Watch live" }).click();
+
+	// Assert
+	await expect
+		.poll(
+			() =>
+				page.evaluate(
+					() =>
+						(window as { playerConfig?: { lowLatencyMode: boolean } })
+							.playerConfig?.lowLatencyMode,
+				),
+			{ message: "The player should not hold video back" },
+		)
+		.toBe(true);
+});

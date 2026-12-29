@@ -2,7 +2,7 @@ import { Component, effect, input, signal } from "@angular/core";
 import { readCameraProof } from "./camera-pilot-proof";
 import { requestCamera } from "./camera-pilot-request";
 
-const refreshInterval = 15_000;
+const refreshInterval = 5_000;
 
 /** Displays a protected still for an idle camera tile. */
 @Component({
