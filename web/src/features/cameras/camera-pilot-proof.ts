@@ -18,6 +18,30 @@ export function watchCameraTrust(signal: AbortSignal, invalidate: () => void) {
 	);
 }
 
+/** Detect blocked or full storage before spending the one-use enrollment code. */
+export function checkCameraStorage(trusted: boolean) {
+	const target = trusted ? localStorage : sessionStorage;
+	const probe = cameraProofKey + ".check";
+	target.setItem(probe, "0".repeat(48));
+	target.removeItem(probe);
+}
+
+/** Publish the new proof only after the server sets its matching cookie. */
+export function saveCameraProof(proof: string, trusted: boolean) {
+	const target = trusted ? localStorage : sessionStorage;
+	const previous = trusted ? sessionStorage : localStorage;
+	target.setItem(cameraProofKey, proof);
+	previous.removeItem(cameraProofKey);
+}
+
+/** A late removal response must not clear a newer approval in another tab. */
+export function clearCameraProof(proof: string) {
+	for (const storage of [localStorage, sessionStorage]) {
+		if (storage.getItem(cameraProofKey) === proof)
+			storage.removeItem(cameraProofKey);
+	}
+}
+
 export function readCameraProof() {
 	try {
 		return (

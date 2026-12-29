@@ -1,8 +1,10 @@
 import { Component, DestroyRef, inject, signal } from "@angular/core";
 import {
-	cameraProofKey,
+	checkCameraStorage,
+	clearCameraProof,
 	createCameraProof,
 	readCameraProof,
+	saveCameraProof,
 	watchCameraTrust,
 } from "./camera-pilot-proof";
 
@@ -38,7 +40,7 @@ export class CameraPilotPairing {
 		this.state.set("checking");
 		this.error.set("");
 		try {
-			const response = await this.request("GET");
+			const response = await this.request("GET", readCameraProof());
 			const trusted =
 				response.headers.get("X-HomeOS-Camera-Access") === "trusted";
 			this.state.set(
@@ -84,24 +86,28 @@ export class CameraPilotPairing {
 		this.busy.set(true);
 		this.error.set("");
 		try {
-			const response = await this.request(method, code, state === "trusted");
+			const trusted = state === "trusted";
+			const proof = method === "POST" ? createCameraProof() : readCameraProof();
+			if (!proof) {
+				await this.refresh();
+				return;
+			}
+			if (method === "POST") checkCameraStorage(trusted);
+			const response = await this.request(method, proof, code, trusted);
 			const expiredTab =
 				method === "DELETE" &&
 				response.status === 401 &&
 				this.state() === "paired";
-			if (response.ok || expiredTab) {
-				if (method === "DELETE") {
-					localStorage.removeItem(cameraProofKey);
-					sessionStorage.removeItem(cameraProofKey);
-				}
-				this.state.set(state);
-			} else {
-				if (method === "POST") {
-					const storage = state === "trusted" ? localStorage : sessionStorage;
-					storage.removeItem(cameraProofKey);
-				}
+			if (!response.ok && !expiredTab) {
 				this.error.set(failure);
+				return;
 			}
+			if (method === "POST") {
+				saveCameraProof(proof, trusted);
+			} else {
+				clearCameraProof(proof);
+			}
+			this.state.set(state);
 		} catch {
 			this.error.set(
 				method === "DELETE"
@@ -115,16 +121,10 @@ export class CameraPilotPairing {
 
 	private request(
 		method: "GET" | "POST" | "DELETE",
+		proof: string | null,
 		code?: string,
 		trusted = false,
 	) {
-		const proof = code === undefined ? readCameraProof() : createCameraProof();
-		if (code !== undefined) {
-			const storage = trusted ? localStorage : sessionStorage;
-			storage.setItem(cameraProofKey, proof ?? "");
-			const previous = trusted ? sessionStorage : localStorage;
-			previous.removeItem(cameraProofKey);
-		}
 		return fetch(endpoint, {
 			method,
 			cache: "no-store",
