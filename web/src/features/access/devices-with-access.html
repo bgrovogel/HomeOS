@@ -1,0 +1,35 @@
+<section class="devices-with-access" aria-labelledby="access-heading">
+	<h2 id="access-heading">Devices with access</h2>
+	<p>Only these devices can see or change your household.</p>
+	@if (error()) {
+		<hos-status-message tone="danger">{{ error() }}</hos-status-message>
+	}
+	<ul>
+		@for (device of devices(); track device.id) {
+			<li>
+				<span>
+					<strong>{{ device.name }}</strong>
+					@if (device.current) {
+						(this screen)
+					}
+					<br />Last used {{ device.lastSeen | date: "mediumDate" }}
+				</span>
+				<hos-button type="button" [disabled]="busy()" [accessibleLabel]="'Remove ' + device.name" (click)="remove(device)">Remove</hos-button>
+			</li>
+		}
+	</ul>
+	<hos-button type="button" variant="primary" [disabled]="busy()" (click)="add()">Add a device</hos-button>
+	@if (code()) {
+		<p role="status">
+			Enter <span class="code">{{ code() }}</span> on the new device within five
+			minutes.
+		</p>
+	}
+	<hos-dialog heading="Remove this screen" [open]="leaving() !== null" (closed)="leaving.set(null)">
+		@if (leaving(); as device) {
+			<p>Remove this screen? You will need a new code to use it again.</p>
+			<hos-button variant="danger" type="button" [disabled]="busy()" (click)="remove(device, true)">Remove this screen</hos-button>
+			<hos-button type="button" (click)="leaving.set(null)">Keep it</hos-button>
+		}
+	</hos-dialog>
+</section>

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
@@ -254,6 +255,53 @@ public sealed class CameraRelayApiTests
         using HttpResponseMessage saved = await owner.PutAsJsonAsync(Route($"displays/{row.GetProperty("id").GetGuid()}"),
             new { name = "Kitchen", cameras, version = row.GetProperty("version").GetGuid() });
         saved.EnsureSuccessStatusCode();
+    }
+
+    [Test]
+    public async Task RemovingTheDeviceEndsItsOpenImageStream()
+    {
+        // Arrange
+        await using var upstream = new CameraRelayProvider("endless-images");
+        await upstream.StartAsync();
+        DirectoryInfo folder = Directory.CreateTempSubdirectory("homeos-image-removal-");
+        try
+        {
+            await using var root = new IsolatedHost("Local", Path.Combine(folder.FullName, "pilot.db"), Guid.NewGuid().ToString());
+            await using WebApplicationFactory<Program> app = root.WithWebHostBuilder(builder =>
+            {
+                builder.UseSetting("HomeOS:CameraPilot:PairingCode", Code);
+                builder.UseSetting("HomeOS:HomeAssistant:AllowManualToken", "true");
+                builder.UseSetting("HomeOS:CameraPilot:AllowedEntities", "camera.images");
+            });
+            using HttpClient browser = app.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri(BrowserOrigin) });
+            browser.DefaultRequestHeaders.Add("Origin", BrowserOrigin);
+            browser.DefaultRequestHeaders.Add("Sec-Fetch-Site", "same-origin");
+            browser.DefaultRequestHeaders.Add("X-HomeOS-Camera-Proof", Proof);
+            using HttpResponseMessage link = await browser.PutAsJsonAsync(new Uri("/api/v1/devices/connection", UriKind.Relative),
+                new { url = upstream.Origin, token = HomeAssistantFixtures.LongLivedToken });
+            link.EnsureSuccessStatusCode();
+            using HttpResponseMessage pair = await browser.PostAsJsonAsync(Route("session"), new { code = Code, proof = Proof });
+            pair.EnsureSuccessStatusCode();
+            using JsonDocument inventory = await browser.GetFromJsonAsync<JsonDocument>(Route("cameras")) ?? throw new InvalidOperationException();
+            string key = inventory.RootElement.EnumerateArray().Single().GetProperty("key").GetString()!;
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            using var open = new HttpRequestMessage(HttpMethod.Post, Route($"cameras/{key}/images"));
+            using HttpResponseMessage images = await browser.SendAsync(open, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+            await using Stream frames = await images.Content.ReadAsStreamAsync(timeout.Token);
+            await frames.ReadExactlyAsync(new byte[8], timeout.Token);
+
+            // Act
+            app.Services.GetRequiredService<HomeOS.Api.DeviceStore>().RemoveAll();
+
+            // Assert
+            Assert.That(async () => await frames.CopyToAsync(Stream.Null, timeout.Token), Throws.Nothing,
+                "Removing a device must end the pictures it is receiving.");
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            folder.Delete(true);
+        }
     }
 
     [TestCase(false)]

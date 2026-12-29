@@ -74,9 +74,12 @@
     <a href="#profiles"><span>Family profiles</span><small>Add the people who use HomeOS.</small></a>
     <a href="#settings/calendar" [attr.aria-current]="settingsSection() === 'calendar' ? 'location' : null"><span>Connect a calendar</span><small>Google, Apple, or Outlook subscriptions.</small></a>
     <a href="#settings/home-assistant" [attr.aria-current]="settingsSection() === 'home-assistant' ? 'location' : null"><span>Connect Home Assistant</span><small>Manage the connection that supplies your devices.</small></a>
+    @if(pairs){<a href="#settings/access" [attr.aria-current]="settingsSection() === 'access' ? 'location' : null"><span>Devices with access</span><small>Choose which phones and screens can use HomeOS.</small></a>}
    </nav>
    @if(settingsSection() === 'calendar'){
     <homeos-setup-calendars (changed)="calendarVersion.update(refreshCalendar)"/>
+   }@else if(settingsSection() === 'access'){
+    <homeos-devices-with-access/>
    }@else{
     <section class="connection-panel" aria-label="Device connections">
      <homeos-home-assistant/>

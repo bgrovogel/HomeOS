@@ -274,6 +274,7 @@ After connection visibility in MIG-15, verify one authorized live Protect feed i
 
 - [ ] OPS-01 Before LAN access, require authentication, authorization and session expiry on every route
 - [ ] OPS-02 Before LAN access, protect browser requests and set up trusted HTTPS on the local network
+  - Step 1 of the [paired devices design](docs/superpowers/specs/2026-12-29-device-pairing-design.md) is in: Local and Hybrid admit only paired browsers (#9). Network listening, trusted HTTPS and Pi setup are steps 2 and 3.
   - The local preview runner now drops inherited Kestrel endpoint and port settings, which could move the API off loopback (#96). Development now refuses non-loopback listening addresses like Local and Hybrid (#66, owner decision). The rest of OPS-02 is open.
 - [x] OPS-03 Pair a Local camera display once and revoke its camera access in Settings. [Restart checks](MIGRATION.md#ops-03-trusted-camera-displays).
   - [x] OPS-03a Manage paired camera displays from Settings, grant individual cameras and remove another browser. [Local operator guide](web/src/features/cameras/README.md#paired-displays).

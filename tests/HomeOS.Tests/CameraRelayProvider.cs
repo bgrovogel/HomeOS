@@ -84,6 +84,16 @@ internal sealed class CameraRelayProvider(string scenario) : IAsyncDisposable
             await context.Response.WriteAsync("--frameboundary--\r\n", context.RequestAborted);
             return;
         }
+        if (scenario == "endless-images")
+        {
+            while (!context.RequestAborted.IsCancellationRequested)
+            {
+                await context.Response.WriteAsync("--frameboundary\r\nContent-Type: image/jpeg\r\n\r\nabc\r\n", context.RequestAborted);
+                await context.Response.Body.FlushAsync(context.RequestAborted);
+                await Task.Delay(50, context.RequestAborted);
+            }
+            return;
+        }
         if (scenario == "held-images")
         {
             await context.Response.WriteAsync("--frameboundary\r\nContent-Type: image/jpeg\r\n\r\nabc\r\n--frameboundary\r\n", context.RequestAborted);

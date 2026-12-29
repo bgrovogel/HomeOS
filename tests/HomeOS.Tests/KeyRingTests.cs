@@ -135,7 +135,7 @@ public sealed class KeyRingTests
         try
         {
             // Act
-            await using var app = new IsolatedHost("Local", database, Guid.NewGuid().ToString(), keyRing: ring);
+            await using var app = new IsolatedHost("Local", database, Guid.NewGuid().ToString(), keyRing: ring) { Paired = false };
             using HttpClient client = app.CreateClient();
             app.Services.GetRequiredService<IDataProtectionProvider>().CreateProtector("probe").Protect("synthetic-value");
             string[] keyFiles = Directory.GetFiles(ring, "key-*.xml");

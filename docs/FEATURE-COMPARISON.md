@@ -22,9 +22,9 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 | Status | Rows |
 | --- | ---: |
 | Migrated | 31 |
-| Partial | 25 |
+| Partial | 26 |
 | Not started | 1 |
-| Unassigned | 5 |
+| Unassigned | 4 |
 | Unknown | 1 |
 | Not applicable | 2 |
 | Total | 65 |
@@ -45,7 +45,7 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 | A10 | Windows DPAPI protection of Home Assistant refresh tokens | `ha-auth.mjs`, `ha-auth.test.mjs` | ASP.NET Data Protection protects the saved Home Assistant credential and the current access token is cached in memory. | MIG-15 | Partial | Transport and manual token policy are decided (#55). A real Home Assistant rehearsal remains. |
 | A11 | Home Assistant state summary into groups, refreshed every 30 seconds | `entities.mjs`, `server.mjs` | The Home Assistant monitor groups and formats entities and refreshes every 30 seconds. | MIG-15 | Partial | Verified on a synthetic provider. Browsers get opaque device identifiers, never camera entity IDs. Household verification waits for pilot authorization. |
 | A12 | Legacy checks: `npm test` (lint, calendar-feed and ha-auth unit tests, mutation, calendar and meals browser tests on port 4199) | `package.json`, `*.test.mjs`, `mutate.mjs` | NUnit, Vitest, Playwright and Stryker through `Verify.ps1` | MIG-02, QA-01 to QA-04 | Not applicable | Both suites run until legacy is retired (MIG-19) |
-| A13 | Per-launch access code: only the browser the launcher opened can use the dashboard | `access.mjs`, `server.mjs`, `Start-HomeOS.cmd` | None. Any program or browser profile on this computer can call the Local API. Only the camera pilot requires pairing | #9 | Unassigned | Legacy has this and the new app does not. Issue #9 tracks it. Decide before cutover |
+| A13 | Per-launch access code: only the browser the launcher opened can use the dashboard | `access.mjs`, `server.mjs`, `Start-HomeOS.cmd` | Local and Hybrid admit only paired browsers. A code from a paired screen or the hub pairs another, and Settings removes devices | OPS-02, #9 | Partial | Pairing replaces the per-launch code. Home network access, encryption and Pi screens are still open. A program running on the hub under the same account can read its files |
 | A14 | Open screens pick up other screens' changes: re-syncs every 10 seconds while visible | `Household.html` (`sync`) | Open screens refresh every 10 seconds while visible. A screen with an open editor or review waits | UI-20 | Migrated | A failed background refresh keeps the last result, and only the calendar says so (#135) |
 
 ## Calendar
@@ -149,7 +149,7 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 1. **C4 per-profile layouts and F6 old layout preferences.** UI-06 covers C4 and no item covers F6. Decide whether cutover waits or the new app starts from defaults.
 2. **F2 tile styling, E7 overview grocery entry, C1 accent colors and G9 Home Assistant links.** Accept the differences or finish them before cutover.
 3. **A7, H2 speech.** MIG-14 replaced Windows System.Speech with on-device browser recognition. Whether Chromium on the Pi offers it is not verified.
-4. **A13 access code and A6, G1, G2 Home Assistant.** The new API has no replacement for the legacy launch code (#9). Home Assistant still needs a rehearsal against a real server.
+4. **A6, G1, G2 Home Assistant.** Home Assistant still needs a rehearsal against a real server.
 5. **I4 standalone offline page** needs a release decision.
 6. **A1, J2, J3 production host.** The target host, startup after reboot, the HA VM, backup location and retention are not defined anywhere in the repository.
 7. **A4, A9 live data.** Only household names, calendar events and profile colors have staging converters. The other sections are consumed by their owning modules. Live conversion needs Brandon's approval (MIG-19).

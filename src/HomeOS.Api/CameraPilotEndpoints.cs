@@ -40,7 +40,8 @@ internal static class CameraPilotEndpoints
             RelayAsync(context, access, null, (viewer, token) => relay.MediaAsync(viewer.Version, id, token)));
     }
 
-    private static async Task ImageStreamAsync(HttpContext context, string key, CameraPilotAccess access, CameraPilotRelay relay)
+    private static async Task ImageStreamAsync(HttpContext context, string key, CameraPilotAccess access, CameraPilotRelay relay,
+        DeviceStore devices)
     {
         if (BrowserOrigin(context, write: true) is not { } origin)
         {
@@ -61,7 +62,10 @@ internal static class CameraPilotEndpoints
             context.Response.StatusCode = StatusCodes.Status404NotFound;
             return;
         }
-        await relay.ImagesAsync(viewer.Version, context, key, () => access.Viewer(cookie, origin, proof) == viewer);
+        Guid device = (context.Items[typeof(PairedDevice)] as PairedDevice)?.Id ?? Guid.Empty;
+        // Checked before every frame, so removing the device or narrowing its cameras stops an open stream.
+        await relay.ImagesAsync(viewer.Version, context, key,
+            () => access.Viewer(cookie, origin, proof) == viewer && devices.Holds(device));
     }
 
     private static IResult Pair(CameraPilotPairRequest body, HttpContext context, CameraPilotAccess access)

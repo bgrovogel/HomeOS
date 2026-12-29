@@ -49,9 +49,26 @@ Launch the web preview as above. For Hybrid use the same household ID and databa
 
 Scope is fixed by server configuration. Every row uses a household and appointment composite key. A database concurrency token enforces stale-write rejection and detached dates use a single SaveChanges transaction. This boundary assumes one trusted installation per host. It is not authentication. Keep all deployments on loopback. The pilot uses SQLite schema version 2. Remaining record migration and live rehearsal are tracked separately.
 
+### Device pairing
+
+Local and Hybrid admit only paired browsers. Every route under /api/ answers 401 to an unpaired one, except GET /api/v1/health, POST /api/v1/pairing and the Home Assistant sign-in return. The Development preview needs no pairing. The hub keeps encrypted device and code files beside the key ring, outside database backups, and stores only digests of secrets. A code works once, for five minutes, and five wrong guesses cancel it. A device unused for 90 days lapses. Removing a device cancels any outstanding code and ends its open camera pictures.
+
+Run these from the hub with its usual HomeOS settings, for example when no paired screen is left:
+
+```
+dotnet HomeOS.Api.dll new-pairing-code
+dotnet HomeOS.Api.dll remove-all-devices
+```
+
+The commands change nothing and exit with an error when the settings point at a folder with no hub data for that household. After starting a Local or Hybrid pilot, Start-Pilot.ps1 prints the lines to run.
+
+The browser sends its cookie to any port of the same host name, so another web server on this computer, even one run by another account, receives the secret if the browser visits it.
+
+Pairing does not protect against a program running on the hub under the same account, which can read these files.
+
 ### Loopback protection
 
-The API has no authentication, so every profile answers only to loopback host names and browsers must prove which site is writing. AllowedHosts in appsettings.json lists localhost, 127.0.0.1 and [::1] with any port. Any other Host header receives 400, which stops DNS rebinding because a rebound name never matches. The port is not pinned because the preview proxy rewrites Host to the API's own address.
+Every profile answers only to loopback host names and browsers must prove which site is writing. AllowedHosts in appsettings.json lists localhost, 127.0.0.1 and [::1] with any port. Any other Host header receives 400, which stops DNS rebinding because a rebound name never matches. The port is not pinned because the preview proxy rewrites Host to the API's own address.
 
 POST, PUT, PATCH and DELETE are accepted when the Origin header is this site (the same scheme, host and port as the request) or is listed in HomeOS:AllowedOrigins. The default list holds the web preview on port 5188, http://127.0.0.1:5188 and http://localhost:5188, because the Vite proxy forwards requests with the API's own Host and the browser's Origin no longer matches it. Add another loopback origin, for example HomeOS__AllowedOrigins__2=http://localhost:4200 when the Angular client runs on a different port. Index 0 and 1 replace the defaults. Any other Origin, including null, receives 403. A request that carries browser fetch metadata (Sec-Fetch-Site) but no Origin is also refused. Clients that send neither, such as curl and tests, are accepted because only browsers can be driven by another site. Reads are not restricted by Origin, and the API sends no CORS headers.
 
@@ -129,17 +146,17 @@ The same helpers run through npm, which finds PowerShell 7 with [tools/run-pilot
 
 Install checks Git, Node 22 or newer, npm and the exact .NET SDK pinned in global.json, then clones the committed source at `-Ref` (default HEAD) into <folder>/app. Uncommitted work is left out and reported. It restores with locked dependencies, publishes the API to <folder>/api, builds the web client and creates empty data, logs and run folders with an install.json record. The destination must be new or empty. Add `-CheckOnly` to test prerequisites without installing. Add `-SkipBuild` to clone only.
 
-Start binds the API and the web preview to 127.0.0.1 and waits until `/api/v1/capabilities` answers through both. Ports come from `-ApiPort` and `-WebPort`, then HOMEOS_API_PORT and HOMEOS_WEB_PORT, then 5187 and 5188. A busy port stops the start and leaves the other process alone. Local and Hybrid store a generated household ID and the dedicated database under <folder>/data, and a key ring folder under <folder>/keys is passed as HomeOS__KeyRing. On a base without OPS-04 that folder stays empty and unused, and Data Protection keys go to the default per-user location. An existing database is refused unless `-AllowExistingDatabase` is given for a disposable copy. In that case Start first copies the database, and its -wal and -shm files, to <name>.pre-pilot-<time>.bak beside it, and starts nothing if the copy fails. Output goes to <folder>/logs, each start replacing the last. Stop ends only the processes recorded in <folder>/run whose start times still match.
+Start binds the API and the web preview to 127.0.0.1 and waits until `/api/v1/health` answers through both. Ports come from `-ApiPort` and `-WebPort`, then HOMEOS_API_PORT and HOMEOS_WEB_PORT, then 5187 and 5188. A busy port stops the start and leaves the other process alone. Local and Hybrid store a generated household ID and the dedicated database under <folder>/data, and a key ring folder under <folder>/keys is passed as HomeOS__KeyRing. On a base without OPS-04 that folder stays empty and unused, and Data Protection keys go to the default per-user location. An existing database is refused unless `-AllowExistingDatabase` is given for a disposable copy. In that case Start first copies the database, and its -wal and -shm files, to <name>.pre-pilot-<time>.bak beside it, and starts nothing if the copy fails. Output goes to <folder>/logs, each start replacing the last. Stop ends only the processes recorded in <folder>/run whose start times still match.
 
 Diagnostics is read-only. It reports versions, profile settings checked against the rules in HostingProfile, port use, API and web health, the calendar feed status, log files and optionally a Home Assistant connection. Point `-HomeAssistantUrl` and `-HomeAssistantTokenFile` at the isolated test instance. A non-loopback address is refused without `-AllowNonLoopbackHomeAssistant`, which needs the owner's approval. The report is built from fixed fields (versions, statuses, counts, ports), and text that comes from outside is passed through a pattern filter. That filter masks known shapes such as tokens, cookie and key headers, emails, internal host names, IP and hardware addresses, key blocks, calendar links, query strings, user folders and the exact token it read. A pattern filter cannot prove that nothing sensitive remains, so read a report before you share it. Log text is withheld unless `-IncludeLogText` is given with `-TailLines`, and then only the level and category of .NET logger header lines are shown. Everything else in the logs is counted, not printed. Owner names are reported as counts. `-OutFile` creates a new file readable by its owner only. It refuses an existing file unless `-Force` is given, resolves `..` and symbolic links first, and refuses any path under a folder named `private` or inside the install folder other than its logs folder. It exits 1 when a check fails. Add `-Json` for a machine-readable report.
 
-To roll back, stop the pilot and delete the install folder. Nothing outside it changes. The API has no dedicated health route, so capabilities is the readiness probe. The scripts do not start a Home Assistant VM, a browser or an automatic startup, and Pi behavior still needs a physical Pi. See [the feature comparison](docs/FEATURE-COMPARISON.md) for what the new application does not yet cover.
+To roll back, stop the pilot and delete the install folder. Nothing outside it changes. `GET /api/v1/health` is the readiness probe. The scripts do not start a Home Assistant VM, a browser or an automatic startup, and Pi behavior still needs a physical Pi. See [the feature comparison](docs/FEATURE-COMPARISON.md) for what the new application does not yet cover.
 
 ## API reference
 
 The isolated Development preview serves Swagger UI at http://127.0.0.1:5187/swagger and its generated contract at http://127.0.0.1:5187/openapi/v1.json. The reference uses endpoint metadata and production C# XML comments. Both routes require the ASP.NET Development environment and the HomeOS Development profile. Example requests use the preview's synthetic data.
 
-See the [preview documentation guard](src/HomeOS.Api/Program.cs#L21) for the exact environment and profile condition. <!-- pin: builder.Environment.IsDevelopment() && profile.Samples -->
+See the [preview documentation guard](src/HomeOS.Api/Program.cs#L28) for the exact environment and profile condition. <!-- pin: builder.Environment.IsDevelopment() && profile.Samples -->
 
 ## Commands, speech and timers
 
