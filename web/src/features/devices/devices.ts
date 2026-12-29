@@ -75,6 +75,9 @@ export class Devices {
 	protected readonly loading = computed(
 		() => this.feed.snapshot() === null && !this.feed.unreachable(),
 	);
+	protected readonly relink = computed(
+		() => this.feed.snapshot()?.status === "relink",
+	);
 	protected readonly stale = computed(
 		() => this.feed.snapshot()?.status === "stale",
 	);

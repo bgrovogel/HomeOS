@@ -894,3 +894,42 @@ test("Devices interactive controls meet the 44 pixel touch target", async ({
 	).toBeVisible({ timeout: 3000 });
 	await expectTouchTarget(staleSettings, "Stale Open Settings");
 });
+
+test("a saved connection that cannot be read asks to be connected again", async ({
+	page,
+}) => {
+	// Arrange
+	await page.route("**/api/v1/devices", (route) =>
+		route.fulfill({
+			json: {
+				status: "relink",
+				updatedAt: null,
+				accountLinking: false,
+				connectionMethod: "token",
+				entities: [],
+			},
+		}),
+	);
+
+	// Act
+	await page.goto("/#devices");
+	const devices = page.getByRole("region", { name: "Devices" });
+
+	// Assert
+	await expect(
+		devices.getByText("HomeOS can no longer read the saved connection"),
+		"The reason and the fix should be on screen",
+	).toBeVisible();
+	await expect(
+		devices.getByRole("link", { name: "Connect Home Assistant again" }),
+		"The fix is one step away",
+	).toHaveAttribute("href", "#settings/home-assistant");
+	await expect(
+		devices.getByRole("button", { name: "Try again" }),
+		"Retrying cannot recover a lost key",
+	).toHaveCount(0);
+	await expect(
+		devices.getByText("Home Assistant connected using a manual token"),
+		"An unreadable connection should not be called connected",
+	).toHaveCount(0);
+});

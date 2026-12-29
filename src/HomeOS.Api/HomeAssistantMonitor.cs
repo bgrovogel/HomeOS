@@ -105,19 +105,26 @@ internal sealed partial class HomeAssistantMonitor(HomeAssistantLinkStore store,
             long duration = Elapsed(started);
             LogRefreshed(logger, entities.Count, duration);
         }
-        catch (CryptographicException)
-        {
-            current = current with { Status = "stale", ConnectionMethod = method };
-            LogUndecryptable(logger, "refresh", profile.Household);
-        }
         catch (Exception error) when (!token.IsCancellationRequested && error is HttpRequestException or TaskCanceledException
-            or JsonException or InvalidDataException or InvalidOperationException)
+            or JsonException or InvalidDataException or InvalidOperationException or CryptographicException)
         {
-            current = current with { Status = "stale", ConnectionMethod = method };
-            int status = error is HttpRequestException { StatusCode: { } code } ? (int)code : 0;
-            long duration = Elapsed(started);
-            LogRefreshFailed(logger, "refresh", status, duration);
+            ReportFailure(error, method, started);
         }
+    }
+
+    private void ReportFailure(Exception error, string method, long started)
+    {
+        // Retrying cannot bring back a lost key, so say what will fix it. A key file that is only busy clears by itself.
+        bool lost = error is CryptographicException { InnerException: not (IOException or UnauthorizedAccessException) };
+        current = current with { Status = lost ? "relink" : "stale", ConnectionMethod = method };
+        if (error is CryptographicException)
+        {
+            LogUndecryptable(logger, "refresh", profile.Household);
+            return;
+        }
+        int status = error is HttpRequestException { StatusCode: { } code } ? (int)code : 0;
+        long duration = Elapsed(started);
+        LogRefreshFailed(logger, "refresh", status, duration);
     }
 
     private async Task<IReadOnlyList<EntitySummary>> ReadAsync(HomeAssistantLink link, CancellationToken token)

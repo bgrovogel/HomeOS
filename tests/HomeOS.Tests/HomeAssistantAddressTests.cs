@@ -74,7 +74,7 @@ public sealed class HomeAssistantAddressTests
             var fake = new FakeHomeAssistant();
             await using var restarted = new HomeAssistantHost(fake, profile: "Local", database: database, household: household, keys: keys, server: "");
             using HttpClient client = restarted.CreateClient();
-            JsonElement snapshot = await HomeAssistantApiTests.AwaitStatusAsync(client, "stale");
+            JsonElement snapshot = await HomeAssistantApiTests.AwaitStatusAsync(client, "relink");
 
             // Assert
             using (Assert.EnterMultipleScope())
