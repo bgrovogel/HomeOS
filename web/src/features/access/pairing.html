@@ -1,0 +1,19 @@
+<main class="pairing">
+	<h1>Pair this device</h1>
+	<p>
+		Get a code from a paired screen, under Settings then Devices with access, or
+		from the hub.
+	</p>
+	<form (submit)="$event.preventDefault(); pair(code.value, name.value)">
+		<hos-field label="Pairing code" controlId="pairing-code">
+			<input #code id="pairing-code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required />
+		</hos-field>
+		<hos-field label="Device name" controlId="pairing-name" hint="For example, Kitchen screen.">
+			<input #name id="pairing-name" autocomplete="off" maxlength="80" aria-describedby="pairing-name-hint" required />
+		</hos-field>
+		@if (error()) {
+			<hos-status-message tone="danger">{{ error() }}</hos-status-message>
+		}
+		<hos-button type="submit" variant="primary" [disabled]="busy()">Pair</hos-button>
+	</form>
+</main>

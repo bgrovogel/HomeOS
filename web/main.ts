@@ -1,8 +1,14 @@
 import { Component, computed, inject, signal } from "@angular/core";
-import { bootstrapApplication } from "@angular/platform-browser";
+import {
+	bootstrapApplication,
+	createApplication,
+} from "@angular/platform-browser";
 import { routes } from "./dashboard-routes";
 import { hosting, profileOwners, readHosting } from "./src/core/hosting";
+import { whileVisible } from "./src/core/live";
 import { ThemeService } from "./src/core/theme/theme.service";
+import { DevicesWithAccess } from "./src/features/access/devices-with-access";
+import { Pairing } from "./src/features/access/pairing";
 import { Assistant } from "./src/features/assistant/assistant";
 import { Agenda } from "./src/features/calendar/agenda";
 import { formatDay, parseRange } from "./src/features/calendar/contract";
@@ -66,6 +72,7 @@ const panelRoutes: Partial<Record<Panel, string>> = {
 		DeviceSummary,
 		HomeAssistant,
 		SetupCalendars,
+		DevicesWithAccess,
 		AppShell,
 	],
 	selector: "homeos-preview",
@@ -81,6 +88,17 @@ class CalendarPreview {
 	);
 	protected readonly calendarVersion = signal(0);
 	protected readonly refreshCalendar = (version: number) => version + 1;
+	protected readonly pairs =
+		this.host?.profile === "Local" || this.host?.profile === "Hybrid";
+
+	constructor() {
+		// A screen removed from another device goes back to pairing.
+		if (this.pairs)
+			whileVisible(async () => {
+				if ((await readHosting()) === "unpaired") location.reload();
+			});
+	}
+
 	private readonly localCameras =
 		this.host?.profile === "Local" && this.host.cameraPilot;
 	protected readonly availableRoutes = routes.filter((item) => {
@@ -145,7 +163,9 @@ class CalendarPreview {
 	});
 	protected readonly settingsSection = computed(() => {
 		const [, section] = this.fragment().split("/");
-		return section === "calendar" || section === "home-assistant"
+		return section === "calendar" ||
+			section === "home-assistant" ||
+			(section === "access" && this.pairs)
 			? section
 			: "connections";
 	});
@@ -353,11 +373,18 @@ class CalendarPreview {
 		}
 	}
 }
-readHosting().then((value) =>
-	bootstrapApplication(CalendarPreview, {
+readHosting().then(async (value) => {
+	if (value === "unpaired") {
+		const app = await createApplication();
+		// Applies the saved theme, which the dashboard shell would otherwise do.
+		app.injector.get(ThemeService);
+		app.bootstrap(Pairing, "homeos-preview");
+		return;
+	}
+	await bootstrapApplication(CalendarPreview, {
 		providers: [
 			{ provide: hosting, useValue: value },
 			{ provide: profileOwners, useValue: signal(value?.owners ?? []) },
 		],
-	}),
-);
+	});
+});

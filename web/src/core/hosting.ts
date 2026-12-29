@@ -18,12 +18,14 @@ export const profileOwners = new InjectionToken<WritableSignal<string[]>>(
 	"Household profile owners",
 );
 
+/** Reads what the hub offers, or "unpaired" when it refuses this browser. */
 export async function readHosting() {
 	try {
 		const response = await fetch("/api/v1/capabilities", {
 			cache: "no-store",
 			signal: AbortSignal.timeout(5000),
 		});
+		if (response.status === 401) return "unpaired" as const;
 		if (response.ok) return v.parse(capabilities, await response.json());
 	} catch {
 		/* Keep the calendar hidden when host configuration is unavailable. */
