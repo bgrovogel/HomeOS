@@ -10,16 +10,18 @@ import {
 
 const interval = 10_000;
 
-/** Runs every ten seconds while the page is visible, and as soon as it becomes visible again. */
+/** Runs every ten seconds while the page is visible, on return to the screen and on reconnect. */
 export function whileVisible(run: () => void) {
 	const tick = () => {
 		if (!document.hidden) run();
 	};
 	const timer = setInterval(tick, interval);
 	document.addEventListener("visibilitychange", tick);
+	window.addEventListener("online", tick);
 	inject(DestroyRef).onDestroy(() => {
 		clearInterval(timer);
 		document.removeEventListener("visibilitychange", tick);
+		window.removeEventListener("online", tick);
 	});
 }
 

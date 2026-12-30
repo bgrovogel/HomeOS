@@ -2,8 +2,10 @@ import { DatePipe } from "@angular/common";
 import { Component, signal } from "@angular/core";
 import * as v from "valibot";
 import { whileVisible } from "../../core/live";
+import { ReadState } from "../../core/read-state";
 import { Button } from "../../shared/ui/button";
 import { Dialog } from "../../shared/ui/dialog";
+import { ReadNotice } from "../../shared/ui/read-notice";
 import { StatusMessage } from "../../shared/ui/status-message";
 
 const devices = v.array(
@@ -21,11 +23,13 @@ const issued = v.object({ code: v.string() });
 /** The Settings section listing paired devices, with adding and removing. */
 @Component({
 	selector: "homeos-devices-with-access",
-	imports: [Button, DatePipe, Dialog, StatusMessage],
+	imports: [ReadNotice, Button, DatePipe, Dialog, StatusMessage],
 	templateUrl: "./devices-with-access.html",
 	styleUrl: "./access.css",
 })
 export class DevicesWithAccess {
+	protected readonly read = new ReadState();
+	private latestRead = 0;
 	protected readonly devices = signal<Device[]>([]);
 	protected readonly code = signal("");
 	protected readonly error = signal("");
@@ -37,16 +41,21 @@ export class DevicesWithAccess {
 		whileVisible(() => void this.load());
 	}
 
-	private async load() {
+	protected async load() {
+		if (!this.read.hasResult()) this.read.reset();
+		const request = ++this.latestRead;
 		try {
 			const response = await fetch("/api/v1/pairing/devices", {
 				cache: "no-store",
 				signal: AbortSignal.timeout(5000),
 			});
 			if (!response.ok) throw new Error();
-			this.devices.set(v.parse(devices, await response.json()));
+			const result = v.parse(devices, await response.json());
+			if (request !== this.latestRead) return;
+			this.devices.set(result);
+			this.read.succeed();
 		} catch {
-			this.error.set("Could not load the device list.");
+			if (request === this.latestRead) this.read.fail();
 		}
 	}
 

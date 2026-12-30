@@ -1,11 +1,13 @@
 import { Component, computed, DestroyRef, inject, signal } from "@angular/core";
 import * as v from "valibot";
 import { whileVisible } from "../../core/live";
+import { ReadState } from "../../core/read-state";
 import { Button } from "../../shared/ui/button";
 import { Card } from "../../shared/ui/card";
 import { Dialog } from "../../shared/ui/dialog";
 import { Field } from "../../shared/ui/field";
 import { Icon } from "../../shared/ui/icon";
+import { ReadNotice } from "../../shared/ui/read-notice";
 import { StatusMessage } from "../../shared/ui/status-message";
 import { addGroceries, type GroceryItem, pastedNames } from "./grocery-model";
 
@@ -17,7 +19,7 @@ type HistoryEntry = Readonly<{ before: GroceryItem[]; after: GroceryItem[] }>;
 
 @Component({
 	selector: "homeos-groceries",
-	imports: [Button, Card, Dialog, Field, Icon, StatusMessage],
+	imports: [ReadNotice, Button, Card, Dialog, Field, Icon, StatusMessage],
 	templateUrl: "./groceries.html",
 	styleUrl: "./groceries.css",
 })
@@ -27,6 +29,9 @@ export class Groceries {
 	protected readonly busy = signal(false);
 	protected readonly hideChecked = signal(false);
 	protected readonly pasteOpen = signal(false);
+	protected readonly readStatus = new ReadState();
+	// An unchanged revision cannot tell two overlapping polls apart.
+	private refreshVersion = 0;
 	protected readonly error = signal("");
 	protected readonly editing = signal<{
 		index: number;
@@ -56,14 +61,15 @@ export class Groceries {
 	}
 
 	protected async reload() {
-		if (this.busy()) return;
+		if (this.busy() || this.editing()) return;
+		this.refreshVersion++;
+		if (!this.readStatus.hasResult()) this.readStatus.reset();
 		this.error.set("");
 		this.busy.set(true);
 		try {
 			await this.read();
 		} catch {
-			if (!this.lifecycle.signal.aborted)
-				this.error.set("Could not load groceries.");
+			if (!this.lifecycle.signal.aborted) this.readStatus.fail();
 		} finally {
 			this.busy.set(false);
 		}
@@ -73,18 +79,24 @@ export class Groceries {
 	private async refresh() {
 		if (this.busy() || this.editing()) return;
 		const seen = this.revision();
+		const request = ++this.refreshVersion;
+		const current = () =>
+			request === this.refreshVersion &&
+			this.revision() === seen &&
+			!this.busy() &&
+			!this.editing();
 		try {
 			const latest = await this.fetchList();
-			const moved = this.busy() || this.editing() || this.revision() !== seen;
-			if (moved || latest.revision === seen) return;
+			if (!current()) return;
+			this.readStatus.succeed();
+			if (latest.revision === seen) return;
 			this.items.set(latest.items);
 			this.revision.set(latest.revision);
 			// Undoing an older version would remove what the other screen added.
 			this.back.set([]);
 			this.forward.set([]);
-			if (!seen) this.error.set("");
 		} catch {
-			/* The list on screen stays; the next refresh tries again. */
+			if (!this.lifecycle.signal.aborted && current()) this.readStatus.fail();
 		}
 	}
 
@@ -178,6 +190,7 @@ export class Groceries {
 	private async write(items: GroceryItem[]) {
 		const revision = this.revision();
 		if (!revision || this.busy()) return false;
+		this.refreshVersion++;
 		this.busy.set(true);
 		this.error.set("");
 		try {
@@ -188,6 +201,7 @@ export class Groceries {
 				signal: this.deadline(),
 			});
 			if (response.status === 412) {
+				this.readStatus.fail();
 				await this.resolveConflict();
 				return false;
 			}
@@ -199,6 +213,7 @@ export class Groceries {
 			if (!response.ok || !next) throw new Error();
 			this.items.set(items);
 			this.revision.set(next);
+			this.readStatus.succeed();
 			return true;
 		} catch {
 			if (!this.lifecycle.signal.aborted)
@@ -228,6 +243,7 @@ export class Groceries {
 		const latest = await this.fetchList();
 		this.items.set(latest.items);
 		this.revision.set(latest.revision);
+		this.readStatus.succeed();
 	}
 
 	private async fetchList() {

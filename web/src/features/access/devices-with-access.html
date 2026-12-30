@@ -4,6 +4,10 @@
 	@if (error()) {
 		<hos-status-message tone="danger">{{ error() }}</hos-status-message>
 	}
+	<homeos-read-notice [phase]="read.phase()" subject="the device list" retryLabel="Retry device list" [disabled]="busy()" (retry)="load()" />
+	@if (read.phase() === "ready" && !devices().length) {
+		<hos-status-message>No devices are paired. Add a device to get started.</hos-status-message>
+	}
 	<ul>
 		@for (device of devices(); track device.id) {
 			<li>

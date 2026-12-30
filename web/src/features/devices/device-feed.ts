@@ -26,31 +26,43 @@ export class DeviceFeed {
 	readonly pendingQuery = signal("");
 	private watchers = 0;
 	private timer: ReturnType<typeof setInterval> | undefined;
+	private latest = 0;
+	private readonly refreshVisible = () => {
+		if (!document.hidden) void this.refresh();
+	};
 
 	/** Polls every 10 seconds while at least one view is open. */
 	watch(lifecycle: DestroyRef) {
 		this.watchers += 1;
 		if (this.watchers === 1) {
 			void this.refresh();
-			this.timer = setInterval(() => void this.refresh(), pollInterval);
+			this.timer = setInterval(this.refreshVisible, pollInterval);
+			window.addEventListener("online", this.refreshVisible);
+			document.addEventListener("visibilitychange", this.refreshVisible);
 		}
 		lifecycle.onDestroy(() => {
 			this.watchers -= 1;
-			if (this.watchers === 0) clearInterval(this.timer);
+			if (this.watchers === 0) {
+				clearInterval(this.timer);
+				window.removeEventListener("online", this.refreshVisible);
+				document.removeEventListener("visibilitychange", this.refreshVisible);
+			}
 		});
 	}
 
 	/** Reads the current status and summaries from HomeOS. */
 	async refresh() {
+		const request = ++this.latest;
 		try {
 			const response = await fetch(endpoint, {
 				cache: "no-store",
 				signal: AbortSignal.timeout(5000),
 			});
 			if (!response.ok) throw new Error();
-			this.accept(await response.json());
+			const data: unknown = await response.json();
+			if (request === this.latest) this.accept(data);
 		} catch {
-			this.unreachable.set(true);
+			if (request === this.latest) this.unreachable.set(true);
 		}
 	}
 
@@ -123,6 +135,7 @@ export class DeviceFeed {
 
 	private accept(data: unknown) {
 		const snapshot = parseSnapshot(data);
+		this.latest++;
 		this.snapshot.set(snapshot);
 		this.unreachable.set(false);
 		const moved = migrateFavorites(this.favorites(), snapshot.entities);

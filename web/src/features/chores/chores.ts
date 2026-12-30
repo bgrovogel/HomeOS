@@ -10,6 +10,7 @@ import {
 import * as v from "valibot";
 import { hosting, profileOwners } from "../../core/hosting";
 import { followToday, householdDay, whileVisible } from "../../core/live";
+import { ReadState } from "../../core/read-state";
 import { Avatar } from "../../shared/ui/avatar";
 import { Button } from "../../shared/ui/button";
 import { Card } from "../../shared/ui/card";
@@ -17,6 +18,7 @@ import { Chip } from "../../shared/ui/chip";
 import { Dialog } from "../../shared/ui/dialog";
 import { Icon } from "../../shared/ui/icon";
 import { personSlotFor } from "../../shared/ui/person";
+import { ReadNotice } from "../../shared/ui/read-notice";
 import { StatusMessage } from "../../shared/ui/status-message";
 import { ChoreEditor } from "./chore-editor";
 
@@ -35,6 +37,7 @@ type Occurrence = v.InferOutput<typeof occurrences>[number];
 @Component({
 	selector: "homeos-chores",
 	imports: [
+		ReadNotice,
 		Avatar,
 		Button,
 		Card,
@@ -62,8 +65,7 @@ export class Chores {
 	protected readonly owner = signal("Everyone");
 	protected readonly items = signal<Occurrence[]>([]);
 	protected readonly balances = signal<ReadonlyMap<string, number>>(new Map());
-	protected readonly loading = signal(true);
-	protected readonly error = signal(false);
+	protected readonly read = new ReadState();
 	protected readonly managing = signal(false);
 	protected readonly saving = signal<string | null>(null);
 	protected readonly undoTarget = signal<string | null>(null);
@@ -98,7 +100,7 @@ export class Chores {
 				chores,
 				done: chores.filter((chore) => chore.completed).length,
 				slot: personSlotFor(person, this.profileNames()),
-				balance: this.balances().get(person) ?? 0,
+				balance: this.balances().get(person),
 			}));
 	});
 	private readonly lifecycle = new AbortController();
@@ -124,7 +126,7 @@ export class Chores {
 			untracked(() => this.undoTarget.set(null));
 		});
 		whileVisible(() => {
-			if (!this.saving() && !untracked(this.loading)) this.retry();
+			if (!this.saving() && this.read.phase() !== "loading") this.retry();
 		});
 	}
 
@@ -142,7 +144,7 @@ export class Chores {
 
 	/** A retry the person asked for shows that it is loading. */
 	protected retryNow() {
-		this.shown = "";
+		if (!this.read.hasResult()) this.shown = "";
 		this.retry();
 	}
 
@@ -206,8 +208,7 @@ export class Chores {
 		const repeat = this.shown === key;
 		if (!repeat) {
 			this.shown = "";
-			this.loading.set(true);
-			this.error.set(false);
+			this.read.reset();
 			this.items.set([]);
 		}
 		try {
@@ -217,24 +218,28 @@ export class Chores {
 			});
 			if (!response.ok) throw new Error();
 			const items = v.parse(occurrences, await response.json());
-			if (!signal.aborted) {
-				this.shown = key;
-				this.items.set(items);
-				this.error.set(false);
+			if (signal.aborted) return;
+			this.shown = key;
+			this.items.set(items);
+			// An empty day has no profile totals on screen to verify.
+			if (!items.length) {
+				this.read.succeed();
+				return;
 			}
+			// Retain any previous warning until the profile totals are confirmed.
+			if (untracked(this.read.phase) !== "stale") this.read.succeed();
 			await this.loadBalances(signal);
 		} catch {
 			if (signal.aborted) return;
 			this.shown = key;
-			if (!repeat) this.error.set(true);
-		} finally {
-			if (!signal.aborted) this.loading.set(false);
+			this.read.fail();
 		}
 	}
 
 	private async loadBalances(signal: AbortSignal) {
 		const owners = ["Family", ...this.profileNames()];
 		const next = new Map(untracked(this.balances));
+		let incomplete = false;
 		await Promise.all(
 			owners.map(async (owner) => {
 				try {
@@ -245,13 +250,16 @@ export class Chores {
 							signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
 						},
 					);
-					if (!response.ok) return;
+					if (!response.ok) throw new Error();
 					next.set(owner, v.parse(balanceShape, await response.json()).balance);
 				} catch {
-					/* Keep the last known balance when a profile total cannot load. */
+					incomplete = true;
 				}
 			}),
 		);
-		if (!signal.aborted) this.balances.set(next);
+		if (signal.aborted) return;
+		this.balances.set(next);
+		if (incomplete) this.read.fail();
+		else this.read.succeed();
 	}
 }

@@ -7,6 +7,7 @@
 			</p>
 		</div>
 	</header>
+	<homeos-read-notice [phase]="readStatus.phase()" subject="groceries" />
 	@if (error() && !editing()) {
 		<hos-status-message tone="danger">{{ error() }}</hos-status-message>
 	}
@@ -14,7 +15,7 @@
 		<header class="list-head">
 			<div>
 				<h2>Shared list</h2>
-				<p>{{ openCount() }} left to buy</p>
+				@if (readStatus.hasResult()) { <p>{{ openCount() }} left to buy</p> }
 			</div>
 			<hos-icon name="shopping-basket" />
 		</header>
@@ -71,7 +72,7 @@
 			<button
 				type="button"
 				class="pill"
-				[disabled]="busy()"
+				[disabled]="busy() || editing() !== null"
 				(click)="reload()"
 			>
 				<hos-icon name="refresh-cw" />
@@ -140,8 +141,6 @@
 			<p class="summary">
 				{{ items().length ? "Everything is checked." : "Your shopping list is clear." }}
 			</p>
-		} @else if (busy()) {
-			<hos-status-message>Loading groceries…</hos-status-message>
 		}
 	</hos-card>
 	<hos-dialog

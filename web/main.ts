@@ -31,6 +31,7 @@ import { Rewards } from "./src/features/rewards/rewards";
 import { AppShell } from "./src/shared/shell/app-shell";
 import { Button } from "./src/shared/ui/button";
 import { Field } from "./src/shared/ui/field";
+import { StatusMessage } from "./src/shared/ui/status-message";
 
 const dashboardPanels = [
 	"Import preview",
@@ -77,13 +78,23 @@ const panelRoutes: Partial<Record<Panel, string>> = {
 		DevicesWithAccess,
 		Button,
 		Field,
+		StatusMessage,
 		AppShell,
 	],
 	selector: "homeos-preview",
-	host: { "(window:hashchange)": "updateRoute()" },
+	host: {
+		"(window:hashchange)": "updateRoute()",
+		"(window:offline)": "offline.set(true)",
+		"(window:online)": "offline.set(false)",
+	},
 	templateUrl: "./dashboard.html",
 })
 class CalendarPreview {
+	protected readonly offline = signal(!navigator.onLine);
+
+	protected retryHosting() {
+		window.location.reload();
+	}
 	protected readonly host = inject(hosting);
 	protected readonly themes = inject(ThemeService);
 	private readonly layoutTemporary = signal(false);

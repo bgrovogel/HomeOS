@@ -156,6 +156,30 @@ Regression checks cover unauthorized changes, stale updates, catalog filtering, 
 
 The first API test reproduced a one-hour cookie and the browser test lacked a trust option. After the change the restart test advanced time by 15 days, reopened the host without an enrollment code and verified household isolation, proof checks and durable removal. A synthetic persistent Chrome profile survived a browser and API restart, lost its wall in a second tab on removal, and stayed unpaired after another restart. Local npm test and Verify.ps1 passed with 227 Playwright checks. Review found a race when a second tab used an invalid code. A delayed denial test reproduced it. The browser now publishes its grant after acceptance and clears only a matching revoked proof. All seven browser setup checks passed. This exercise covers browser and service restarts on Windows. The physical Pi gate remains open.
 
+### UI-12 Data availability
+
+The shell reports a browser disconnect once and clears the notice on reconnect.
+HomeOS still tries local reads because Internet access and local hub access can
+differ. Visible household panels and the device feed refresh on reconnect.
+These are reads only. Recovery never queues or resubmits a household change.
+
+Overview, Calendar, Chores, Rewards, Meals, Groceries and the paired display
+list distinguish loading, initial failure, fresh results and stale results.
+A successful empty response shows the feature's empty state. Failed background
+reads keep the last result with a warning. Retry reads that selection again.
+Changing the day or person clears unrelated data. Reload meals and Reload
+groceries remain available outside editors. Devices and their Overview cards
+label cached snapshots after failed reads. Camera pairing, offline and stream
+recovery retain their existing controls.
+
+The isolated browser tests first reproduced an unmarked stale count and
+delayed poll failures after recovery. Local checks cover a failed first
+request, a successful empty read, same-revision recovery, stale balances,
+draft protection, reconnect, retry and avoiding write replay. A narrow-screen
+axe check caught the warning tone's text contrast. Warnings now use body text
+with a coloured leading border and an explicit message. The owner requested
+a hosted CI exception for this pull request only.
+
 ### UI-11 Display preferences
 
 Light, Dark and System already followed the saved theme and colour scheme.

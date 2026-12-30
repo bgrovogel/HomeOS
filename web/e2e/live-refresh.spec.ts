@@ -141,6 +141,70 @@ test("an open meal plan follows other screens but never under an open editor", a
 	).toBe(before);
 });
 
+test("Overview labels stale counts and retries a read without waiting for the timer", async ({
+	page,
+}) => {
+	// Arrange
+	await page.clock.install();
+	const source = await flaky(page, "**/api/v1/household/groceries", [
+		{ name: "Rice", done: false },
+	]);
+	source.set(false);
+	await page.goto("/");
+	const card = page.getByRole("article", { name: "Groceries left" });
+	await expect(card, "Start with a confirmed count").toContainText(
+		"1 left to buy",
+	);
+
+	// Act
+	source.set(true);
+	await page.clock.runFor(11000);
+
+	// Assert
+	await expect(card, "Warn about a failed refresh").toContainText(
+		"may be out of date",
+		{ timeout: 2300 },
+	);
+	await expect(card, "Keep the last result on screen").toContainText("Rice");
+	source.set(false);
+	await card.getByRole("button", { name: /Retry/ }).click();
+	await expect(
+		card,
+		"Clear the warning after a successful retry",
+	).not.toContainText("may be out of date");
+});
+
+test("one offline notice clears on reconnect and visible panels recover immediately", async ({
+	page,
+}) => {
+	// Arrange
+	await page.clock.install();
+	const source = await flaky(page, "**/api/v1/household/groceries", []);
+	await page.goto("/");
+	const card = page.getByRole("article", { name: "Groceries left" });
+	await expect(
+		card,
+		"A failed initial read has no invented count",
+	).toContainText("Summary unavailable");
+
+	// Act
+	await page.context().setOffline(true);
+	const banner = page.getByText(/This display is offline/);
+	await expect(
+		banner,
+		"Announce the disconnect once for the dashboard",
+	).toBeVisible({ timeout: 2000 });
+	source.set(false);
+	await page.context().setOffline(false);
+
+	// Assert
+	await expect(banner, "Clear the network notice").toBeHidden();
+	await expect(
+		card,
+		"Reconnect reads the list without waiting ten seconds",
+	).toContainText("Shopping list clear");
+});
+
 test("an open overview card follows other screens", async ({ page }) => {
 	// Arrange
 	await page.clock.install();
@@ -387,6 +451,224 @@ test("a refresh never moves focus onto a different appointment", async ({
 	await expect(kite, "Focus should stay on the chosen event").toBeFocused();
 });
 
+for (const list of [
+	{
+		url: "**/api/v1/household/groceries",
+		route: "groceries",
+		data: [{ name: "Rice", done: false }],
+		item: "Rice",
+		reload: "Reload groceries",
+	},
+	{
+		url: "**/api/v1/household/cookbook",
+		route: "meals",
+		data: { recipes: [rice], meals: [] },
+		item: "Rice",
+		reload: "Reload meals",
+	},
+]) {
+	test(`${list.route} ignores an older failure after reconnect confirms the same revision`, async ({
+		page,
+	}) => {
+		// Arrange
+		await page.clock.install();
+		let reads = 0;
+		let release!: () => void;
+		const pending = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		await page.route(list.url, async (route) => {
+			reads += 1;
+			if (reads === 2) {
+				await pending;
+				await route.fulfill({ status: 503 });
+				return;
+			}
+			await route.fulfill({ headers: { etag: '"1"' }, json: list.data });
+		});
+		await page.goto(`/#${list.route}`);
+		await expect(
+			page.getByText(list.item, { exact: true }).first(),
+			"Begin with confirmed data",
+		).toBeVisible();
+
+		// Act
+		await page.clock.runFor(11000);
+		await expect
+			.poll(() => reads, { message: "Hold the background poll" })
+			.toBe(2);
+		const listResponse = (response: import("@playwright/test").Response) =>
+			response.url().endsWith(list.url.slice(2));
+		const latest = page.waitForResponse(
+			(response) => listResponse(response) && response.ok(),
+		);
+		await page.evaluate(() => window.dispatchEvent(new Event("online")));
+		await latest;
+		const older = page.waitForResponse(
+			(response) => listResponse(response) && response.status() === 503,
+		);
+		release();
+		await older;
+		await settle(page);
+
+		// Assert
+		await expect(
+			page.getByText(/last update may be out of date/),
+			"Ignore the replaced poll",
+		).toBeHidden({ timeout: 1200 });
+	});
+	test(`${list.route} clears a stale warning even when the server revision is unchanged`, async ({
+		page,
+	}) => {
+		// Arrange
+		await page.clock.install();
+		const source = await flaky(page, list.url, list.data);
+		source.set(false);
+		await page.goto(`/#${list.route}`);
+		const item = page.getByText(list.item, { exact: true }).first();
+		await expect(item, "Start from a confirmed revision").toBeVisible();
+		// Act
+		source.set(true);
+		await page.clock.runFor(11000);
+		const warning = page.getByText(/last update may be out of date/);
+		// Assert
+		await expect(warning, "Background failure should be visible").toBeVisible();
+		await expect(item, "Keep the previous revision").toBeVisible();
+		source.set(false);
+		await page.getByRole("button", { name: list.reload }).click();
+		await expect(
+			warning,
+			"A fresh read clears the warning even at the same revision",
+		).toBeHidden();
+	});
+}
+
+test("the calendar distinguishes a pending read, an empty period and an unavailable service", async ({
+	page,
+}) => {
+	// Arrange
+	let release!: () => void;
+	const gate = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	await page.route("**/api/v1/calendar/agenda?*", async (route) => {
+		await gate;
+		await route.fulfill({ status: 503 });
+	});
+	await page.goto("/#calendar");
+	const calendar = page.getByRole("region", { name: "Family calendar" });
+	await expect(calendar, "Pending dates cannot be empty yet").toContainText(
+		"Loading…",
+	);
+
+	// Act
+	release();
+	const retry = calendar.getByRole("button", { name: "Retry calendar" });
+	await expect(retry, "An unavailable calendar offers recovery").toBeVisible();
+
+	// Assert
+	await expect(
+		calendar,
+		"A failure is never an empty calendar",
+	).not.toContainText("No events in this period.");
+	await page.route("**/api/v1/calendar/agenda?*", (route) =>
+		route.fulfill({ json: [] }),
+	);
+	await retry.click();
+	await expect(
+		calendar,
+		"An empty response is confirmed after retry",
+	).toContainText("No events in this period.");
+});
+
+test("an unconfirmed conflict reload keeps the draft, marks the last list stale and never repeats a write", async ({
+	page,
+}) => {
+	// Arrange
+	await page.clock.install();
+	let writes = 0;
+	let offline = false;
+	await page.route("**/api/v1/household/groceries", (route) => {
+		if (route.request().method() === "PUT") {
+			writes++;
+			offline = true;
+			return route.fulfill({ status: 412 });
+		}
+		if (offline) return route.fulfill({ status: 503 });
+		return route.fulfill({
+			headers: { etag: '"one"' },
+			json: [{ name: "Oats", done: false }],
+		});
+	});
+	await page.goto("/#groceries");
+	const item = page.getByLabel("Grocery item");
+	await item.fill("Flour");
+
+	// Act
+	await page.getByRole("button", { name: "Add item", exact: true }).click();
+	const warning = page.getByText(/last update may be out of date/);
+
+	// Assert
+	await expect(
+		warning,
+		"A failed conflict read invalidates the revision",
+	).toBeVisible();
+	await expect(item, "The person can still review the draft").toHaveValue(
+		"Flour",
+	);
+	offline = false;
+	await page.evaluate(() => window.dispatchEvent(new Event("online")));
+	await expect(warning, "A new read recovers from a conflict").toBeHidden();
+	await expect(item, "Do not submit or clear the draft").toHaveValue("Flour");
+	expect(writes, "A reconnect must not replay a save").toBe(1);
+});
+
+test("a failed background device read keeps the last snapshot with a retry", async ({
+	page,
+}) => {
+	// Arrange
+	await page.clock.install();
+	const feed = await flaky(page, "**/api/v1/devices", {
+		status: "updated",
+		updatedAt: "2028-02-28T18:00:00Z",
+		accountLinking: false,
+		entities: [
+			{
+				id: "id-test-light",
+				name: "Test light",
+				value: "on",
+				group: "Lights",
+				camera: false,
+				native: false,
+			},
+		],
+	});
+	feed.set(false);
+	await page.goto("/#devices");
+	const devices = page.getByRole("region", { name: "Devices" });
+	await expect(devices, "Load the initial snapshot").toContainText(
+		"Test light",
+	);
+
+	// Act
+	feed.set(true);
+	await page.clock.runFor(11000);
+
+	// Assert
+	await expect(
+		devices,
+		"Explain why the previous reading remains",
+	).toContainText("may be out of date");
+	await expect(devices, "An outage must not empty the inventory").toContainText(
+		"Test light",
+	);
+	feed.set(false);
+	await devices.getByRole("button", { name: "Retry devices" }).click();
+	await expect(devices, "Retry confirms device readings").not.toContainText(
+		"may be out of date",
+	);
+});
+
 for (const screen of [
 	{
 		route: "chores",
@@ -472,6 +754,52 @@ test("overview does not show yesterday's dinner under today's title", async ({
 	);
 });
 
+test("a slow sibling balance cannot delay the selected profile total", async ({
+	page,
+}) => {
+	// Arrange
+	await page.clock.install();
+	let changed = false;
+	let release!: () => void;
+	const delayed = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	await page.route("**/api/v1/capabilities", (route) =>
+		route.fulfill({
+			json: { profile: "Development", calendar: true, owners: ["Alex"] },
+		}),
+	);
+	await page.route("**/api/v1/household/rewards?*", async (route) => {
+		if (changed && route.request().url().includes("Alex")) await delayed;
+		await route.fulfill({
+			json: { balance: changed ? 9 : 7, rewards: [], history: [] },
+		});
+	});
+	await page.goto("/#rewards");
+	await expect(
+		page.getByRole("button", { name: /Alex/ }),
+		"Initial balances are ready",
+	).toContainText("7");
+
+	// Act
+	changed = true;
+	await page.clock.runFor(11000);
+
+	// Assert
+	try {
+		await expect(
+			page.getByText("9 points", { exact: true }),
+			"The selected board updated",
+		).toBeVisible();
+		await expect(
+			page.getByRole("button", { name: /Family/ }),
+			"The selected chip matches without waiting for other profiles",
+		).toContainText("9", { timeout: 1500 });
+	} finally {
+		release();
+	}
+});
+
 test("a balance that fails to refresh keeps its last value", async ({
 	page,
 }) => {
@@ -506,6 +834,10 @@ test("a balance that fails to refresh keeps its last value", async ({
 	await expect(alex, "A failed request must not read as zero").toContainText(
 		"7",
 	);
+	await expect(
+		page.getByText(/last update may be out of date/),
+		"A retained balance needs a warning",
+	).toBeVisible();
 });
 
 test("a hidden page does not poll", async ({ page }) => {

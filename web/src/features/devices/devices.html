@@ -26,7 +26,10 @@
 			}
 		</div>
 	}
-	@if (feed.unreachable()) {
+	@if (feed.unreachable() && feed.snapshot()) {
+		<hos-status-message tone="warning">Could not refresh devices. The last update may be out of date.</hos-status-message>
+		<hos-button type="button" (click)="feed.refresh()">Retry devices</hos-button>
+	} @else if (feed.unreachable()) {
 		<hos-status-message tone="danger">Could not load devices. Try again.</hos-status-message>
 		<hos-button type="button" (click)="feed.refresh()">Try again</hos-button>
 	}
@@ -48,7 +51,7 @@
 				</div>
 			</div>
 		}
-		@if (stale()) {
+		@if (stale() && !feed.unreachable()) {
 			<div class="banner">
 				<hos-status-message>Sync failed · data may be stale</hos-status-message>
 				<div class="banner-actions">

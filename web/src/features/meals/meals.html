@@ -28,7 +28,7 @@
 					Review shopping list
 				</hos-button>
 			}
-			<hos-button type="button" [disabled]="busy()" (click)="reload()">
+			<hos-button type="button" [disabled]="editingNow()" (click)="reload()">
 				<hos-icon name="refresh-cw" />
 				Reload meals
 			</hos-button>
@@ -37,11 +37,8 @@
 	@if (error() && !draft()) {
 		<hos-status-message tone="danger">{{ error() }}</hos-status-message>
 	}
-	@if (!cookbook()) {
-		@if (busy()) {
-			<hos-status-message>Loading meals…</hos-status-message>
-		}
-	} @else {
+	<homeos-read-notice [phase]="readStatus.phase()" subject="meals" />
+	@if (cookbook()) {
 		<div class="planner" data-meal-planner>
 			<hos-card>
 				<h2>Week plan</h2>

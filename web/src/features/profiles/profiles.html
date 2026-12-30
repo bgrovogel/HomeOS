@@ -1,6 +1,7 @@
 <section aria-labelledby="profiles-heading">
  <h1 id="profiles-heading">Profiles</h1>
  @if(members(); as household){
+ @if(!household.length){<p role="status">No profiles yet. Add a profile below.</p>}
  <ul class="profile-list">
  @for(member of household; track member.id){
  <li>
@@ -50,7 +51,7 @@
  <hos-button type="submit" variant="primary" [disabled]="busy()">Add profile</hos-button>
  </form>
  } @else if (busy()) {
- <p>Loading profiles…</p>
+ <p role="status">Loading profiles…</p>
  } @else {
  <hos-button (click)="load()">Retry</hos-button>
  }
