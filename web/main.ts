@@ -1,7 +1,16 @@
-import { Component, computed, inject, signal } from "@angular/core";
+import {
+	afterNextRender,
+	Component,
+	computed,
+	effect,
+	Injector,
+	inject,
+	signal,
+} from "@angular/core";
 import {
 	bootstrapApplication,
 	createApplication,
+	Title,
 } from "@angular/platform-browser";
 import { routes } from "./dashboard-routes";
 import { hosting, profileOwners, readHosting } from "./src/core/hosting";
@@ -32,6 +41,12 @@ import { AppShell } from "./src/shared/shell/app-shell";
 import { Button } from "./src/shared/ui/button";
 import { Field } from "./src/shared/ui/field";
 import { StatusMessage } from "./src/shared/ui/status-message";
+
+const sectionNames = {
+	calendar: "Connect a calendar",
+	"home-assistant": "Connect Home Assistant",
+	access: "Devices with access",
+} as const;
 
 const dashboardPanels = [
 	"Import preview",
@@ -84,6 +99,7 @@ const panelRoutes: Partial<Record<Panel, string>> = {
 	selector: "homeos-preview",
 	host: {
 		"(window:hashchange)": "updateRoute()",
+		"(click)": "followCurrentLink($event)",
 		"(window:offline)": "offline.set(true)",
 		"(window:online)": "offline.set(false)",
 	},
@@ -107,6 +123,8 @@ class CalendarPreview {
 		this.host?.profile === "Local" || this.host?.profile === "Hybrid";
 
 	constructor() {
+		const title = inject(Title);
+		effect(() => title.setTitle(`${this.pageName()} · HomeOS`));
 		// A screen removed from another device goes back to pairing.
 		if (this.pairs)
 			whileVisible(async () => {
@@ -185,13 +203,67 @@ class CalendarPreview {
 			: "connections";
 	});
 
+	private readonly injector = inject(Injector);
+	protected readonly sectionTitle = computed(() => {
+		const section = this.settingsSection();
+		return this.route() === "settings" &&
+			this.host?.calendar &&
+			section !== "connections"
+			? sectionNames[section]
+			: null;
+	});
+	protected readonly pageName = computed(() => {
+		if (this.sectionTitle()) return `${this.sectionTitle()} · Settings`;
+		return (
+			this.navigation().find((item) => item.id === this.route())?.label ??
+			"Overview"
+		);
+	});
+
 	protected readonly selectedCamera = signal<CameraShortcut | undefined>(
 		undefined,
 	);
 
 	protected updateRoute() {
+		// Use each dialog's own Escape handler so it can clean up or refuse to close.
+		for (const modal of document.querySelectorAll<HTMLDialogElement>(
+			"dialog[open]",
+		)) {
+			if (typeof modal.requestClose === "function") modal.requestClose();
+			else if (modal.dispatchEvent(new Event("cancel", { cancelable: true })))
+				modal.close();
+		}
 		this.fragment.set(location.hash.slice(1));
 		if (this.route() !== "cameras") this.selectedCamera.set(undefined);
+		// Focus the page while the catalog loads. Only an available tile takes focus later.
+		afterNextRender(
+			() => {
+				if (document.querySelector("dialog[open]")) return;
+				document
+					.getElementById("dashboard-main")
+					?.focus({ preventScroll: true });
+				window.scrollTo({ top: 0, behavior: "instant" });
+			},
+			{ injector: this.injector },
+		);
+	}
+
+	protected followCurrentLink(event: MouseEvent) {
+		// A link to the current page inside a modal fires no hashchange.
+		if (
+			event.defaultPrevented ||
+			event.button ||
+			event.metaKey ||
+			event.ctrlKey ||
+			event.shiftKey ||
+			event.altKey
+		)
+			return;
+		const link =
+			event.target instanceof Element
+				? event.target.closest<HTMLAnchorElement>("dialog[open] a[href^='#']")
+				: null;
+		if (link?.hash === location.hash) this.updateRoute();
 	}
 	protected readonly choices = dashboardPanels.filter(
 		(panel) => panel !== "Cameras" || this.localCameras,

@@ -54,6 +54,12 @@ export class AppShell {
 	protected readonly moreItems = computed(() =>
 		phoneMoreItems(this.navigation()),
 	);
+	protected readonly available = computed(
+		() => new Set(this.navigation().map((item) => item.id)),
+	);
+	protected readonly moreIsCurrent = computed(() =>
+		this.moreItems().some((item) => item.id === this.route()),
+	);
 	protected readonly groups = computed(() => desktopGroups(this.navigation()));
 	constructor() {
 		this.syncLayout();

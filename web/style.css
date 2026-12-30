@@ -11,6 +11,23 @@ main {
 	margin: 0 auto;
 	padding: clamp(0.75rem, 2vw, 1.5rem);
 }
+.page-parent {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--hos-space-2);
+	min-height: var(--hos-touch-dense);
+	max-width: 100%;
+	margin-block-end: var(--hos-space-2);
+	color: var(--hos-text-muted);
+	font: 700 var(--hos-font-size-sm) / 1.2 var(--hos-font-body);
+	text-decoration: none;
+}
+.page-parent:hover,
+.page-parent:focus-visible {
+	color: var(--hos-accent);
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
 main[data-route="cameras"] {
 	max-width: none;
 }

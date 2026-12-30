@@ -98,7 +98,7 @@
 				<span>{{ item.label }}</span>
 			</a>
 		}
-		<button type="button" class="more" (click)="openMore()">
+		<button type="button" class="more" [attr.aria-current]="moreIsCurrent() ? 'true' : null" aria-haspopup="dialog" (click)="openMore()">
 			<hos-icon name="ellipsis" />
 			<span>More</span>
 		</button>
@@ -106,16 +106,26 @@
 </div>
 
 <hos-dialog heading="Quick add" [open]="addOpen()" (closed)="closeAdd()">
-	<a href="#calendar" (click)="closeAdd()">New event</a>
-	<a href="#chores" (click)="closeAdd()">Add a chore</a>
-	<a href="#meals" (click)="closeAdd()">Plan a dinner</a>
-	<a href="#groceries" (click)="closeAdd()">Add a grocery</a>
-	<a href="#house" (click)="closeAdd()">Run a scene</a>
+	@if (available().has('calendar')) {
+		<a href="#calendar" (click)="closeAdd()">New event</a>
+	}
+	@if (available().has('chores')) {
+		<a href="#chores" (click)="closeAdd()">Add a chore</a>
+	}
+	@if (available().has('meals')) {
+		<a href="#meals" (click)="closeAdd()">Plan a dinner</a>
+	}
+	@if (available().has('groceries')) {
+		<a href="#groceries" (click)="closeAdd()">Add a grocery</a>
+	}
+	@if (available().has('house')) {
+		<a href="#house" (click)="closeAdd()">Run a scene</a>
+	}
 </hos-dialog>
 
 <hos-dialog heading="More" [open]="moreOpen()" (closed)="closeMore()">
 	@for (item of moreItems(); track item.id) {
-		<a href="#{{ item.id }}" (click)="closeMore()">{{ item.label }}</a>
+		<a href="#{{ item.id }}" [attr.aria-current]="route() === item.id ? 'page' : null" (click)="closeMore()">{{ item.label }}</a>
 	}
 	<button type="button" class="choice" (click)="openAccountFromMore()">
 		This display
@@ -163,7 +173,9 @@
 	<hos-button variant="primary" (click)="toggleMedia()">{{
 		home.mediaPlaying() ? "Pause media" : "Play media"
 	}}</hos-button>
-	<a href="#devices" (click)="closeMedia()">Open devices</a>
+	@if (available().has('devices')) {
+		<a href="#devices" (click)="closeMedia()">Open devices</a>
+	}
 </hos-dialog>
 
 <hos-dialog
@@ -174,5 +186,7 @@
 	<hos-button variant="primary" (click)="toggleArmed()">{{
 		home.armed() ? "Disarm security" : "Arm security"
 	}}</hos-button>
-	<a href="#cameras" (click)="closeSecurity()">Open cameras</a>
+	@if (available().has('cameras')) {
+		<a href="#cameras" (click)="closeSecurity()">Open cameras</a>
+	}
 </hos-dialog>

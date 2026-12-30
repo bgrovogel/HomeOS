@@ -1,15 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
+import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
 const entryKey = "a".repeat(64);
 const yardKey = "b".repeat(64);
 const tabProof = "c".repeat(48);
 
-test("Overview saves camera pins and layout and opens the selected camera", async ({
-	page,
-}) => {
-	// Arrange
-	await page.setViewportSize({ width: 1440, height: 900 });
+async function prepareCameraPins(page: Page) {
 	await page.addInitScript((proof) => {
 		sessionStorage.setItem("homeos.cameraPilot.proof", proof);
 	}, tabProof);
@@ -26,6 +23,47 @@ test("Overview saves camera pins and layout and opens the selected camera", asyn
 			],
 		}),
 	);
+}
+
+test("an unavailable pinned camera keeps keyboard focus on the Cameras page", async ({
+	page,
+}) => {
+	// Arrange
+	await prepareCameraPins(page);
+	await page.route("**/api/v1/camera-pilot/cameras/*/snapshot", (route) =>
+		route.fulfill({ status: 503 }),
+	);
+	await page.goto("/#overview");
+	const widget = page.getByRole("article", { name: "Cameras", exact: true });
+	await widget.getByText("Choose cameras", { exact: true }).click();
+	await widget.getByRole("checkbox", { name: "Yard" }).check();
+	await page.route("**/api/v1/camera-pilot/cameras", (route) =>
+		route.fulfill({ json: [] }),
+	);
+
+	// Act
+	await widget.getByRole("link", { name: "Open Yard" }).press("Enter");
+
+	// Assert
+	await expect(
+		page
+			.getByRole("main")
+			.locator("header")
+			.getByText("That camera is no longer available."),
+		"The wall reports the missing camera",
+	).toBeVisible();
+	await expect(
+		page.getByRole("main", { name: "Cameras" }),
+		"A missing tile leaves the destination focused",
+	).toBeFocused();
+});
+
+test("Overview saves camera pins and layout and opens the selected camera", async ({
+	page,
+}) => {
+	// Arrange
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await prepareCameraPins(page);
 	const previewRequests: string[] = [];
 	await page.route("**/api/v1/camera-pilot/cameras/*/snapshot", (route) => {
 		previewRequests.push(new URL(route.request().url()).pathname);
