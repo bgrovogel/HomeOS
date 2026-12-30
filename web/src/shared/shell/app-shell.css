@@ -229,11 +229,14 @@
 		z-index: 10;
 		background: var(--hos-surface);
 		border-top: 1px solid var(--hos-border);
-		padding: var(--hos-space-2);
+		padding: var(--hos-space-2) 0;
 	}
 	.tabs a,
 	.tabs .more {
 		flex-direction: column;
+		text-align: center;
+		overflow-wrap: anywhere;
+		hyphens: auto;
 		font-size: 0.7rem;
 		border: 0;
 		background: transparent;

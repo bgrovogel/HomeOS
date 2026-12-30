@@ -156,9 +156,27 @@ Regression checks cover unauthorized changes, stale updates, catalog filtering, 
 
 The first API test reproduced a one-hour cookie and the browser test lacked a trust option. After the change the restart test advanced time by 15 days, reopened the host without an enrollment code and verified household isolation, proof checks and durable removal. A synthetic persistent Chrome profile survived a browser and API restart, lost its wall in a second tab on removal, and stayed unpaired after another restart. Local npm test and Verify.ps1 passed with 227 Playwright checks. Review found a race when a second tab used an invalid code. A delayed denial test reproduced it. The browser now publishes its grant after acceptance and clears only a matching revoked proof. All seven browser setup checks passed. This exercise covers browser and service restarts on Windows. The physical Pi gate remains open.
 
+### UI-10 Large text
+
+The isolated Chromium preview exercised all 12 routes at 125% HomeOS display
+scale with the root font enlarged to 125%. The seven viewports were 320×720,
+390×844, 768×1024, 800×1280, 1024×600, 1280×800 and 1600×1000.
+The sweep checks page width, navigation labels on phones and event widths in
+Week and Month. Before the fix a read-only event extended beyond its date
+and a phone label spilled into its neighbour at 320 px. Calendar now uses
+the panel width to decide when to stack dates, and phone labels can wrap.
+
+Root `npm test` and `./Verify.ps1` passed locally. The suite recorded 742
+.NET passes and 3 skips, 95.49% mutation score, 266 web unit tests, 37 theme
+checks and 272 browser passes. The owner requested a hosted CI exception
+for this change only.
+
+These checks use sample data in the browser. Physical Pi testing and
+installation-specific content remain separate hardware checks.
+
 ### UI-10 camera wall width
 
-The Cameras route uses the full space inside the shell and page padding. The paired Playwright fixture reproduced the old 1456 px wall in 2224 px of usable space at 2560 × 1305. After the change both viewport checks passed, with two columns on desktop and one at 390 × 844, without horizontal scrolling. UI-10 remains open for the broader large-text and display checks.
+The Cameras route uses the full space inside the shell and page padding. The paired Playwright fixture reproduced the old 1456 px wall in 2224 px of usable space at 2560 × 1305. After the change both viewport checks passed, with two columns on desktop and one at 390 × 844, without horizontal scrolling. The [large-text checks](#ui-10-large-text) cover the wider set of screens.
 
 ### CAM-04 live verification
 
