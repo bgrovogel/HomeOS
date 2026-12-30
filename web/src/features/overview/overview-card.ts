@@ -13,6 +13,7 @@ import { ReadState } from "../../core/read-state";
 import { Icon } from "../../shared/ui/icon";
 import type { IconName } from "../../shared/ui/icon-catalog";
 import { ReadNotice } from "../../shared/ui/read-notice";
+import type { WidgetContent } from "../../shared/ui/widget-content";
 
 const choresShape = v.array(
 	v.object({ name: v.string(), completed: v.boolean() }),
@@ -60,6 +61,8 @@ const pointsShape = v.object({ balance: v.number() });
 	styleUrl: "./overview-card.css",
 })
 export class OverviewCard {
+	/** Optional display preferences for the Overview instance. */
+	readonly widget = input<WidgetContent>();
 	/** Chooses which household summary the card displays. */
 	readonly kind = input.required<Card>();
 	private readonly today = householdDay(

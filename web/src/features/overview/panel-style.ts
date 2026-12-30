@@ -46,12 +46,42 @@ export const styleOptions = [
 		label: "Density",
 		choices: { normal: "Standard", dense: "Dense", open: "Relaxed" },
 	},
+	{
+		key: "action",
+		label: "Main action",
+		choices: { show: "Show", hide: "Hide" },
+	},
 ] as const;
+
+const widgetIcons = {
+	"": "Automatic",
+	star: "Star",
+	calendar: "Calendar",
+	house: "Home",
+	camera: "Camera",
+	"chef-hat": "Chef hat",
+	gift: "Gift",
+	"shopping-basket": "Basket",
+	cloud: "Cloud",
+	bell: "Bell",
+	"list-todo": "Checklist",
+	lightbulb: "Light",
+} as const;
+
+/** Icon choices are limited to assets bundled with HomeOS. */
+export const iconChoices = Object.entries(widgetIcons);
 
 type StyleOption = (typeof styleOptions)[number];
 
 /** Validated appearance options for a single Overview widget. */
-export type PanelStyle = Record<StyleOption["key"], string>;
+export type PanelStyle = Record<StyleOption["key"], string> & {
+	/** Plain text override for the Overview header only. */
+	heading: string;
+	/** Optional replacement for the built-in symbol. */
+	icon: keyof typeof widgetIcons;
+	/** Internal page identifier, resolved against this host's navigation. */
+	shortcut: string;
+};
 
 /** Use the first choice for each missing or unsupported value. */
 export function panelStyle(settings: unknown): PanelStyle {
@@ -67,6 +97,14 @@ export function panelStyle(settings: unknown): PanelStyle {
 				? value
 				: (Object.keys(choices)[0] ?? "");
 	}
+	selected.heading =
+		typeof values.heading === "string" ? values.heading.slice(0, 48) : "";
+	selected.icon =
+		typeof values.icon === "string" && Object.hasOwn(widgetIcons, values.icon)
+			? (values.icon as PanelStyle["icon"])
+			: "";
+	selected.shortcut =
+		typeof values.shortcut === "string" ? values.shortcut : "";
 	return selected;
 }
 

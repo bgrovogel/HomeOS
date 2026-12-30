@@ -1,7 +1,7 @@
 <header class="glance">
-	<span class="mark" aria-hidden="true"><hos-icon [name]="icon()" /></span>
+	<span class="mark" aria-hidden="true"><hos-icon [name]="widget()?.icon || icon()" /></span>
 	<div>
-		<h2>{{ title() }}</h2>
+		<h2>{{ widget()?.heading?.trim() || title() }}</h2>
 		@if (feed.snapshot()) {
 			@if (kind() === "favorites") {
 				@if (favorites().length) {
@@ -32,4 +32,6 @@
 			[retryLabel]="'Retry ' + title()" (retry)="feed.refresh()" />
 	</div>
 </header>
-<a class="open-devices" href="#devices">Open devices</a>
+@if (widget()?.action !== "hide") {
+ <a class="open-devices" href="#devices">Open devices</a>
+}

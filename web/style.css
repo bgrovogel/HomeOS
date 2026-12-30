@@ -423,3 +423,17 @@ main[data-route="calendar"] > article {
 .connection-help li + li {
 	margin-top: 0.45rem;
 }
+[data-widget-style] h2 {
+	overflow-wrap: anywhere;
+}
+[data-widget-style] h2 > hos-icon {
+	margin-inline-end: var(--hos-space-2);
+	vertical-align: middle;
+}
+.widget-shortcut {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	gap: var(--hos-space-2);
+	justify-self: start;
+}

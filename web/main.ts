@@ -1,5 +1,6 @@
 import {
 	afterNextRender,
+	ChangeDetectorRef,
 	Component,
 	computed,
 	effect,
@@ -47,6 +48,7 @@ import { Rewards } from "./src/features/rewards/rewards";
 import { AppShell } from "./src/shared/shell/app-shell";
 import { Button } from "./src/shared/ui/button";
 import { Field } from "./src/shared/ui/field";
+import { Icon } from "./src/shared/ui/icon";
 import { StatusMessage } from "./src/shared/ui/status-message";
 
 const sectionNames = {
@@ -89,6 +91,7 @@ const panelRoutes: Partial<Record<Panel, string>> = {
 		OverviewCard,
 		PanelOrder,
 		PanelAppearance,
+		Icon,
 		Groceries,
 		Meals,
 		House,
@@ -116,6 +119,7 @@ const panelRoutes: Partial<Record<Panel, string>> = {
 	templateUrl: "./dashboard.html",
 })
 class CalendarPreview {
+	private readonly view = inject(ChangeDetectorRef);
 	protected readonly offline = signal(!navigator.onLine);
 
 	protected retryHosting() {
@@ -158,6 +162,9 @@ class CalendarPreview {
 			this.host?.calendar
 		);
 	});
+	protected readonly destinations = this.availableRoutes.filter(
+		(item) => item.id !== "overview",
+	);
 	protected readonly navigation = signal(this.initialNavigation());
 
 	private initialNavigation() {
@@ -306,6 +313,15 @@ class CalendarPreview {
 			]),
 		),
 	);
+	protected readonly shortcuts = computed(() => {
+		const styles = this.styles();
+		return Object.fromEntries(
+			this.choices.map((panel) => [
+				panel,
+				this.destinations.find((item) => item.id === styles[panel]?.shortcut),
+			]),
+		);
+	});
 	protected readonly widgetTokens = computed(() => {
 		const styles = this.styles();
 		return Object.fromEntries(
@@ -317,6 +333,12 @@ class CalendarPreview {
 	});
 
 	protected setStyle(panel: Panel, style: PanelStyle) {
+		this.storeStyle(panel, style);
+		// Refresh the editor before the next rapid selection reads this widget.
+		this.view.detectChanges();
+	}
+
+	private storeStyle(panel: Panel, style: PanelStyle) {
 		this.styles.update((previous) => ({ ...previous, [panel]: style }));
 		this.saveSetting(`style.${panel}`, JSON.stringify(style));
 	}
@@ -409,9 +431,10 @@ class CalendarPreview {
 		for (const panel of this.choices) {
 			this.setWidth(panel, "full");
 			this.setHeight(panel, "auto");
-			this.setStyle(panel, readPanelStyle(null));
+			this.storeStyle(panel, readPanelStyle(null));
 			this.setVisible(panel, this.defaultPanelVisibility(panel));
 		}
+		this.view.detectChanges();
 	}
 
 	private defaultPanelVisibility(panel: Panel) {

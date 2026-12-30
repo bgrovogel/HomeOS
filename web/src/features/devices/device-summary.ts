@@ -2,6 +2,7 @@ import { Component, computed, DestroyRef, inject, input } from "@angular/core";
 import { Icon } from "../../shared/ui/icon";
 import type { IconName } from "../../shared/ui/icon-catalog";
 import { ReadNotice } from "../../shared/ui/read-notice";
+import type { WidgetContent } from "../../shared/ui/widget-content";
 import { DeviceFeed } from "./device-feed";
 import {
 	type DeviceEntity,
@@ -26,6 +27,8 @@ type DeviceCard = keyof typeof titles;
 	styleUrl: "./device-summary.css",
 })
 export class DeviceSummary {
+	/** Optional display preferences for the Overview instance. */
+	readonly widget = input<WidgetContent>();
 	/** Chooses which Home Assistant summary the card displays. */
 	readonly kind = input.required<DeviceCard>();
 	protected readonly feed = inject(DeviceFeed);

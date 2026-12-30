@@ -3,12 +3,15 @@ import {
 	computed,
 	DestroyRef,
 	inject,
+	input,
 	output,
 	signal,
 } from "@angular/core";
 import * as v from "valibot";
 import { Button } from "../../shared/ui/button";
 import { Field } from "../../shared/ui/field";
+import { Icon } from "../../shared/ui/icon";
+import type { WidgetContent } from "../../shared/ui/widget-content";
 import { watchCameraTrust } from "./camera-pilot-proof";
 import {
 	type CameraShortcut,
@@ -38,11 +41,13 @@ function loadPins() {
 /** Shows the cameras pinned to this Overview on a paired browser. */
 @Component({
 	selector: "homeos-camera-widget",
-	imports: [Button, Field, LocalCameraThumbnail],
+	imports: [Icon, Button, Field, LocalCameraThumbnail],
 	templateUrl: "./camera-widget.html",
 	styleUrl: "./camera-widget.css",
 })
 export class CameraWidget {
+	/** Optional display preferences for the Overview instance. */
+	readonly widget = input<WidgetContent>();
 	/** Requests that the Cameras view open this approved camera. */
 	readonly cameraSelected = output<CameraShortcut>();
 	protected readonly openMode = signal(readCameraOpenMode());
