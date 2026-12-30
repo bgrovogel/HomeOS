@@ -145,19 +145,9 @@ fieldset.preference-grid {
 	display: grid;
 	gap: var(--hos-space-1);
 }
-.preference-grid > hos-button,
-.panel-order {
+.preference-grid > hos-button {
 	grid-column: 1 / -1;
 	justify-self: start;
-}
-.panel-order {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--hos-space-2);
-	min-width: 0;
-	margin: 0;
-	padding: 0;
-	border: 0;
 }
 .panel-visibility {
 	display: flex;
@@ -181,6 +171,21 @@ fieldset.preference-grid {
 	outline-offset: 2px;
 }
 
+main > article[data-height="short"],
+main > article[data-height="tall"] {
+	overflow: auto;
+	scroll-padding-block: var(--hos-space-3);
+}
+main > article[data-height]:focus-visible {
+	outline: 3px solid var(--hos-focus);
+	outline-offset: 2px;
+}
+main > article[data-height="short"] {
+	height: 18rem;
+}
+main > article[data-height="tall"] {
+	height: 36rem;
+}
 main > article.compact {
 	max-width: 46rem;
 }

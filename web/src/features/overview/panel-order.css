@@ -1,0 +1,80 @@
+:host {
+	display: block;
+	padding: var(--hos-space-3);
+	container-type: inline-size;
+}
+p {
+	font: 600 var(--hos-font-size-sm) / 1.4 var(--hos-font-body);
+	margin: 0;
+}
+ol {
+	list-style: none;
+	margin: var(--hos-space-2) 0;
+	padding: 0;
+}
+li {
+	display: grid;
+	grid-template-columns: var(--hos-touch-dense) minmax(0, 1fr) 4rem auto;
+	align-items: center;
+	gap: var(--hos-space-2);
+	padding: var(--hos-space-1);
+	border-bottom: 1px solid var(--hos-border);
+}
+.grip {
+	display: grid;
+	place-items: center;
+	line-height: 1;
+	align-self: stretch;
+	min-height: var(--hos-touch-dense);
+	touch-action: none;
+	user-select: none;
+	cursor: grab;
+	font-size: var(--hos-font-size-xl);
+	color: var(--hos-text-muted);
+}
+.name {
+	font-weight: 700;
+	overflow-wrap: anywhere;
+}
+small {
+	font-weight: 500;
+	color: var(--hos-text-muted);
+}
+select {
+	min-width: 0;
+	min-height: var(--hos-touch-dense);
+	font: inherit;
+	background: var(--hos-surface);
+	color: var(--hos-text);
+	border: 1px solid var(--hos-border-strong);
+	border-radius: var(--hos-radius-sm);
+	padding-inline: var(--hos-space-2);
+}
+select:focus-visible {
+	outline: 3px solid var(--hos-focus);
+	outline-offset: 2px;
+}
+.source .grip {
+	cursor: grabbing;
+	color: var(--hos-accent);
+}
+.destination {
+	outline: 2px solid var(--hos-focus);
+	outline-offset: -2px;
+	background: var(--hos-accent-soft);
+	color: var(--hos-on-accent-soft);
+}
+@container (max-width: 18rem) {
+	li {
+		grid-template-columns: var(--hos-touch-dense) minmax(0, 1fr) auto;
+	}
+	.grip {
+		grid-row: 1 / 3;
+	}
+	.name {
+		grid-column: 2 / -1;
+	}
+	select {
+		width: 100%;
+	}
+}

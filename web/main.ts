@@ -35,6 +35,7 @@ import { Groceries } from "./src/features/groceries/groceries";
 import { House } from "./src/features/house/house";
 import { Meals } from "./src/features/meals/meals";
 import { OverviewCard } from "./src/features/overview/overview-card";
+import { PanelOrder } from "./src/features/overview/panel-order";
 import { Profiles } from "./src/features/profiles/profiles";
 import { Rewards } from "./src/features/rewards/rewards";
 import { AppShell } from "./src/shared/shell/app-shell";
@@ -62,6 +63,7 @@ const dashboardPanels = [
 ] as const;
 type Panel = (typeof dashboardPanels)[number];
 type PanelWidth = "full" | "compact";
+type PanelHeight = "auto" | "short" | "tall";
 type DashboardRoute = (typeof routes)[number];
 const scaleOptions = ["90", "100", "110", "125"];
 const spacingOptions = ["compact", "comfortable", "spacious"];
@@ -79,6 +81,7 @@ const panelRoutes: Partial<Record<Panel, string>> = {
 		Profiles,
 		Rewards,
 		OverviewCard,
+		PanelOrder,
 		Groceries,
 		Meals,
 		House,
@@ -282,6 +285,12 @@ class CalendarPreview {
 		Cameras: this.readWidth("Cameras"),
 	});
 
+	protected readonly heights = signal<Partial<Record<Panel, PanelHeight>>>(
+		Object.fromEntries(
+			this.choices.map((panel) => [panel, this.readHeight(panel)]),
+		),
+	);
+
 	protected readonly scales = scaleOptions;
 	protected readonly spacings = spacingOptions;
 	protected readonly scale = signal(
@@ -369,6 +378,7 @@ class CalendarPreview {
 		this.setSpacing("comfortable");
 		for (const panel of this.choices) {
 			this.setWidth(panel, "full");
+			this.setHeight(panel, "auto");
 			this.setVisible(panel, this.defaultPanelVisibility(panel));
 		}
 	}
@@ -406,6 +416,17 @@ class CalendarPreview {
 		this.saveSetting(`width.${panel}`, value);
 	}
 
+	private readHeight(panel: Panel): PanelHeight {
+		const height = this.readSetting(`height.${panel}`);
+		return height === "short" || height === "tall" ? height : "auto";
+	}
+
+	protected setHeight(panel: Panel, value: string) {
+		if (value !== "short" && value !== "tall" && value !== "auto") return;
+		this.heights.update((heights) => ({ ...heights, [panel]: value }));
+		this.saveSetting(`height.${panel}`, value);
+	}
+
 	private initialOrder(): Panel[] {
 		if (!this.host?.calendar) return ["Import preview"];
 		const order = this.readSetting("panelOrder")?.split(",") ?? [
@@ -415,10 +436,6 @@ class CalendarPreview {
 		return [...requested].flatMap((name) =>
 			this.choices.filter((choice) => choice === name),
 		);
-	}
-
-	protected placeFirst(name: Panel) {
-		this.movePanel(name, 1);
 	}
 
 	protected movePanel(panel: Panel, position: number) {

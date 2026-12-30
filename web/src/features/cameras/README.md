@@ -34,7 +34,7 @@ The Local wall uses the pinned light build of hls.js to play Home Assistant's HL
 
 ### Overview camera widget
 
-On a Local pilot with camera access enabled, open **Overview → Cameras → Choose cameras** and check the feeds to pin. Use **Panel order → Cameras widget position** to move the widget. **Display settings → Cameras width** sets it to Compact or Full, and **Show Cameras on Overview** toggles visibility. **Reset layout** restores the layout, and **Clear camera pins** removes the selections.
+On a Local pilot with camera access enabled, open **Overview → Cameras → Choose cameras** and check the feeds to pin. In **Panel order**, drag the Cameras handle or choose **Cameras widget position**. **Display settings** offers Compact or Full for **Cameras width** and Fit content, Short or Tall for **Cameras height**, and **Show Cameras on Overview** toggles visibility. **Reset layout** restores the layout, and **Clear camera pins** removes the selections.
 
 Under **Choose cameras**, set **Open pinned cameras with** to **Live feed** or **Snapshot**. The browser saves this preference for the current screen. Selecting a thumbnail focuses that feed on the Cameras page. Snapshot mode shows the current preview with playback available when you choose it. The wall uses the same session, playback limits and fallback as any other camera tile. Overview refreshes only the pinned previews while the widget is visible. Pins contain opaque keys and are saved in this browser. Camera access still requires pairing this tab through Home Assistant Settings.
 

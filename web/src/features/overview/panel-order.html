@@ -1,0 +1,19 @@
+<p id="panel-order-help">Drag the dotted handles or choose a position. Hidden panels keep their places.</p>
+<ol #list aria-label="Overview order" aria-describedby="panel-order-help">
+ @for (panel of panels(); track panel; let rank = $index) {
+  <li [class.source]="drag()?.panel === panel" [class.destination]="drag()?.target === rank">
+   <span class="grip" aria-hidden="true" title="Drag {{panel}}"
+    (pointerdown)="start($event, panel)" (pointermove)="preview($event, list)"
+    (pointerup)="drop($event, list)" (lostpointercapture)="cancel($event)"
+    (pointercancel)="cancel($event)">⠿</span>
+   <span class="name">{{panel}} @if (!visible()[panel]) {<small>Hidden</small>}</span>
+   <select #position [attr.aria-label]="panel + ' widget position'" (change)="move(panel, position.selectedIndex + 1, position)">
+    @for (item of panels(); track $index) {
+     <option [value]="$index + 1" [selected]="$index === rank">{{$index + 1}}</option>
+    }
+   </select>
+   <hos-button [accessibleLabel]="panel + ' first'" [pressed]="rank === 0" [variant]="rank === 0 ? 'primary' : 'secondary'" (click)="move(panel, 1, $event.target)">First</hos-button>
+  </li>
+ }
+</ol>
+<p role="status">{{message()}}</p>
