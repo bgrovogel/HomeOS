@@ -62,11 +62,6 @@
 	font-family: var(--hos-font-display);
 	font-size: var(--hos-font-size-md);
 }
-.rail a[aria-current="page"],
-.tabs a[aria-current="page"] {
-	background: var(--hos-accent-soft);
-	color: var(--hos-on-accent-soft);
-}
 .group h2 {
 	margin: var(--hos-space-3) var(--hos-space-2) var(--hos-space-1);
 	color: var(--hos-text-muted);
@@ -249,6 +244,14 @@
 	.pill span {
 		font-size: var(--hos-font-size-xs);
 	}
+}
+
+.rail a[aria-current="page"],
+.tabs a[aria-current="page"],
+.tabs .more[aria-current="true"],
+:host hos-dialog a[aria-current="page"] {
+	background: var(--hos-accent-soft);
+	color: var(--hos-on-accent-soft);
 }
 
 @media (forced-colors: active) {

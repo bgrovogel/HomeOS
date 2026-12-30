@@ -164,7 +164,7 @@ Within each stage, take one user-visible improvement or defect at a time. Keep b
 
 ## One interface and no-code customization
 
-- [ ] UI-01 Audit every page for consistent navigation, back behavior, dialogs and visual hierarchy
+- [x] UI-01 Audit every page for consistent navigation, back behavior, dialogs and visual hierarchy. [Navigation checks](MIGRATION.md#ui-01-navigation-and-page-hierarchy).
 - [ ] UI-02 Give all widgets touch movement, keyboard ordering and independent width and height
 - [ ] UI-03 Offer shape, corner radius, spacing, typography, colors and density controls
 - [ ] UI-04 Make headings, icons, shortcuts and visible actions editable

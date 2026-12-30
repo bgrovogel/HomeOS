@@ -156,6 +156,32 @@ Regression checks cover unauthorized changes, stale updates, catalog filtering, 
 
 The first API test reproduced a one-hour cookie and the browser test lacked a trust option. After the change the restart test advanced time by 15 days, reopened the host without an enrollment code and verified household isolation, proof checks and durable removal. A synthetic persistent Chrome profile survived a browser and API restart, lost its wall in a second tab on removal, and stayed unpaired after another restart. Local npm test and Verify.ps1 passed with 227 Playwright checks. Review found a race when a second tab used an invalid code. A delayed denial test reproduced it. The browser now publishes its grant after acceptance and clears only a matching revoked proof. All seven browser setup checks passed. This exercise covers browser and service restarts on Windows. The physical Pi gate remains open.
 
+### UI-01 Navigation and page hierarchy
+
+The dashboard uses the configured navigation order on every screen. Each page
+has one primary heading, a named main landmark and a matching browser tab.
+The phone highlights More when the current page is inside it, then marks the
+specific page in the menu. Shell shortcuts follow the destinations the host offers.
+
+| Pages checked | Return path |
+| --- | --- |
+| Overview | Home destination, with no parent link |
+| Calendar, Import preview, Profiles, Chores, Rewards, Groceries and Meals | Back to Overview |
+| Devices, Cameras, 3D house and Settings | Back to Overview |
+| Connect a calendar, Connect Home Assistant and Devices with access when supported | Back to Settings |
+
+Parent links work on a fresh deep link. Browser Back and Forward follow actual
+history. Navigation requests dismissal through the dialog's cancel handler and
+moves focus to the destination unless a dialog stays open. A pinned camera
+takes focus when its tile loads. If the tile is missing, focus stays on Cameras.
+Escape returns focus to the opener. The phone display menu also
+handles selecting Appearance settings while already on Settings.
+
+[Route tests](web/e2e/route-navigation.spec.ts) cover the 12 dashboard destinations,
+keyboard return links, phone menus, browser history and a limited host. The
+[shell tests](web/e2e/shell.spec.ts) and [scale checks](web/e2e/scale-sweep.spec.ts)
+cover accessibility and screen sizes. Browser checks use synthetic data.
+
 ### UI-12 Data availability
 
 The shell reports a browser disconnect once and clears the notice on reconnect.
