@@ -97,11 +97,9 @@
 	@if (feedWarning()) {
 		<p role="alert">{{ feedWarning() }}</p>
 	}
-	<p aria-live="polite">{{ message() }}</p>
-	@if (message() === "Could not load the calendar.") {
-		<hos-button type="button" (click)="retryNow()"
-			>Retry calendar</hos-button
-		>
+	<homeos-read-notice [phase]="read.phase()" subject="the calendar" loading="Loading…" retryLabel="Retry calendar" (retry)="retryNow()" />
+	@if (read.phase() === "ready" && !entries().length) {
+		<p role="status">No events in this period.</p>
 	}
 	<homeos-editor #editor (changed)="reload.set(reload() + 1)" />
 	<div

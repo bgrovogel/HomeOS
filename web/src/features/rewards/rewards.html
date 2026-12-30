@@ -26,12 +26,18 @@
 			>
 				<hos-avatar [label]="name" [person]="slotFor(name)" />
 				<hos-chip [pressed]="owner() === name">
-					{{ name }} · {{ balances().get(name) ?? 0 }}
-					{{ (balances().get(name) ?? 0) === 1 ? "pt" : "pts" }}
+					{{ name }}
+					@let balance = name === owner() && board() ? board()?.balance : balances().get(name);
+					@if (balance != null) {
+						· {{ balance }} {{ balance === 1 ? "pt" : "pts" }}
+					} @else if (read.phase() !== "loading") {
+						· Balance unavailable
+					}
 				</hos-chip>
 			</button>
 		}
 	</fieldset>
+	<homeos-read-notice [phase]="read.phase()" subject="rewards" retryLabel="Retry rewards" [disabled]="busy()" (retry)="retryNow()" />
 	@if (board(); as rewards) {
 		<p class="balance" aria-live="polite">
 			{{ rewards.balance }} {{ rewards.balance === 1 ? "point" : "points" }}
@@ -122,11 +128,6 @@
 				}
 			</hos-card>
 		</div>
-	} @else if (loading()) {
-		<hos-status-message>Loading rewards…</hos-status-message>
-	} @else {
-		<hos-status-message tone="danger">Could not load rewards.</hos-status-message>
-		<hos-button type="button" (click)="retryNow()">Retry rewards</hos-button>
 	}
 	@if (error()) {
 		<hos-status-message tone="danger">{{ error() }}</hos-status-message>

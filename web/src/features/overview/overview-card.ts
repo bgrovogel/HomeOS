@@ -9,8 +9,10 @@ import {
 import * as v from "valibot";
 import { hosting } from "../../core/hosting";
 import { householdDay, whileVisible } from "../../core/live";
+import { ReadState } from "../../core/read-state";
 import { Icon } from "../../shared/ui/icon";
 import type { IconName } from "../../shared/ui/icon-catalog";
+import { ReadNotice } from "../../shared/ui/read-notice";
 
 const choresShape = v.array(
 	v.object({ name: v.string(), completed: v.boolean() }),
@@ -52,7 +54,7 @@ type Card = keyof typeof cards;
 const pointsShape = v.object({ balance: v.number() });
 
 @Component({
-	imports: [Icon],
+	imports: [ReadNotice, Icon],
 	selector: "homeos-overview-card",
 	templateUrl: "./overview-card.html",
 	styleUrl: "./overview-card.css",
@@ -76,7 +78,12 @@ export class OverviewCard {
 		total: string;
 		detail?: string;
 	} | null>(null);
-	protected readonly unavailable = signal(false);
+	protected readonly read = new ReadState();
+
+	protected retry() {
+		if (!this.summary()) this.read.reset();
+		this.version.update((current) => current + 1);
+	}
 
 	constructor() {
 		effect((cleanup) => {
@@ -97,7 +104,7 @@ export class OverviewCard {
 		if (!repeat) {
 			this.shown = "";
 			this.summary.set(null);
-			this.unavailable.set(false);
+			this.read.reset();
 		}
 		try {
 			const response = await fetch(this.summaryPath(kind, day), {
@@ -109,12 +116,12 @@ export class OverviewCard {
 			if (!signal.aborted) {
 				this.shown = key;
 				this.summary.set(this.summarize(kind, data, day));
-				this.unavailable.set(false);
+				this.read.succeed();
 			}
 		} catch {
 			if (signal.aborted) return;
 			this.shown = key;
-			if (!repeat) this.unavailable.set(true);
+			this.read.fail();
 		}
 	}
 

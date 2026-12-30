@@ -14,7 +14,8 @@
 	color: var(--hos-success);
 }
 .hos-status[data-tone="warning"] {
-	color: var(--hos-warning);
+	border-inline-start: 4px solid var(--hos-warning);
+	color: var(--hos-text);
 }
 .hos-status[data-tone="danger"] {
 	color: var(--hos-danger);

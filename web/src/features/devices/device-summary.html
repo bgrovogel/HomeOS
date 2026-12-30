@@ -24,12 +24,12 @@
 				<p class="total">{{ summary().total }}</p>
 				<p>{{ summary().detail }}</p>
 			}
-			<p class="health">{{ health() }}</p>
-		} @else if (feed.unreachable()) {
-			<p>Summary unavailable.</p>
-		} @else {
-			<p>Loading summary…</p>
+			@if (phase() !== "stale") {
+				<p class="health">{{ health() }}</p>
+			}
 		}
+		<homeos-read-notice [phase]="phase()" subject="device states" loading="Loading summary…" failure="Summary unavailable."
+			[retryLabel]="'Retry ' + title()" (retry)="feed.refresh()" />
 	</div>
 </header>
 <a class="open-devices" href="#devices">Open devices</a>

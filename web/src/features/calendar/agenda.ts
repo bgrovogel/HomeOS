@@ -11,9 +11,11 @@ import {
 import * as v from "valibot";
 import { hosting, profileOwners } from "../../core/hosting";
 import { followToday, householdDay, whileVisible } from "../../core/live";
+import { ReadState } from "../../core/read-state";
 import { Avatar } from "../../shared/ui/avatar";
 import { Button } from "../../shared/ui/button";
 import { personSlotFor } from "../../shared/ui/person";
+import { ReadNotice } from "../../shared/ui/read-notice";
 import { move, type Period, visibleDays } from "./calendar";
 import { parseAgenda } from "./contract";
 import { Editor } from "./editor";
@@ -45,7 +47,7 @@ function preferences(key: string) {
 }
 
 @Component({
-	imports: [Avatar, Button, Editor, Subscriptions],
+	imports: [ReadNotice, Avatar, Button, Editor, Subscriptions],
 	selector: "homeos-calendar",
 	templateUrl: "./agenda.html",
 	styleUrl: "./agenda.css",
@@ -85,7 +87,7 @@ export class Agenda {
 		}, new Map<string, ReturnType<typeof parseAgenda>>()),
 	);
 	protected readonly feedWarning = signal("");
-	protected readonly message = signal("");
+	protected readonly read = new ReadState();
 	private readonly formatter = new Intl.DateTimeFormat("en-US", {
 		weekday: "short",
 		year: "numeric",
@@ -104,7 +106,6 @@ export class Agenda {
 	);
 	protected readonly reload = signal(0);
 	private shown = "";
-	private loaded = false;
 	private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
 	constructor() {
@@ -140,7 +141,7 @@ export class Agenda {
 	}
 	/** A retry the person asked for shows that it is loading. */
 	protected retryNow() {
-		this.shown = "";
+		if (!this.read.hasResult()) this.shown = "";
 		this.reload.update((version) => version + 1);
 	}
 	protected update(change: Partial<ReturnType<typeof preferences>>) {
@@ -192,9 +193,8 @@ export class Agenda {
 		const repeat = this.shown === query.toString();
 		if (!repeat) {
 			this.shown = "";
-			this.loaded = false;
+			this.read.reset();
 			this.entries.set([]);
-			this.message.set("Loading…");
 		}
 		try {
 			const response = await fetch(`/api/v1/calendar/agenda?${query}`, {
@@ -204,17 +204,12 @@ export class Agenda {
 			const result = parseAgenda(await response.json());
 			if (signal.aborted) return;
 			this.shown = query.toString();
-			this.loaded = true;
+			this.read.succeed();
 			this.entries.set(result);
-			this.message.set(result.length ? "" : "No events in this period.");
 		} catch {
 			if (signal.aborted) return;
 			this.shown = query.toString();
-			this.message.set(
-				this.loaded
-					? "Could not refresh the calendar."
-					: "Could not load the calendar.",
-			);
+			this.read.fail();
 		}
 	}
 }

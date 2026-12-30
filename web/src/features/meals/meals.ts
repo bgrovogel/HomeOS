@@ -2,12 +2,14 @@ import { Component, computed, DestroyRef, inject, signal } from "@angular/core";
 import * as v from "valibot";
 import { hosting } from "../../core/hosting";
 import { followToday, householdDay, whileVisible } from "../../core/live";
+import { ReadState } from "../../core/read-state";
 import { Button } from "../../shared/ui/button";
 import { Card } from "../../shared/ui/card";
 import { Chip } from "../../shared/ui/chip";
 import { Dialog } from "../../shared/ui/dialog";
 import { Field } from "../../shared/ui/field";
 import { Icon } from "../../shared/ui/icon";
+import { ReadNotice } from "../../shared/ui/read-notice";
 import { StatusMessage } from "../../shared/ui/status-message";
 import {
 	type Cookbook,
@@ -51,7 +53,7 @@ type Draft = { original: string | null; recipe: Recipe };
 
 @Component({
 	selector: "homeos-meals",
-	imports: [Button, Card, Chip, Dialog, Field, Icon, StatusMessage],
+	imports: [ReadNotice, Button, Card, Chip, Dialog, Field, Icon, StatusMessage],
 	templateUrl: "./meals.html",
 	styleUrl: "./meals.css",
 })
@@ -72,6 +74,9 @@ export class Meals {
 	protected readonly draft = signal<Draft | null>(null);
 	protected readonly removing = signal<string | null>(null);
 	protected readonly busy = signal(false);
+	protected readonly readStatus = new ReadState();
+	// An unchanged revision cannot tell two overlapping polls apart.
+	private refreshVersion = 0;
 	protected readonly error = signal("");
 	protected readonly days = computed(() =>
 		Array.from({ length: 7 }, (_, index) => shiftDay(this.start(), index)),
@@ -103,7 +108,7 @@ export class Meals {
 	}
 
 	/** An open editor or review keeps the version it was opened from. */
-	private editingNow() {
+	protected editingNow() {
 		return Boolean(
 			this.busy() ||
 				this.draft() ||
@@ -116,23 +121,28 @@ export class Meals {
 	private async refresh() {
 		if (this.editingNow()) return;
 		const seen = this.revision();
+		const request = ++this.refreshVersion;
+		const current = () =>
+			request === this.refreshVersion &&
+			this.revision() === seen &&
+			!this.editingNow();
 		try {
-			await this.read(() => !this.editingNow() && this.revision() === seen);
-			if (!seen && this.cookbook()) this.error.set("");
+			await this.read(current);
 		} catch {
-			/* The meals on screen stay; the next refresh tries again. */
+			if (!this.lifecycle.signal.aborted && current()) this.readStatus.fail();
 		}
 	}
 
 	protected async reload() {
-		if (this.busy()) return;
+		if (this.editingNow()) return;
+		this.refreshVersion++;
+		if (!this.readStatus.hasResult()) this.readStatus.reset();
 		this.busy.set(true);
 		this.error.set("");
 		try {
 			await this.read();
 		} catch {
-			if (!this.lifecycle.signal.aborted)
-				this.error.set("Could not load meals.");
+			if (!this.lifecycle.signal.aborted) this.readStatus.fail();
 		} finally {
 			this.busy.set(false);
 		}
@@ -444,6 +454,7 @@ export class Meals {
 	) {
 		const revision = this.revision();
 		if (!revision || this.busy()) return false;
+		this.refreshVersion++;
 		this.busy.set(true);
 		this.error.set("");
 		try {
@@ -460,6 +471,7 @@ export class Meals {
 				signal: this.deadline(),
 			});
 			if (response.status === 412) {
+				this.readStatus.fail();
 				await this.read();
 				this.error.set(this.conflictMessage());
 				return false;
@@ -473,6 +485,7 @@ export class Meals {
 			this.remember(response);
 			this.cookbook.set(cookbook);
 			this.revision.set(next);
+			this.readStatus.succeed();
 			return true;
 		} catch {
 			if (!this.lifecycle.signal.aborted)
@@ -512,6 +525,7 @@ export class Meals {
 		if (!response.ok || !revision) throw new Error();
 		const cookbook = v.parse(cookbookShape, await response.json());
 		if (!stillWanted()) return;
+		this.readStatus.succeed();
 		this.remember(response);
 		if (revision === this.revision()) return;
 		this.cookbook.set({ recipes: cookbook.recipes, meals: cookbook.meals });

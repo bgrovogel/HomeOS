@@ -2,10 +2,12 @@
 	<header class="page-head">
 		<div>
 			<h1 id="chores-heading">Chores</h1>
-			<p class="summary">
-				{{ remaining() }} remaining · {{ earned() }}
-				{{ earned() === 1 ? "point" : "points" }} earned
-			</p>
+			@if (read.hasResult()) {
+				<p class="summary">
+					{{ remaining() }} remaining · {{ earned() }}
+					{{ earned() === 1 ? "point" : "points" }} earned
+				</p>
+			}
 		</div>
 		<div class="head-actions">
 			<a class="rewards-link" href="#rewards">Rewards</a>
@@ -52,12 +54,8 @@
 	@if (completionError()) {
 		<hos-status-message tone="danger">{{ completionError() }}</hos-status-message>
 	}
-	@if (loading()) {
-		<hos-status-message>Loading chores…</hos-status-message>
-	} @else if (error()) {
-		<hos-status-message tone="danger">Could not load chores.</hos-status-message>
-		<hos-button type="button" (click)="retryNow()">Retry</hos-button>
-	} @else if (items().length) {
+	<homeos-read-notice [phase]="read.phase()" subject="chores" retryLabel="Retry" [disabled]="saving() !== null" (retry)="retryNow()" />
+	@if (items().length) {
 		<div class="person-grid" data-person-grid>
 			@for (group of groups(); track group.person) {
 				<hos-card>
@@ -75,8 +73,11 @@
 							<div>
 								<h2>{{ group.person }}</h2>
 								<p>
-									{{ group.balance }}
-									{{ group.balance === 1 ? "star" : "stars" }}
+									@if (group.balance === undefined) {
+										Balance unavailable
+									} @else {
+										{{ group.balance }} {{ group.balance === 1 ? "star" : "stars" }}
+									}
 								</p>
 							</div>
 						</header>
@@ -149,7 +150,7 @@
 				</hos-card>
 			}
 		</div>
-	} @else {
+	} @else if (read.phase() === "ready") {
 		<hos-status-message>No chores scheduled for this day.</hos-status-message>
 	}
 	@if (managing()) {

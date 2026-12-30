@@ -10,6 +10,7 @@ import {
 import * as v from "valibot";
 import { profileOwners } from "../../core/hosting";
 import { whileVisible } from "../../core/live";
+import { ReadState } from "../../core/read-state";
 import { Avatar } from "../../shared/ui/avatar";
 import { Button } from "../../shared/ui/button";
 import { Card } from "../../shared/ui/card";
@@ -18,6 +19,7 @@ import { Dialog } from "../../shared/ui/dialog";
 import { Field } from "../../shared/ui/field";
 import { Icon } from "../../shared/ui/icon";
 import { personSlotFor } from "../../shared/ui/person";
+import { ReadNotice } from "../../shared/ui/read-notice";
 import { StatusMessage } from "../../shared/ui/status-message";
 
 const offerShape = v.object({
@@ -38,7 +40,6 @@ const boardShape = v.object({
 	history: v.array(entryShape),
 });
 const endpoint = "/api/v1/household/rewards";
-const loadFailed = "Could not load rewards.";
 type Offer = v.InferOutput<typeof offerShape>;
 type Entry = v.InferOutput<typeof entryShape>;
 type Action = {
@@ -49,7 +50,17 @@ type Action = {
 
 @Component({
 	selector: "homeos-rewards",
-	imports: [Avatar, Button, Card, Chip, Dialog, Field, Icon, StatusMessage],
+	imports: [
+		ReadNotice,
+		Avatar,
+		Button,
+		Card,
+		Chip,
+		Dialog,
+		Field,
+		Icon,
+		StatusMessage,
+	],
 	templateUrl: "./rewards.html",
 	styleUrl: "./rewards.css",
 })
@@ -61,7 +72,7 @@ export class Rewards {
 	protected readonly board = signal<v.InferOutput<typeof boardShape> | null>(
 		null,
 	);
-	protected readonly loading = signal(true);
+	protected readonly read = new ReadState();
 	protected readonly busy = signal(false);
 	protected readonly draft = signal<Offer | null>(null);
 	protected readonly action = signal<Action | null>(null);
@@ -80,7 +91,7 @@ export class Rewards {
 			void this.load(owner, request.signal);
 		});
 		whileVisible(() => {
-			if (!this.busy() && !untracked(this.loading)) this.retry();
+			if (!this.busy() && this.read.phase() !== "loading") this.retry();
 		});
 	}
 
@@ -96,7 +107,7 @@ export class Rewards {
 
 	/** A retry the person asked for shows that it is loading. */
 	protected retryNow() {
-		this.shown = "";
+		if (!this.read.hasResult()) this.shown = "";
 		this.retry();
 	}
 
@@ -199,7 +210,7 @@ export class Rewards {
 		const repeat = this.shown === owner;
 		if (!repeat) {
 			this.shown = "";
-			this.loading.set(true);
+			this.read.reset();
 			this.error.set("");
 			this.board.set(null);
 		}
@@ -216,22 +227,28 @@ export class Rewards {
 			if (!signal.aborted) {
 				this.shown = owner;
 				this.board.set(board);
-				if (untracked(this.error) === loadFailed) this.error.set("");
+				// Retain any previous warning until the profile totals are confirmed.
+				if (untracked(this.read.phase) !== "stale") this.read.succeed();
 			}
-			await this.loadBalances(signal);
+			await this.loadBalances(signal, owner, board.balance);
 		} catch {
 			if (signal.aborted) return;
 			this.shown = owner;
-			if (!repeat) this.error.set(loadFailed);
-		} finally {
-			if (!signal.aborted) this.loading.set(false);
+			this.read.fail();
 		}
 	}
 
-	private async loadBalances(signal: AbortSignal) {
+	private async loadBalances(
+		signal: AbortSignal,
+		selected: string,
+		balance: number,
+	) {
 		const next = new Map(untracked(this.balances));
+		next.set(selected, balance);
+		let incomplete = false;
 		await Promise.all(
 			this.owners().map(async (owner) => {
+				if (owner === selected) return;
 				try {
 					const response = await fetch(
 						`${endpoint}?${new URLSearchParams({ owner })}`,
@@ -240,13 +257,16 @@ export class Rewards {
 							signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
 						},
 					);
-					if (!response.ok) return;
+					if (!response.ok) throw new Error();
 					next.set(owner, v.parse(boardShape, await response.json()).balance);
 				} catch {
-					/* Keep the selected board visible when another balance cannot load. */
+					incomplete = true;
 				}
 			}),
 		);
-		if (!signal.aborted) this.balances.set(next);
+		if (signal.aborted) return;
+		this.balances.set(next);
+		if (incomplete) this.read.fail();
+		else this.read.succeed();
 	}
 }
