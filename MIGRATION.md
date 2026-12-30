@@ -156,6 +156,30 @@ Regression checks cover unauthorized changes, stale updates, catalog filtering, 
 
 The first API test reproduced a one-hour cookie and the browser test lacked a trust option. After the change the restart test advanced time by 15 days, reopened the host without an enrollment code and verified household isolation, proof checks and durable removal. A synthetic persistent Chrome profile survived a browser and API restart, lost its wall in a second tab on removal, and stayed unpaired after another restart. Local npm test and Verify.ps1 passed with 227 Playwright checks. Review found a race when a second tab used an invalid code. A delayed denial test reproduced it. The browser now publishes its grant after acceptance and clears only a matching revoked proof. All seven browser setup checks passed. This exercise covers browser and service restarts on Windows. The physical Pi gate remains open.
 
+### UI-02 Overview widget layout
+
+Open **Panel order** on Overview or in Settings. Drag the dotted handle to a
+highlighted row, choose a numbered position, or use **First**. On a phone,
+hold near the top or bottom of the screen to reach rows beyond the viewport.
+Escape, a cancelled touch or releasing outside the list leaves the order intact.
+Hidden widgets are labelled and count toward position numbers. Keyboard users
+can change a position with the arrow keys and keep focus on the same control.
+
+In **Display settings**, each widget has independent width (Full or Compact),
+height (Fit content, Short or Tall) and visibility. Fit content is the default.
+Short and Tall use 18rem and 36rem respectively. Overflow scrolls inside the
+widget by touch or keyboard. Height limits apply only on Overview. A narrow
+screen can make both widths look the same.
+
+The browser saves changes on this display. Existing widths and order carry
+forward. Reset layout restores the default order, sizes, spacing, scale and
+visibility. The existing temporary-settings notice covers unavailable storage.
+
+[Widget layout checks](web/e2e/widget-layout.spec.ts) exercise position selection,
+focus, touch movement, cancellation, edge scrolling, hidden positions, draft
+preservation, sizing, reload and reset. Browser checks use synthetic data.
+Physical panel checks remain open.
+
 ### UI-01 Navigation and page hierarchy
 
 The dashboard uses the configured navigation order on every screen. Each page

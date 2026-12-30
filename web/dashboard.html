@@ -118,22 +118,7 @@
  @if(host?.calendar && (route() === 'overview' || route() === 'settings')){
   <details class="view-customize">
    <summary>Panel order</summary>
-  <div class="preference-grid">
-   <fieldset class="panel-order" aria-label="Choose the first overview panel">
-    @for(name of choices; track name){
-     <hos-button [pressed]="panels()[0] === name" [variant]="panels()[0] === name ? 'primary' : 'secondary'" (click)="placeFirst(name)">{{name}} first</hos-button>
-    }
-   </fieldset>
-   @if(choices.includes('Cameras')){
-    <hos-field controlId="camera-position" label="Cameras widget position">
-    <select id="camera-position" #cameraPosition (change)="movePanel('Cameras', cameraPosition.selectedIndex + 1)">
-     @for(panel of panels(); track $index; let rank = $index){
-      <option [value]="rank + 1" [selected]="panel === 'Cameras'">{{rank + 1}}</option>
-     }
-    </select>
- </hos-field>
-   }
-  </div>
+   <homeos-panel-order [panels]="panels()" [visible]="visible()" (moved)="movePanel($event.panel, $event.position)"/>
  </details>
  }
  <details class="display-settings" [hidden]="route() !== 'overview' && route() !== 'settings'">
@@ -189,6 +174,13 @@
  <option value="compact">Compact</option>
  </select>
  </hos-field>
+ <hos-field controlId="display-height-{{$index}}" label="{{panel}} height">
+ <select id="display-height-{{$index}}" #heightOption [value]="heights()[panel] ?? 'auto'" (change)="setHeight(panel, heightOption.value)">
+ <option value="auto">Fit content</option>
+ <option value="short">Short</option>
+ <option value="tall">Tall</option>
+ </select>
+ </hos-field>
  <label class="panel-visibility">
  <input #visibilityOption type="checkbox" [checked]="visible()[panel]" (change)="setVisible(panel, visibilityOption.checked)" />
  Show {{panel}} on Overview
@@ -220,7 +212,9 @@
  }
  @if(temporary()){<p>Display settings apply until reload. Browser storage is unavailable.</p>}
  @for(panel of panels(); track panel){
- <article [hidden]="!showsPanel(panel)" [attr.aria-label]="panel" [class.compact]="widths()[panel] === 'compact'">
+ @let height = route() === 'overview' ? heights()[panel] : null;
+ <article [hidden]="!showsPanel(panel)" [attr.aria-label]="panel" [class.compact]="widths()[panel] === 'compact'"
+  [attr.data-height]="height" [attr.tabindex]="height && height !== 'auto' ? 0 : null">
  @if(panel === 'Calendar'){<homeos-calendar [primaryHeading]="route() === 'calendar'" [refresh]="calendarVersion()"/>}
  @else if(panel === 'Cameras'){
  @if(showsPanel(panel)){
