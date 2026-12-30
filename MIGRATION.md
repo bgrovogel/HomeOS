@@ -156,6 +156,21 @@ Regression checks cover unauthorized changes, stale updates, catalog filtering, 
 
 The first API test reproduced a one-hour cookie and the browser test lacked a trust option. After the change the restart test advanced time by 15 days, reopened the host without an enrollment code and verified household isolation, proof checks and durable removal. A synthetic persistent Chrome profile survived a browser and API restart, lost its wall in a second tab on removal, and stayed unpaired after another restart. Local npm test and Verify.ps1 passed with 227 Playwright checks. Review found a race when a second tab used an invalid code. A delayed denial test reproduced it. The browser now publishes its grant after acceptance and clears only a matching revoked proof. All seven browser setup checks passed. This exercise covers browser and service restarts on Windows. The physical Pi gate remains open.
 
+### UI-11 Display preferences
+
+Light, Dark and System already followed the saved theme and colour scheme.
+UI-11 adds independent display preferences for contrast and motion under
+Display settings. Returning either to System restores live device preferences.
+High contrast strengthens secondary text and borders in both palettes. Native
+forced colours take precedence. Reduced motion also stops the 3D fan and
+camera easing while keeping room selection and manual navigation available.
+
+The new browser regressions first failed on missing controls and system
+contrast handling. Verification covers restoration before app startup,
+reload, theme changes, temporary storage, keyboard controls and the saved
+and live WebGL motion settings. The owner requested a hosted CI exception
+for this pull request only.
+
 ### UI-10 Large text
 
 The isolated Chromium preview exercised all 12 routes at 125% HomeOS display

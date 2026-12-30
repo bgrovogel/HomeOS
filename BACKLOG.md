@@ -174,7 +174,7 @@ Within each stage, take one user-visible improvement or defect at a time. Keep b
 - [ ] UI-08 Prevent accidental wall-screen edits with a layout lock
 - [x] UI-09 [#152](https://github.com/bgrovogel/HomeOS/pull/152) Keep hidden widgets discoverable and recoverable. [Checks](MIGRATION.md#ui-09-hidden-overview-panels).
 - [x] UI-10 Test phone, tablet, portrait wall display and desktop layouts at large text sizes. [Checks](MIGRATION.md#ui-10-large-text).
-- [ ] UI-11 Support dark, light, high-contrast and reduced-motion preferences
+- [x] UI-11 Support dark, light, high-contrast and reduced-motion preferences. [Checks](MIGRATION.md#ui-11-display-preferences).
 - [ ] UI-12 Show consistent offline, stale, empty, loading and retry states
 - [x] UI-13 Tokens foundation and ThemeService with built-in Soft Violet (issue #88). Slice 1 of the owner-directed UI overhaul: vendored fonts and icons, no-flash mode boot, legacy variable shim and raw-colour CI checks. PR #89 merged with passing CI. The built site now ships the font, icon and npm license notices (#91, #62); a browser test fetches them.
 - [x] UI-14 Shared UI primitives and Direction D app shell (issue #92). Slice 2 of the owner-directed UI overhaul: semantic `--hos-*` primitives, wall rail, desktop grouped sidebar, phone tab bar, persistent home-control strip and quick add, with every existing route kept. PR #95 merged with passing CI.
