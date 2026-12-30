@@ -85,7 +85,7 @@ const panelRoutes: Partial<Record<Panel, string>> = {
 })
 class CalendarPreview {
 	protected readonly host = inject(hosting);
-	private readonly themes = inject(ThemeService);
+	protected readonly themes = inject(ThemeService);
 	private readonly layoutTemporary = signal(false);
 	protected readonly temporary = computed(
 		() => this.layoutTemporary() || this.themes.storageBlocked(),
@@ -186,8 +186,6 @@ class CalendarPreview {
 		(panel) => panel !== "Cameras" || this.localCameras,
 	);
 	protected readonly panels = signal(this.initialOrder());
-	protected readonly theme = this.themes.resolvedMode;
-	protected readonly themePreference = this.themes.preference;
 	protected readonly widths = signal<Record<Panel, PanelWidth>>({
 		"Import preview": this.readWidth("Import preview"),
 		Calendar: this.readWidth("Calendar"),
@@ -323,10 +321,6 @@ class CalendarPreview {
 		if (value !== "compact" && value !== "full") return;
 		this.widths.update((widths) => ({ ...widths, [panel]: value }));
 		this.saveSetting(`width.${panel}`, value);
-	}
-
-	protected setTheme(value: string) {
-		this.themes.setPreference(value);
 	}
 
 	private initialOrder(): Panel[] {

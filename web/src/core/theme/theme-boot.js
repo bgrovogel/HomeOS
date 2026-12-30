@@ -1,6 +1,15 @@
 (() => {
+	const root = document.documentElement;
+	const contrast = matchMedia("(prefers-contrast: more)").matches;
+	const motion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+	root.toggleAttribute("data-high-contrast", contrast);
+	root.toggleAttribute("data-reduce-motion", motion);
 	try {
 		const storage = window.localStorage;
+		if (storage.getItem("homeos.accessibility.contrast.v1") === "more")
+			root.toggleAttribute("data-high-contrast", true);
+		if (storage.getItem("homeos.accessibility.motion.v1") === "reduce")
+			root.toggleAttribute("data-reduce-motion", true);
 		const now = new Date();
 		const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 		let preference = "system";
@@ -31,7 +40,6 @@
 				: prefersDark
 					? "dark"
 					: "light";
-		const root = document.documentElement;
 		root.dataset.theme = mode;
 		root.style.colorScheme = mode;
 		if (cache?.tokens) {

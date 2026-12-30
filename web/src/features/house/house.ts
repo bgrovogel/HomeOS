@@ -6,6 +6,7 @@ import {
 	type ElementRef,
 	effect,
 	inject,
+	input,
 	signal,
 	viewChild,
 } from "@angular/core";
@@ -83,6 +84,9 @@ export class House {
 	private scene: HouseScene | null = null;
 	private planGoal: OrbitView = overviewView;
 
+	/** Effective reduced motion setting, including changes from the operating system. */
+	readonly reduceMotion = input.required<boolean>();
+
 	protected readonly rooms = rooms;
 	protected readonly planViewBox =
 		`-1 -1 ${planSize.width + 2} ${planSize.depth + 2}`;
@@ -110,6 +114,10 @@ export class House {
 			});
 		});
 		this.destroyRef.onDestroy(() => this.stopScene());
+		effect(() => {
+			const reduced = this.reduceMotion();
+			this.scene?.reduceMotion(reduced);
+		});
 		effect(() => {
 			const scene = this.sharedHome.scene();
 			const temperature = this.sharedHome.temperature();
@@ -152,23 +160,13 @@ export class House {
 				},
 			);
 			this.scene.update(this.state());
-			this.followReducedMotion();
+			this.scene.reduceMotion(this.reduceMotion());
 			this.renderer.set("webgl");
 		} catch {
 			this.stopScene();
 			this.webglMissing.set(true);
 			this.renderer.set("plan");
 		}
-	}
-
-	private followReducedMotion() {
-		const preference = matchMedia("(prefers-reduced-motion: reduce)");
-		const apply = () => this.scene?.reduceMotion(preference.matches);
-		apply();
-		preference.addEventListener("change", apply);
-		this.destroyRef.onDestroy(() =>
-			preference.removeEventListener("change", apply),
-		);
 	}
 
 	private stopScene() {

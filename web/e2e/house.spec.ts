@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 
 const webglArguments = [
@@ -8,6 +8,29 @@ const webglArguments = [
 ];
 
 test.use({ launchOptions: { args: webglArguments } });
+
+async function expectStoppedFan(stage: Locator) {
+	await expect
+		.poll(async () => Number(await stage.getAttribute("data-frames")), {
+			message:
+				"The renderer must draw frames before testing whether it has stopped",
+			timeout: 10000,
+		})
+		.toBeGreaterThan(0);
+	await expect
+		.poll(
+			async () => {
+				const first = Number(await stage.getAttribute("data-frames"));
+				await stage.page().waitForTimeout(1000);
+				return Number(await stage.getAttribute("data-frames")) === first;
+			},
+			{
+				timeout: 10000,
+				message: "A live reduced-motion setting should stop the fan animation",
+			},
+		)
+		.toBe(true);
+}
 
 async function openHouse(page: Page) {
 	await page.goto("/#house");
@@ -296,20 +319,29 @@ test.describe("3D house with WebGL", () => {
 			// Act
 			await page.emulateMedia({ reducedMotion: "reduce" });
 			// Assert
-			await expect
-				.poll(
-					async () => {
-						const first = Number(await stage.getAttribute("data-frames"));
-						await page.waitForTimeout(1000);
-						return Number(await stage.getAttribute("data-frames")) === first;
-					},
-					{
-						timeout: 10000,
-						message:
-							"A live reduced-motion setting should stop the fan animation",
-					},
-				)
-				.toBe(true);
+			await expectStoppedFan(stage);
+		});
+
+		test("uses the display's saved motion preference when the 3D house starts", async ({
+			page,
+		}) => {
+			// Arrange
+			await page.goto("/#settings");
+			await page
+				.locator("summary")
+				.filter({ hasText: "Display settings" })
+				.click();
+			await page.getByLabel("Motion", { exact: true }).selectOption("reduce");
+			// Act
+			await openHouse(page);
+			await page.reload();
+			const stage = page.locator(".stage");
+			// Assert
+			await expect(
+				page.locator("[data-renderer]"),
+				"Start the 3D renderer with reduced motion",
+			).toHaveAttribute("data-renderer", "webgl", { timeout: 15000 });
+			await expectStoppedFan(stage);
 		});
 
 		test("keeps animating the running fan", async ({ page }) => {

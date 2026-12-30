@@ -357,14 +357,17 @@
 			color-mix(in srgb, var(--hos-ref-sv-dark-shadow) 60%, transparent);
 		color-scheme: dark;
 	}
-	@media (prefers-contrast: more) {
-		:root {
-			--hos-text-muted: var(--hos-text);
-			--hos-border: var(--hos-border-strong);
-		}
+	:root[data-high-contrast] {
+		--hos-text-muted: var(--hos-text);
+		--hos-border: var(--hos-text);
+		--hos-border-strong: var(--hos-text);
+		--hos-effect-glow: none;
+		--hos-elevation-1: none;
+		--hos-elevation-2: none;
 	}
 	@media (forced-colors: active) {
-		:root {
+		:root,
+		:root[data-theme] {
 			--hos-bg: Canvas;
 			--hos-surface: Canvas;
 			--hos-surface-raised: Canvas;
@@ -384,11 +387,9 @@
 			--hos-elevation-2: none;
 		}
 	}
-	@media (prefers-reduced-motion: reduce) {
-		:root {
-			--hos-motion-fast: 0ms;
-			--hos-motion-base: 0ms;
-			--hos-motion-slow: 0ms;
-		}
+	:root[data-reduce-motion] {
+		--hos-motion-fast: 0ms;
+		--hos-motion-base: 0ms;
+		--hos-motion-slow: 0ms;
 	}
 }

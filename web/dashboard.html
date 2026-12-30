@@ -1,7 +1,7 @@
 @defer (on immediate) {
-<homeos-app-shell [navigation]="navigation()" [route]="route()" [themePreference]="themePreference()" [themeMode]="theme()" (themeChange)="setTheme($event)">
+<homeos-app-shell [navigation]="navigation()" [route]="route()" [themePreference]="themes.preference()" [themeMode]="themes.resolvedMode()" (themeChange)="themes.setPreference($event)">
  @if(host?.calendar){<div shell-tools><homeos-assistant (calendarChanged)="calendarVersion.update(refreshCalendar)"/></div>}
-<main id="dashboard-main" tabindex="-1" [attr.data-route]="route()" [attr.data-theme]="theme()" [style.zoom]="scale() + '%'" [attr.data-spacing]="spacing()">
+<main id="dashboard-main" tabindex="-1" [attr.data-route]="route()" [attr.data-theme]="themes.resolvedMode()" [style.zoom]="scale() + '%'" [attr.data-spacing]="spacing()">
  @if(route() === 'overview'){
   <section class="overview-start" aria-labelledby="overview-heading">
    <div>
@@ -60,7 +60,7 @@
  }
 }
 @if(route() === 'house'){
-  <homeos-house/>
+  <homeos-house [reduceMotion]="themes.motion.active()"/>
 }
  @if(route() === 'settings'){
   <header class="settings-intro">
@@ -141,10 +141,22 @@
  }
   <div class="preference-grid">
  <hos-field controlId="display-theme" label="Theme">
- <select id="display-theme" #themeOption [value]="themePreference()" (change)="setTheme(themeOption.value)">
+ <select id="display-theme" #themeOption [value]="themes.preference()" (change)="themes.setPreference(themeOption.value)">
  <option value="system">System</option>
  <option value="dark">Dark</option>
  <option value="light">Light</option>
+ </select>
+ </hos-field>
+ <hos-field controlId="display-contrast" label="Contrast">
+ <select id="display-contrast" #contrastOption [value]="themes.contrast.selection()" (change)="themes.contrast.set(contrastOption.value)">
+ <option value="system">System</option>
+ <option value="more">High contrast</option>
+ </select>
+ </hos-field>
+ <hos-field controlId="display-motion" label="Motion">
+ <select id="display-motion" #motionOption [value]="themes.motion.selection()" (change)="themes.motion.set(motionOption.value)">
+ <option value="system">System</option>
+ <option value="reduce">Reduced motion</option>
  </select>
  </hos-field>
  <hos-field controlId="display-scale" label="Display scale">
