@@ -1,0 +1,34 @@
+<details class="display-settings">
+ <summary>Widget appearance</summary>
+ @if(current(); as panel){
+  @if(currentStyle(); as style){
+   <div class="editor">
+    <div class="sample">
+     <hos-field controlId="widget-selection" label="Choose widget">
+      <select id="widget-selection" #widget [value]="panel" (change)="choose(widget.value)">
+       @for(name of panels(); track name){
+        <option [value]="name" [selected]="name === panel">{{name}}</option>
+       }
+      </select>
+     </hos-field>
+     <section class="widget-preview" aria-label="Widget preview" [attr.data-widget-style]="tokens(style)">
+      <h2>{{panel}}</h2>
+      <p>{{visible()[panel] ? 'Shown on Overview' : 'Hidden on Overview'}}</p>
+     </section>
+    </div>
+    <div class="controls">
+     @for(option of options; track option.key){
+      <hos-field controlId="widget-{{option.key}}" [label]="option.label">
+       <select id="widget-{{option.key}}" #choice [value]="style[option.key]" (change)="change(panel, option.key, choice.value)">
+        @for(entry of option.entries; track entry[0]){
+         <option [value]="entry[0]" [selected]="style[option.key] === entry[0]">{{entry[1]}}</option>
+        }
+       </select>
+      </hos-field>
+     }
+     <hos-button (click)="reset(panel)">Reset widget style</hos-button>
+    </div>
+   </div>
+  }
+ }
+</details>
