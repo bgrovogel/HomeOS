@@ -1,0 +1,60 @@
+import { Component, computed, input, output, signal } from "@angular/core";
+import { Button } from "../../shared/ui/button";
+import { Field } from "../../shared/ui/field";
+import {
+	type PanelStyle,
+	panelStyle,
+	styleOptions,
+	styleTokens,
+} from "./panel-style";
+
+/** Display-local editor for one Overview widget with an immediate style sample. */
+@Component({
+	selector: "homeos-panel-appearance",
+	imports: [Button, Field],
+	templateUrl: "./panel-appearance.html",
+	styleUrl: "./panel-appearance.css",
+})
+export class PanelAppearance<T extends string> {
+	/** Available widget names on this host. */
+	readonly panels = input.required<readonly T[]>();
+	/** Which widgets appear on Overview. */
+	readonly visible = input.required<Record<T, boolean>>();
+	/** Current widget preferences. */
+	readonly styles = input.required<Partial<Record<T, PanelStyle>>>();
+	/** One validated style update, without affecting layout. */
+	readonly changed = output<{ panel: T; style: PanelStyle }>();
+
+	protected readonly options = styleOptions.map((option) => ({
+		...option,
+		entries: Object.entries(option.choices),
+	}));
+	protected readonly selected = signal<T | null>(null);
+	protected readonly current = computed(
+		() =>
+			this.selected() ??
+			this.panels().find((panel) => this.visible()[panel]) ??
+			this.panels()[0],
+	);
+	protected readonly currentStyle = computed(() => {
+		const panel = this.current();
+		return panel ? this.styles()[panel] : undefined;
+	});
+	protected readonly tokens = styleTokens;
+
+	protected choose(value: string) {
+		const panel = this.panels().find((name) => name === value);
+		if (panel) this.selected.set(panel);
+	}
+
+	protected change(panel: T, key: keyof PanelStyle, value: string) {
+		this.changed.emit({
+			panel,
+			style: panelStyle({ ...this.styles()[panel], [key]: value }),
+		});
+	}
+
+	protected reset(panel: T) {
+		this.changed.emit({ panel, style: panelStyle(null) });
+	}
+}

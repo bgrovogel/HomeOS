@@ -165,6 +165,7 @@
  </select>
  </hos-field>
  </div>
+ <homeos-panel-appearance [panels]="panels()" [visible]="visible()" [styles]="styles()" (changed)="setStyle($event.panel, $event.style)"/>
  <fieldset class="preference-grid" aria-label="Overview panels">
  @for(panel of panels(); track panel){
  <div class="preference-item">
@@ -214,7 +215,7 @@
  @for(panel of panels(); track panel){
  @let height = route() === 'overview' ? heights()[panel] : null;
  <article [hidden]="!showsPanel(panel)" [attr.aria-label]="panel" [class.compact]="widths()[panel] === 'compact'"
-  [attr.data-height]="height" [attr.tabindex]="height && height !== 'auto' ? 0 : null">
+  [attr.data-widget-style]="route() === 'overview' ? widgetTokens()[panel] : null" [attr.data-height]="height" [attr.tabindex]="height && height !== 'auto' ? 0 : null">
  @if(panel === 'Calendar'){<homeos-calendar [primaryHeading]="route() === 'calendar'" [refresh]="calendarVersion()"/>}
  @else if(panel === 'Cameras'){
  @if(showsPanel(panel)){

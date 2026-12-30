@@ -35,7 +35,13 @@ import { Groceries } from "./src/features/groceries/groceries";
 import { House } from "./src/features/house/house";
 import { Meals } from "./src/features/meals/meals";
 import { OverviewCard } from "./src/features/overview/overview-card";
+import { PanelAppearance } from "./src/features/overview/panel-appearance";
 import { PanelOrder } from "./src/features/overview/panel-order";
+import {
+	type PanelStyle,
+	readPanelStyle,
+	styleTokens,
+} from "./src/features/overview/panel-style";
 import { Profiles } from "./src/features/profiles/profiles";
 import { Rewards } from "./src/features/rewards/rewards";
 import { AppShell } from "./src/shared/shell/app-shell";
@@ -82,6 +88,7 @@ const panelRoutes: Partial<Record<Panel, string>> = {
 		Rewards,
 		OverviewCard,
 		PanelOrder,
+		PanelAppearance,
 		Groceries,
 		Meals,
 		House,
@@ -291,6 +298,29 @@ class CalendarPreview {
 		),
 	);
 
+	protected readonly styles = signal<Partial<Record<Panel, PanelStyle>>>(
+		Object.fromEntries(
+			this.choices.map((panel) => [
+				panel,
+				readPanelStyle(this.readSetting(`style.${panel}`)),
+			]),
+		),
+	);
+	protected readonly widgetTokens = computed(() => {
+		const styles = this.styles();
+		return Object.fromEntries(
+			this.choices.map((panel) => [
+				panel,
+				styles[panel] ? styleTokens(styles[panel]) : null,
+			]),
+		);
+	});
+
+	protected setStyle(panel: Panel, style: PanelStyle) {
+		this.styles.update((previous) => ({ ...previous, [panel]: style }));
+		this.saveSetting(`style.${panel}`, JSON.stringify(style));
+	}
+
 	protected readonly scales = scaleOptions;
 	protected readonly spacings = spacingOptions;
 	protected readonly scale = signal(
@@ -379,6 +409,7 @@ class CalendarPreview {
 		for (const panel of this.choices) {
 			this.setWidth(panel, "full");
 			this.setHeight(panel, "auto");
+			this.setStyle(panel, readPanelStyle(null));
 			this.setVisible(panel, this.defaultPanelVisibility(panel));
 		}
 	}

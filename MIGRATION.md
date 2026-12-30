@@ -156,6 +156,23 @@ Regression checks cover unauthorized changes, stale updates, catalog filtering, 
 
 The first API test reproduced a one-hour cookie and the browser test lacked a trust option. After the change the restart test advanced time by 15 days, reopened the host without an enrollment code and verified household isolation, proof checks and durable removal. A synthetic persistent Chrome profile survived a browser and API restart, lost its wall in a second tab on removal, and stayed unpaired after another restart. Local npm test and Verify.ps1 passed with 227 Playwright checks. Review found a race when a second tab used an invalid code. A delayed denial test reproduced it. The browser now publishes its grant after acceptance and clears only a matching revoked proof. All seven browser setup checks passed. This exercise covers browser and service restarts on Windows. The physical Pi gate remains open.
 
+### UI-03 Widget appearance
+
+In Overview or Settings, open **Display settings** and expand **Widget appearance**.
+Choose a widget to preview its shape, corners, inner spacing, typeface, color and
+density. Inner spacing controls the space around the content. Density changes
+the gaps between items. You can style a hidden widget before showing it.
+
+This browser remembers the settings for each widget. **Reset widget style**
+keeps its position, size and visibility. **Reset layout** restores all defaults.
+If storage is unavailable, changes last until reload.
+
+Local checks passed with synthetic data. The three appearance cases cover
+the preview, independent widgets, resets, storage failures, accessibility and
+a 320px viewport with enlarged text. The web run passed 266 unit tests,
+37 theme checks and 303 browser tests. Root tests passed. The .NET run passed
+742 tests with 3 skipped and a 96.18% mutation score.
+
 ### UI-02 Overview widget layout
 
 Open **Panel order** on Overview or in Settings. Drag the dotted handle to a

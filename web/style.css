@@ -307,16 +307,77 @@ summary:focus-visible {
 	box-shadow: var(--hos-elevation-1);
 }
 
+.widget-preview,
 main[data-route="overview"] > article,
 main[data-route="calendar"] > article,
 main[data-route="import"] > article {
-	background: var(--hos-surface);
+	background: var(--widget-surface, var(--hos-surface));
 	border: 1px solid var(--hos-border);
 	border-radius: var(--hos-radius-lg);
 	padding: clamp(0.75rem, 1.8vw, 1.25rem);
 	box-sizing: border-box;
 	box-shadow: var(--hos-elevation-1);
 	color: var(--hos-text);
+}
+[data-widget-style][data-widget-style~="shape-flat"] {
+	border-color: transparent;
+	box-shadow: none;
+}
+[data-widget-style][data-widget-style~="shape-outline"] {
+	border: 2px solid var(--hos-border-strong);
+	box-shadow: none;
+}
+[data-widget-style][data-widget-style~="shape-stripe"] {
+	border-inline-start: 6px solid var(--hos-accent);
+}
+[data-widget-style][data-widget-style~="corners-square"] {
+	border-radius: 0;
+}
+[data-widget-style][data-widget-style~="corners-soft"] {
+	border-radius: var(--hos-radius-sm);
+}
+[data-widget-style][data-widget-style~="corners-round"] {
+	border-radius: 2rem;
+}
+[data-widget-style][data-widget-style~="padding-tight"] {
+	padding: 0.5rem;
+}
+[data-widget-style][data-widget-style~="padding-roomy"] {
+	padding: clamp(1rem, 3vw, 2rem);
+}
+[data-widget-style~="font-serif"] {
+	--hos-font-display: Georgia, "Times New Roman", serif;
+	--hos-font-body: Georgia, "Times New Roman", serif;
+	font-family: var(--hos-font-body);
+}
+[data-widget-style~="font-system"] {
+	--hos-font-display: system-ui, sans-serif;
+	--hos-font-body: system-ui, sans-serif;
+	font-family: var(--hos-font-body);
+}
+[data-widget-style~="color-violet"] {
+	--widget-surface: var(--hos-accent-soft);
+}
+[data-widget-style~="color-mint"] {
+	--widget-surface: var(--hos-person-3-soft);
+}
+[data-widget-style~="color-sky"] {
+	--widget-surface: var(--hos-person-1-soft);
+}
+[data-widget-style~="color-peach"] {
+	--widget-surface: var(--hos-person-2-soft);
+}
+[data-widget-style~="density-dense"] {
+	--hos-space-2: 6px;
+	--hos-space-3: 8px;
+	--hos-space-4: 12px;
+	--hos-space-5: 16px;
+}
+[data-widget-style~="density-open"] {
+	--hos-space-2: 12px;
+	--hos-space-3: 16px;
+	--hos-space-4: 20px;
+	--hos-space-5: 32px;
 }
 
 main[data-route="overview"],

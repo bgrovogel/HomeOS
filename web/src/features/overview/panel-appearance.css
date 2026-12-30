@@ -1,0 +1,44 @@
+:host {
+	display: block;
+	container-type: inline-size;
+}
+.editor,
+.controls,
+.sample {
+	display: grid;
+	gap: var(--hos-space-3);
+	min-width: 0;
+	align-items: start;
+}
+.editor {
+	padding: var(--hos-space-4);
+}
+.controls {
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+hos-button {
+	grid-column: 1 / -1;
+	justify-self: start;
+}
+.widget-preview {
+	display: grid;
+	gap: var(--hos-space-3);
+	overflow-wrap: anywhere;
+}
+h2,
+p {
+	margin: 0;
+}
+h2 {
+	font: 800 var(--hos-font-size-lg) / 1.2 var(--hos-font-display);
+}
+p {
+	font: 600 var(--hos-font-size-sm) / 1.4 var(--hos-font-body);
+	color: var(--hos-text-muted);
+}
+@container (min-width: 44rem) {
+	.editor {
+		grid-template-columns: minmax(14rem, 1fr) minmax(0, 2fr);
+		gap: var(--hos-space-5);
+	}
+}

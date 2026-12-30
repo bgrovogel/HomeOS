@@ -166,7 +166,7 @@ Within each stage, take one user-visible improvement or defect at a time. Keep b
 
 - [x] UI-01 Audit every page for consistent navigation, back behavior, dialogs and visual hierarchy. [Navigation checks](MIGRATION.md#ui-01-navigation-and-page-hierarchy).
 - [x] UI-02 Give all widgets touch movement, keyboard ordering and independent width and height. [Overview layout checks](MIGRATION.md#ui-02-overview-widget-layout).
-- [ ] UI-03 Offer shape, corner radius, spacing, typography, colors and density controls
+- [x] UI-03 Offer shape, corner radius, spacing, typography, colors and density controls. [Appearance checks](MIGRATION.md#ui-03-widget-appearance).
 - [ ] UI-04 Make headings, icons, shortcuts and visible actions editable
 - [ ] UI-05 Create multiple named dashboards and duplicate widgets with independent settings
 - [ ] UI-06 Save layouts by screen and profile with optional sync between screens
