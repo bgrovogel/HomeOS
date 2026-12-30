@@ -5,21 +5,40 @@
    <div class="editor">
     <div class="sample">
      <hos-field controlId="widget-selection" label="Choose widget">
-      <select id="widget-selection" #widget [value]="panel" (change)="choose(widget.value)">
+      <select id="widget-selection" #widget (change)="choose(widget.value)">
        @for(name of panels(); track name){
         <option [value]="name" [selected]="name === panel">{{name}}</option>
        }
       </select>
      </hos-field>
      <section class="widget-preview" aria-label="Widget preview" [attr.data-widget-style]="tokens(style)">
-      <h2>{{panel}}</h2>
+      <h2>@if(style.icon){<hos-icon [name]="style.icon"/> }{{style.heading.trim() || panel}}</h2>
+      @if(destination(); as link){<span>Shortcut: {{link.label}}</span>}
       <p>{{visible()[panel] ? 'Shown on Overview' : 'Hidden on Overview'}}</p>
      </section>
     </div>
     <div class="controls">
+     <hos-field controlId="widget-heading" label="Widget heading">
+      <input id="widget-heading" #heading type="text" maxlength="48" [placeholder]="panel" [value]="style.heading" (input)="change(panel, 'heading', heading.value)" />
+     </hos-field>
+     <hos-field controlId="widget-icon" label="Widget icon">
+      <select id="widget-icon" #symbol (change)="change(panel, 'icon', symbol.value)">
+       @for(entry of icons; track entry[0]){
+        <option [value]="entry[0]" [selected]="style.icon === entry[0]">{{entry[1]}}</option>
+       }
+      </select>
+     </hos-field>
+     <hos-field controlId="widget-shortcut" label="Shortcut">
+      <select id="widget-shortcut" #shortcut (change)="change(panel, 'shortcut', shortcut.value)">
+       <option value="" [selected]="!destination()">None</option>
+       @for(item of destinations(); track item.id){
+        <option [value]="item.id" [selected]="destination()?.id === item.id">{{item.label}}</option>
+       }
+      </select>
+     </hos-field>
      @for(option of options; track option.key){
-      <hos-field controlId="widget-{{option.key}}" [label]="option.label">
-       <select id="widget-{{option.key}}" #choice [value]="style[option.key]" (change)="change(panel, option.key, choice.value)">
+      <hos-field controlId="widget-{{option.key}}" [label]="option.label" [hint]="option.key === 'action' ? actionHint() : ''">
+       <select id="widget-{{option.key}}" #choice (change)="change(panel, option.key, choice.value)">
         @for(entry of option.entries; track entry[0]){
          <option [value]="entry[0]" [selected]="style[option.key] === entry[0]">{{entry[1]}}</option>
         }

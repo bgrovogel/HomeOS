@@ -14,8 +14,10 @@ import { followToday, householdDay, whileVisible } from "../../core/live";
 import { ReadState } from "../../core/read-state";
 import { Avatar } from "../../shared/ui/avatar";
 import { Button } from "../../shared/ui/button";
+import { Icon } from "../../shared/ui/icon";
 import { personSlotFor } from "../../shared/ui/person";
 import { ReadNotice } from "../../shared/ui/read-notice";
+import type { WidgetContent } from "../../shared/ui/widget-content";
 import { move, type Period, visibleDays } from "./calendar";
 import { parseAgenda } from "./contract";
 import { Editor } from "./editor";
@@ -47,12 +49,14 @@ function preferences(key: string) {
 }
 
 @Component({
-	imports: [ReadNotice, Avatar, Button, Editor, Subscriptions],
+	imports: [Icon, ReadNotice, Avatar, Button, Editor, Subscriptions],
 	selector: "homeos-calendar",
 	templateUrl: "./agenda.html",
 	styleUrl: "./agenda.css",
 })
 export class Agenda {
+	/** Optional display preferences for the Overview instance. */
+	readonly widget = input<WidgetContent>();
 	/** Promotes the calendar heading when it is the only dashboard panel shown. */
 	readonly primaryHeading = input(false);
 	/** Reloads the visible dates when another feature saves an appointment. */

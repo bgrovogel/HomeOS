@@ -1,7 +1,7 @@
 <header class="glance">
-	<span class="mark" aria-hidden="true"><hos-icon [name]="icon()" /></span>
+	<span class="mark" aria-hidden="true"><hos-icon [name]="widget()?.icon || icon()" /></span>
 	<div>
-		<h2>{{ card().title }}</h2>
+		<h2>{{ widget()?.heading?.trim() || card().title }}</h2>
 		@if (summary(); as card) {
 			<p class="total">{{ card.total }}</p>
 			@if (card.detail) {
@@ -12,4 +12,6 @@
 			[retryLabel]="'Retry ' + card().title" (retry)="retry()" />
 	</div>
 </header>
-<a href="#{{ card().destination }}">{{ card().label }}</a>
+@if (widget()?.action !== "hide") {
+ <a href="#{{ card().destination }}">{{ card().label }}</a>
+}

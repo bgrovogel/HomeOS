@@ -2,7 +2,7 @@
 	@if (primaryHeading()) {
 		<h1 id="agenda-heading">Family calendar</h1>
 	} @else {
-		<h2 id="agenda-heading">Family calendar</h2>
+		<h2 id="agenda-heading">@if(widget()?.icon; as icon){<hos-icon [name]="icon"/> }{{ widget()?.heading?.trim() || 'Family calendar' }}</h2>
 	}
 	@if (demo) {
 		<p class="sample">Sample events only · February 28 to March 1, 2028</p>
@@ -52,12 +52,14 @@
 				</button>
 			}
 		</fieldset>
+		@if(widget()?.action !== "hide"){
 		<hos-button
 			variant="primary"
 			type="button"
 			(click)="editor.open(day(), undefined, settings().owner)"
 			>New event</hos-button
 		>
+		}
 	</div>
 	<div class="tools people-row">
 		<fieldset class="people">

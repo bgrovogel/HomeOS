@@ -1,6 +1,6 @@
 <header>
-	<h2>Cameras</h2>
-	<a href="#cameras">All cameras</a>
+	<h2>@if(widget()?.icon; as icon){<hos-icon [name]="icon"/> }{{ widget()?.heading?.trim() || 'Cameras' }}</h2>
+	@if(widget()?.action !== "hide"){ <a href="#cameras">All cameras</a> }
 </header>
 @switch (status()) {
 	@case ("loading") { <p role="status">Checking camera access…</p> }

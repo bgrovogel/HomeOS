@@ -156,6 +156,32 @@ Regression checks cover unauthorized changes, stale updates, catalog filtering, 
 
 The first API test reproduced a one-hour cookie and the browser test lacked a trust option. After the change the restart test advanced time by 15 days, reopened the host without an enrollment code and verified household isolation, proof checks and durable removal. A synthetic persistent Chrome profile survived a browser and API restart, lost its wall in a second tab on removal, and stayed unpaired after another restart. Local npm test and Verify.ps1 passed with 227 Playwright checks. Review found a race when a second tab used an invalid code. A delayed denial test reproduced it. The browser now publishes its grant after acceptance and clears only a matching revoked proof. All seven browser setup checks passed. This exercise covers browser and service restarts on Windows. The physical Pi gate remains open.
 
+### UI-04 Widget headings and controls
+
+Open **Settings → Display settings → Widget appearance**. Choose a widget
+by its original name. Type a heading of up to 48 characters. Clear it to
+restore the built-in title. Pick an icon or select **Automatic** for the default.
+
+**Shortcut** adds a link to a page available on this display. Select **None**
+to remove it. **Main action** shows or hides the widget's primary link, the
+calendar's event button or the date preview form. For example, hide the event
+button on a hallway Calendar widget and add a shortcut to the shopping list.
+The full Calendar still lets you add events.
+
+Preferences apply to Overview in this browser. A display only shows shortcuts
+to available pages. Hiding a link leaves permissions and pairing help intact.
+**Reset widget style** restores that widget's heading, icon, shortcut, action
+and appearance without moving or resizing it.
+
+Local verification passed with synthetic data. The four widget control cases
+cover reload, per-widget reset, plain text, invalid destinations, phone width,
+and a saved Cameras shortcut after a change in host capabilities. The seven
+focused controls and appearance checks passed together. The production
+preview kept an edited Calendar heading, icon and shortcut across reload.
+Root tests passed. Local verification passed 742 .NET tests (3 skipped),
+mutation testing at 95.49%, 266 web unit tests, 37 theme checks and all 307
+browser checks.
+
 ### UI-03 Widget appearance
 
 In Overview or Settings, open **Display settings** and expand **Widget appearance**.
