@@ -65,7 +65,6 @@ export class DeviceSummary {
 	}
 
 	protected open(entity: DeviceEntity) {
-		this.feed.pendingQuery.set(entity.name);
-		window.location.hash = "devices";
+		this.feed.openDevices({ query: entity.name });
 	}
 }

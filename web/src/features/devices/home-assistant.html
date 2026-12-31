@@ -10,7 +10,50 @@
 	}
 	<p class="status" aria-live="polite">{{ status() }}</p>
 	@if (feed.unreachable()) {
-		<hos-status-message tone="danger">Could not check the connection. Showing the last known status.</hos-status-message>
+		<hos-status-message tone="danger">
+			@if (feed.snapshot()) {
+				Could not check the connection. Showing the last known status.
+			} @else {
+				Could not reach HomeOS. Check this display’s connection and try again.
+			}
+		</hos-status-message>
+	} @else if (feed.snapshot()?.status === "stale") {
+		<p>HomeOS checks Home Assistant again automatically.</p>
+	}
+	@if (inventory(); as inventory) {
+		<div class="inventory">
+			@if (inventory.cached) {
+				<strong>Last known states</strong>
+			}
+			@if (inventory.categories.length) {
+				<div class="totals">
+					<strong>{{ inventory.summary.total }}</strong>
+					<span>{{ inventory.summary.detail }}</span>
+				</div>
+				<details>
+					<summary>States by category</summary>
+					<dl>
+						@for (category of inventory.categories; track category.group) {
+							<div>
+								<dt>{{ category.group }}</dt>
+								<dd>{{ category.count }}</dd>
+							</div>
+						}
+					</dl>
+				</details>
+				<div class="actions">
+					@if (inventory.missing) {
+						<hos-button variant="primary" (click)="feed.openDevices({ unavailableOnly: true })">Review unavailable</hos-button>
+					}
+					<hos-button (click)="feed.openDevices({})">View all states</hos-button>
+				</div>
+			} @else {
+				<p>No states reported yet.</p>
+			}
+		</div>
+	}
+	@if (feed.unreachable()) {
+		<hos-button [disabled]="busy() || retrying()" (click)="retry()">Retry status check</hos-button>
 	}
 	<div class="actions">
 		@if (connection()) {

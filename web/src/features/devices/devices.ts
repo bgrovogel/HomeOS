@@ -14,6 +14,7 @@ import {
 	favoriteKey,
 	filterEntities,
 	healthText,
+	isUnavailable,
 } from "./device-model";
 
 const pageSize = 36;
@@ -27,10 +28,13 @@ const pageSize = 36;
 })
 export class Devices {
 	protected readonly feed = inject(DeviceFeed);
-	protected readonly query = signal(this.feed.pendingQuery());
+	private readonly shortcut = this.feed.takeShortcut();
+	protected readonly query = signal(this.shortcut.query ?? "");
 	protected readonly group = signal("");
 	protected readonly favoritesOnly = signal(false);
-	protected readonly unavailableOnly = signal(false);
+	protected readonly unavailableOnly = signal(
+		this.shortcut.unavailableOnly ?? false,
+	);
 	protected readonly limit = signal(pageSize);
 	protected readonly entities = computed(
 		() => this.feed.snapshot()?.entities ?? [],
@@ -94,7 +98,6 @@ export class Devices {
 	});
 
 	constructor() {
-		this.feed.pendingQuery.set("");
 		this.feed.watch(inject(DestroyRef));
 	}
 
@@ -102,9 +105,7 @@ export class Devices {
 		return favoriteKey(entity);
 	}
 
-	protected unavailable(entity: DeviceEntity) {
-		return entity.value.trim() === "unavailable";
-	}
+	protected readonly unavailable = isUnavailable;
 
 	protected search(value: string) {
 		this.query.set(value);

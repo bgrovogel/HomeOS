@@ -4,6 +4,12 @@ This project contains the Angular HomeOS preview and communicates with the API t
 
 Run the [isolated preview](../ENGINEERING.md) and use [the shared Playwright fixtures](e2e/README.md) for browser tests. Keep device control and secrets on the server.
 
+## Home Assistant inventory
+
+Open **Settings → Home Assistant** to see when HomeOS last received an update. Expand **States by category** to see how many readings Home Assistant reported for each group. One physical device can report several states. **Review unavailable** opens Devices with the Unavailable filter on for this visit. **View all states** opens the full list.
+
+If this browser cannot reach HomeOS, **Retry status check** asks HomeOS for its latest result. When Home Assistant stops sending updates, HomeOS labels the last known states and keeps checking automatically.
+
 ## Display layout lock
 
 Choose **Lock layout** on Overview or in Settings to prevent accidental edits in this browser. You can still change dashboards and use the widgets. Hold **Hold to edit** for two seconds with a finger, mouse, Space or Enter, then release. Use **Lock now** to finish or **Turn off layout lock** to restore permanent editing. After five idle minutes, hiding the tab or reloading, the layout locks again. All profiles in this browser use the same preference. It stays out of backups and shared layouts. Device pairing controls access to household data.

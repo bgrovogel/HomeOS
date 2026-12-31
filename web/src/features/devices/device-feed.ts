@@ -8,6 +8,8 @@ import {
 	toggleFavorite,
 } from "./device-model";
 
+type DeviceShortcut = { query?: string; unavailableOnly?: boolean };
+
 const endpoint = "/api/v1/devices";
 const favoritesKey = "homeos.preview.deviceFavorites.v1";
 const pollInterval = 10_000;
@@ -22,14 +24,27 @@ export class DeviceFeed {
 	readonly unreachable = signal(false);
 	/** Device identifiers starred in this browser. */
 	readonly favorites = signal<string[]>(this.readFavorites());
-	/** A search to apply when the Devices page opens, set by an Overview favorite. */
-	readonly pendingQuery = signal("");
+	private shortcut: DeviceShortcut = {};
+
 	private watchers = 0;
 	private timer: ReturnType<typeof setInterval> | undefined;
 	private latest = 0;
 	private readonly refreshVisible = () => {
 		if (!document.hidden) void this.refresh();
 	};
+
+	/** Open Devices with a one-time filter from Settings or an Overview favorite. */
+	openDevices(filter: DeviceShortcut) {
+		this.shortcut = filter;
+		window.location.hash = "devices";
+	}
+
+	/** Consume the filter so later visits open the entire inventory. */
+	takeShortcut(): DeviceShortcut {
+		const filter = this.shortcut;
+		this.shortcut = {};
+		return filter;
+	}
 
 	/** Polls every 10 seconds while at least one view is open. */
 	watch(lifecycle: DestroyRef) {
