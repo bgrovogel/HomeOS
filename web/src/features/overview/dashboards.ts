@@ -1,5 +1,6 @@
 import { computed, signal, untracked } from "@angular/core";
 import type { WidgetPreferences } from "../../shared/ui/widget-preferences";
+import type { LayoutTemplate } from "./layout-templates";
 import { type PanelStyle, panelStyle, readPanelStyle } from "./panel-style";
 
 /** Stable widget type names used by existing displays. */
@@ -57,6 +58,7 @@ type Library = { active: number; boards: Dashboard[] };
 type EditOptions = {
 	scale?: string | undefined;
 	typing?: symbol | undefined;
+	requireSave?: boolean;
 };
 type LayoutEdit = EditOptions & { previous: Library; action: string };
 
@@ -77,8 +79,20 @@ function defaultTile(type: Panel): Tile {
 	};
 }
 
-function emptyLayout() {
-	return dashboardPanels.map(defaultTile);
+function emptyLayout(template?: LayoutTemplate) {
+	if (!template) return dashboardPanels.map(defaultTile);
+	const shown = new Set(template.tiles.map((tile) => tile.type));
+	return [
+		...template.tiles.map(({ type, width, height }) => ({
+			...defaultTile(type),
+			width,
+			height,
+			visible: true,
+		})),
+		...dashboardPanels
+			.filter((type) => !shown.has(type))
+			.map((type) => ({ ...defaultTile(type), visible: false })),
+	];
 }
 
 function validName(value: unknown) {
@@ -268,6 +282,13 @@ export class Dashboards {
 		options: EditOptions = {},
 	) {
 		const previous = this.state();
+		this.state.set({ active, boards });
+		this.persist(true);
+		// The preview must stay open if saving its new dashboard failed.
+		if (options.requireSave && (this.conflict() || this.recovered())) {
+			this.state.set(previous);
+			return false;
+		}
 		// Continue publishing live previews, but keep a single entry for one focused heading.
 		if (!options.typing || this.history().at(-1)?.typing !== options.typing) {
 			const edit = { previous, action, ...options };
@@ -276,8 +297,7 @@ export class Dashboards {
 				edit,
 			]);
 		}
-		this.state.set({ active, boards });
-		this.persist(true);
+		return true;
 	}
 
 	/** Restore one layout edit and return the display zoom captured by a reset, if any. */
@@ -379,8 +399,11 @@ export class Dashboards {
 		this.notice.set("");
 	}
 
-	/** Create a default layout, fork the current dashboard, or change its name. */
-	name(operation: "create" | "copy" | "rename", value: string) {
+	/** Create from defaults or a preset, copy the current dashboard, or change its name. */
+	name(
+		operation: "create" | "copy" | "rename" | LayoutTemplate,
+		value: string,
+	) {
 		const name = value.trim();
 		const current = this.active();
 		if (!validName(name))
@@ -403,15 +426,18 @@ export class Dashboards {
 			const copy = operation === "copy";
 			const tiles = copy
 				? current.tiles.map((tile) => this.clone(tile))
-				: emptyLayout();
-			this.commit(
+				: emptyLayout(typeof operation === "object" ? operation : undefined);
+			const saved = this.commit(
 				[
 					...this.boards(),
 					{ id, name, tiles, spacing: copy ? current.spacing : "comfortable" },
 				],
 				copy ? "dashboard copy" : "new dashboard",
 				id,
+				{ requireSave: typeof operation === "object" },
 			);
+			if (!saved)
+				return "Could not save this dashboard. Keep the name, check browser storage and reload.";
 		}
 		this.notice.set(name + " selected.");
 		return "";

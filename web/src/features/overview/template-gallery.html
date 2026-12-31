@@ -1,0 +1,38 @@
+@let selected=current();
+<div class="templates">
+ <div class="options">
+  <h3>Choose a layout</h3>
+  <fieldset aria-label="Layout templates">
+   @for(plan of templates(); track plan.title){
+    <button type="button" [attr.aria-pressed]="selected===plan" (click)="choose(plan)">
+     <hos-icon [name]="plan.icon"/>
+     <span>{{plan.title}}</span>
+     @if(selected===plan){<hos-icon name="check"/>}
+    </button>
+   }
+  </fieldset>
+ </div>
+ <div class="sample" aria-live="polite">
+  <h3>{{selected.title}}</h3>
+  <p>{{selected.description}}</p>
+  <ol aria-label="Layout preview">
+   @for(tile of selected.tiles; track tile.type){
+    <li [class.compact]="tile.width==='compact'" [attr.data-height]="tile.height">
+     <b>{{tile.type}}</b>
+     <small>{{tile.width==='compact'?'Compact':'Full'}} · {{tile.height==='auto'?'Fit content':tile.height==='short'?'Short':'Tall'}}</small>
+    </li>
+   }
+  </ol>
+ </div>
+ <div class="create">
+  <hos-field controlId="template-name" label="New dashboard name">
+   <input #name id="template-name" maxlength="40" [attr.aria-invalid]="error()?true:null" autocomplete="off" [value]="draft()??suggestion()" (input)="draft.set(name.value);error.set('')" (keydown.enter)="$event.preventDefault();create(name)" />
+  </hos-field>
+  @if(error()){<p role="alert">{{error()}}</p>}
+  @if(blocked()){<small role="status">Waiting for the profile or layout to be ready. Resolve any sync or storage conflict before creating.</small>}@else{<small>@if(sharedWith()){Adds a dashboard to {{sharedWith()}} on all linked displays.}@else{Creates a separate dashboard on this display.}</small>}
+  <div class="actions">
+   <hos-button variant="primary" [disabled]="blocked()" (click)="create(name)">Create from template</hos-button>
+   <hos-button variant="ghost" (click)="cancelled.emit()">Cancel preview</hos-button>
+  </div>
+ </div>
+</div>

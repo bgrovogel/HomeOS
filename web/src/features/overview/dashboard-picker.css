@@ -120,3 +120,24 @@ small {
 	padding: var(--hos-space-3);
 	font-size: var(--hos-font-size-sm);
 }
+.browse {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--hos-space-2);
+	width: 100%;
+	padding: var(--hos-space-2) var(--hos-space-3);
+	min-height: 44px;
+	font: inherit;
+	font-weight: 700;
+	color: var(--hos-accent);
+	background: var(--hos-surface-raised);
+	border: 1px solid var(--hos-border);
+	border-radius: var(--hos-radius-md);
+	margin-bottom: var(--hos-space-3);
+	cursor: pointer;
+}
+.browse:focus-visible {
+	outline: 3px solid var(--hos-focus);
+	outline-offset: 2px;
+}

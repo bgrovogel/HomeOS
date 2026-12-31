@@ -1,0 +1,123 @@
+:host {
+	display: block;
+	container-type: inline-size;
+	overflow-wrap: anywhere;
+}
+.templates,
+fieldset,
+ol,
+.create {
+	display: grid;
+	gap: var(--hos-space-3);
+	min-width: 0;
+}
+h3,
+p,
+ol {
+	margin: 0;
+}
+h3 {
+	font-size: var(--hos-font-size-lg);
+}
+small,
+p {
+	color: var(--hos-text-muted);
+	font-size: var(--hos-font-size-sm);
+}
+fieldset {
+	padding: 0;
+	margin: 0;
+	border: 0;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+	gap: var(--hos-space-2);
+	margin-top: var(--hos-space-2);
+}
+button,
+li,
+.sample {
+	border: 1px solid var(--hos-border);
+	border-radius: var(--hos-radius-md);
+}
+button {
+	display: flex;
+	align-items: center;
+	text-align: start;
+	gap: var(--hos-space-2);
+	background: var(--hos-surface);
+	color: var(--hos-text);
+	cursor: pointer;
+	font: inherit;
+	font-weight: 650;
+	padding: var(--hos-space-2) var(--hos-space-3);
+	min-height: 44px;
+}
+button:hover,
+button[aria-pressed="true"] {
+	color: var(--hos-accent);
+	border-color: currentColor;
+}
+button[aria-pressed="true"] {
+	box-shadow: inset 0 0 0 1px currentColor;
+	background: var(--hos-surface-raised);
+}
+button:focus-visible {
+	outline: 3px solid var(--hos-focus);
+	outline-offset: 2px;
+}
+button span {
+	flex: 1;
+	min-width: 0;
+}
+.sample {
+	background: var(--hos-bg);
+	padding: var(--hos-space-3);
+}
+ol {
+	padding: 0;
+	list-style: none;
+	gap: var(--hos-space-2);
+	margin-top: var(--hos-space-3);
+}
+li {
+	padding: var(--hos-space-2) var(--hos-space-3);
+	background: var(--hos-surface);
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--hos-space-2);
+	flex-wrap: wrap;
+	min-height: 3rem;
+	box-sizing: border-box;
+}
+li[data-height="tall"] {
+	min-height: 4.5rem;
+	border-inline-start: 4px solid var(--hos-accent);
+}
+li[data-height="short"] {
+	min-height: 2rem;
+}
+li.compact {
+	max-width: max(52%, 12rem);
+}
+.create {
+	align-self: start;
+}
+.actions {
+	display: flex;
+	gap: var(--hos-space-2);
+	flex-wrap: wrap;
+}
+@container (min-width: 40rem) {
+	.templates {
+		grid-template-columns: minmax(14rem, 2fr) minmax(0, 3fr);
+		grid-template-rows: auto 1fr;
+		column-gap: var(--hos-space-5);
+	}
+	.sample {
+		grid-column: 2;
+		grid-row: 1 / 3;
+	}
+	fieldset {
+		grid-template-columns: 1fr;
+	}
+}

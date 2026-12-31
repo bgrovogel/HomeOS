@@ -156,6 +156,41 @@ Regression checks cover unauthorized changes, stale updates, catalog filtering, 
 
 The first API test reproduced a one-hour cookie and the browser test lacked a trust option. After the change the restart test advanced time by 15 days, reopened the host without an enrollment code and verified household isolation, proof checks and durable removal. A synthetic persistent Chrome profile survived a browser and API restart, lost its wall in a second tab on removal, and stayed unpaired after another restart. Local npm test and Verify.ps1 passed with 227 Playwright checks. Review found a race when a second tab used an invalid code. A delayed denial test reproduced it. The browser now publishes its grant after acceptance and clears only a matching revoked proof. All seven browser setup checks passed. This exercise covers browser and service restarts on Windows. The physical Pi gate remains open.
 
+### UI-07 Layout templates and preview
+
+Choose **Overview → Manage dashboards → Layout templates**. The same picker
+is available in Settings. Select **Family day**, **Kitchen** or **Kids’ routine**.
+Displays with the camera widget can also choose **Home watch**. The preview
+shows widget order, width and height. It uses labels without accessing camera
+media or reading household records.
+
+Keep the suggested name or type your own. **Create from template** opens a
+new dashboard on Overview. A synced profile also shares the new layout with
+linked screens. Camera permissions, pins and calendar filters stay local.
+**Cancel preview** closes the chooser without saving. The usual 12-dashboard
+limit and unique name checks apply. Use **Undo new dashboard** to reverse
+creation. Use **Display settings** to reveal any widgets the starter hides.
+
+Verify with synthetic data. Change a size, try a starter and cancel. Confirm
+the original width and Undo action. Create a kitchen display, reload and check
+the order and sizes against its preview. Switch profiles with a draft open
+and verify the name and choice reset. Check linked layouts for a single write
+on confirmation and no writes while browsing. A prior browser build opens
+the saved layout as an ordinary dashboard and can be redeployed directly.
+
+Local `npm test` passed. The tools, .NET and mutation stages of `./Verify.ps1`
+passed with 747 .NET tests, 3 Windows symlink skips and 95.83% mutation score.
+After lint flagged a redundant group role, switched to a native fieldset and
+reran `./Verify.ps1 -Only web`. All 284 web unit tests, 37 theme checks and
+326 browser cases passed. Hosted CI was skipped by owner request through merge.
+
+Local verification used synthetic data. The missing-template tests initially
+failed. New stale-tab, storage failure and sync revision cases also reproduced
+the draft problems before their fixes. Verified with the focused Vitest and
+Playwright suites, then the production Chrome bundle at phone, tablet, wall
+and desktop sizes. Keyboard and automated accessibility checks covered both
+light and dark. Household data and camera playback are outside these checks.
+
 ### UI-07 Dashboard undo
 
 Select **Undo** beside **Edit widgets** on Overview or Settings. The label
