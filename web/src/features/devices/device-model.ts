@@ -135,6 +135,11 @@ export function favoriteEntities(
 	return entities.filter((entity) => starred.has(favoriteKey(entity)));
 }
 
+/** Keep inventory counts, filters and the state badge consistent. */
+export function isUnavailable(entity: DeviceEntity): boolean {
+	return entity.value.trim().toLowerCase() === "unavailable";
+}
+
 export function filterEntities(
 	entities: readonly DeviceEntity[],
 	filter: DeviceFilter,
@@ -150,7 +155,7 @@ export function filterEntities(
 					.includes(query)) &&
 			(!filter.group || entity.group === filter.group) &&
 			(!filter.favoritesOnly || starred.has(favoriteKey(entity))) &&
-			(!filter.unavailableOnly || entity.value.trim() === "unavailable"),
+			(!filter.unavailableOnly || isUnavailable(entity)),
 	);
 }
 
@@ -166,9 +171,7 @@ export function categoryOptions(
 export function equipmentSummary(
 	entities: readonly DeviceEntity[],
 ): CardSummary {
-	const missing = entities.filter(
-		(entity) => entity.value.trim().toLowerCase() === "unavailable",
-	).length;
+	const missing = entities.filter(isUnavailable).length;
 	return {
 		total: `${entities.length} ${entities.length === 1 ? "state" : "states"}`,
 		detail: missing ? `${missing} unavailable` : "None marked unavailable",

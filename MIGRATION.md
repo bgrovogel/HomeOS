@@ -156,6 +156,14 @@ Regression checks cover unauthorized changes, stale updates, catalog filtering, 
 
 The first API test reproduced a one-hour cookie and the browser test lacked a trust option. After the change the restart test advanced time by 15 days, reopened the host without an enrollment code and verified household isolation, proof checks and durable removal. A synthetic persistent Chrome profile survived a browser and API restart, lost its wall in a second tab on removal, and stayed unpaired after another restart. Local npm test and Verify.ps1 passed with 227 Playwright checks. Review found a race when a second tab used an invalid code. A delayed denial test reproduced it. The browser now publishes its grant after acceptance and clears only a matching revoked proof. All seven browser setup checks passed. This exercise covers browser and service restarts on Windows. The physical Pi gate remains open.
 
+### MIG-15 Home Assistant inventory in Settings
+
+Settings → Home Assistant uses the current device feed to show reported states, counts by category and the unavailable total. A favorite opens a name search and Review unavailable opens the availability filter. Both apply to one visit. No new provider calls, identifiers, persistence or permissions. A failed HomeOS read offers a status retry. A provider sync failure labels retained readings and relies on the existing automatic monitor. A successful empty response, disconnected account and unreadable link have separate outcomes.
+
+The first browser checks failed on missing counts and unavailable status. A mixed-case sample also failed the old filter while the Overview total counted it. Regressions cover those cases with synthetic responses, recovery from an initial outage, polling, empty results, account loss and normal navigation after a filtered visit. The hashed build passed touch and overflow checks at 390, 800, 1024 and 1280 CSS pixels and automated accessibility checks on phone and desktop. This verifies the software path. Keep the paired inventory, actual provider outage and physical station rehearsal open.
+
+On Windows, npm.cmd test and ./Verify.ps1 passed locally with 747 .NET tests, 95.49% Core mutation, 288 web unit tests, 37 theme checks and 340 Playwright cases. Windows skipped three symlink tests because this account lacks permission. Angular reported the existing 245.47 kB main bundle against its 220 kB warning threshold. Chrome also verified the initial read failure, retry and automatic recovery on the isolated release build.
+
 ### UI-08 Display layout lock
 
 Opt in per browser from Overview or Settings. Dashboard selection, accessibility settings and normal widget use stay available. Layout editors close on lock. Only the preference persists across reloads. Temporary editing ends on manual relock, hiding the page or five idle minutes. Other paired screens keep their own preferences. No change to authorization, sync contracts or household records.

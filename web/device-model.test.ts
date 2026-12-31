@@ -287,6 +287,29 @@ describe("device filters", () => {
 });
 
 describe("overview device cards", () => {
+	test("unavailable counts agree with the review filter regardless of capitalization", () => {
+		// Arrange
+		const states = entities.map((entity) => ({
+			...entity,
+			value: " Unavailable ",
+		}));
+		// Act
+		const summary = equipmentSummary(states);
+		const filtered = filterEntities(
+			states,
+			{ ...everything, unavailableOnly: true },
+			[],
+		);
+		// Assert
+		expect(summary.detail, "The summary reports all unavailable states").toBe(
+			"5 unavailable",
+		);
+		expect(
+			filtered,
+			"The shortcut finds every reported unavailable state",
+		).toEqual(states);
+	});
+
 	test("device states count unavailable entities like the legacy card", () => {
 		// Arrange
 		const one = entities.slice(1, 2);

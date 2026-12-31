@@ -65,3 +65,38 @@ summary {
 	height: var(--hos-touch-dense);
 	accent-color: var(--hos-accent);
 }
+.inventory {
+	padding: var(--hos-space-3);
+	border-radius: var(--hos-radius-lg);
+	background: var(--hos-surface-raised);
+	overflow-wrap: anywhere;
+}
+.totals,
+dl div {
+	display: flex;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: var(--hos-space-2);
+}
+.inventory summary::after {
+	content: "+";
+	margin-inline-start: auto;
+}
+.inventory details[open] summary::after {
+	content: "−";
+}
+.inventory dl,
+dd {
+	margin: 0;
+}
+.inventory dl div {
+	padding-block: var(--hos-space-2);
+	border-top: 1px solid var(--hos-border);
+}
+.inventory .actions {
+	margin-top: var(--hos-space-2);
+}
+dd {
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}

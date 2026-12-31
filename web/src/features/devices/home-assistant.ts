@@ -3,7 +3,13 @@ import { Button } from "../../shared/ui/button";
 import { Field } from "../../shared/ui/field";
 import { StatusMessage } from "../../shared/ui/status-message";
 import { DeviceFeed } from "./device-feed";
-import { connectionText, statusText } from "./device-model";
+import {
+	categoryOptions,
+	connectionText,
+	equipmentSummary,
+	isUnavailable,
+	statusText,
+} from "./device-model";
 
 const results: Record<string, string> = {
 	linked: "Account linked. Check the refresh status below.",
@@ -24,12 +30,41 @@ export class HomeAssistant {
 	protected readonly result = signal(this.takeResult());
 	protected readonly status = computed(() => {
 		const snapshot = this.feed.snapshot();
-		return snapshot ? statusText(snapshot) : "Checking…";
+		if (snapshot) return statusText(snapshot);
+		return this.feed.unreachable() ? "Status unavailable" : "Checking…";
 	});
 	protected readonly connection = computed(() => {
 		const snapshot = this.feed.snapshot();
 		return snapshot ? connectionText(snapshot) : "";
 	});
+	protected readonly inventory = computed(() => {
+		const snapshot = this.feed.snapshot();
+		if (
+			!snapshot ||
+			snapshot.status === "disconnected" ||
+			snapshot.status === "relink"
+		)
+			return null;
+		const states = snapshot.entities;
+		if (!states.length && snapshot.status !== "updated") return null;
+		return {
+			summary: equipmentSummary(states),
+			categories: categoryOptions(states),
+			missing: states.some(isUnavailable),
+			cached: this.feed.unreachable() || snapshot.status !== "updated",
+		};
+	});
+	protected readonly retrying = signal(false);
+
+	protected async retry() {
+		if (this.retrying()) return;
+		this.retrying.set(true);
+		try {
+			await this.feed.refresh();
+		} finally {
+			this.retrying.set(false);
+		}
+	}
 	protected readonly accountLinked = computed(
 		() => this.feed.snapshot()?.connectionMethod === "account",
 	);
