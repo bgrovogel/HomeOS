@@ -1,0 +1,5 @@
+<form (submit)="$event.preventDefault(); preview(day.value)">
+ <hos-field label="Reference date" controlId="preview-date{{suffix()}}"><input id="preview-date{{suffix()}}" #day required type="date" [disabled]="busy()" /></hos-field>
+ <hos-button type="submit" variant="primary" [disabled]="busy()">Preview dates</hos-button>
+ </form>
+ <output aria-live="polite">{{ message() }}</output>

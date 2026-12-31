@@ -4,6 +4,7 @@ import {
 	DestroyRef,
 	inject,
 	input,
+	linkedSignal,
 	output,
 	signal,
 } from "@angular/core";
@@ -12,6 +13,10 @@ import { Button } from "../../shared/ui/button";
 import { Field } from "../../shared/ui/field";
 import { Icon } from "../../shared/ui/icon";
 import type { WidgetContent } from "../../shared/ui/widget-content";
+import {
+	browserPreferences,
+	type WidgetPreferences,
+} from "../../shared/ui/widget-preferences";
 import { watchCameraTrust } from "./camera-pilot-proof";
 import {
 	type CameraShortcut,
@@ -28,10 +33,10 @@ import {
 const pinsKey = "homeos.cameraPilot.pins";
 const pinsShape = v.pipe(v.array(cameraKeyShape), v.maxLength(16));
 
-function loadPins() {
+function loadPins(storage: WidgetPreferences) {
 	try {
 		return new Set(
-			v.parse(pinsShape, JSON.parse(localStorage.getItem(pinsKey) ?? "[]")),
+			v.parse(pinsShape, JSON.parse(storage.getItem(pinsKey) ?? "[]")),
 		);
 	} catch {
 		return new Set<string>();
@@ -48,10 +53,19 @@ function loadPins() {
 export class CameraWidget {
 	/** Optional display preferences for the Overview instance. */
 	readonly widget = input<WidgetContent>();
+	/** Suffix for identifiers when a display contains multiple instances. */
+	readonly suffix = input("");
+	/** Optional preferences isolated to this dashboard and widget copy. */
+	readonly preferences = input<WidgetPreferences>();
+
 	/** Requests that the Cameras view open this approved camera. */
 	readonly cameraSelected = output<CameraShortcut>();
-	protected readonly openMode = signal(readCameraOpenMode());
-	protected readonly pins = signal(loadPins());
+	protected readonly openMode = linkedSignal(() =>
+		readCameraOpenMode(this.preferences() ?? browserPreferences),
+	);
+	protected readonly pins = linkedSignal(() =>
+		loadPins(this.preferences() ?? browserPreferences),
+	);
 	protected readonly cameras = signal<PairedCamera[]>([]);
 	protected readonly pinned = computed(() =>
 		this.cameras().filter(({ key }) => this.pins().has(key)),
@@ -101,7 +115,7 @@ export class CameraWidget {
 		if (mode !== "live" && mode !== "snapshot") return;
 		this.openMode.set(mode);
 		try {
-			localStorage.setItem(openModeKey, mode);
+			(this.preferences() ?? browserPreferences).setItem(openModeKey, mode);
 		} catch {
 			this.temporary.set(true);
 		}
@@ -114,7 +128,10 @@ export class CameraWidget {
 		const bounded = new Set([...new Set([...visible, ...pins])].slice(0, 16));
 		this.pins.set(bounded);
 		try {
-			localStorage.setItem(pinsKey, JSON.stringify([...bounded]));
+			(this.preferences() ?? browserPreferences).setItem(
+				pinsKey,
+				JSON.stringify([...bounded]),
+			);
 		} catch {
 			this.temporary.set(true);
 		}

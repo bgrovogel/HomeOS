@@ -236,3 +236,64 @@ test("an unpaired Overview never loads saved camera media", async ({
 		"Saved pins must not trigger protected requests without tab pairing",
 	).toEqual([]);
 });
+
+test("camera widget copies retain distinct pins and open modes after reload", async ({
+	page,
+}) => {
+	// Arrange
+	await prepareCameraPins(page);
+	await page.route("**/api/**/cameras/*/snapshot", (route) =>
+		route.fulfill({ status: 503 }),
+	);
+	await page.goto("/#overview");
+	const original = page.getByRole("article", { name: "Cameras", exact: true });
+	const copy = page.getByRole("article", {
+		name: "Cameras copy 1",
+		exact: true,
+	});
+	await original.getByText("Choose cameras", { exact: true }).click();
+	await original.getByRole("checkbox", { name: "Yard" }).check();
+	await page.getByText("Display settings", { exact: true }).click();
+	await page.getByText("Widget appearance", { exact: true }).click();
+	await page
+		.getByLabel("Choose widget", { exact: true })
+		.selectOption({ label: "Cameras" });
+
+	// Act
+	await page
+		.getByRole("button", { name: "Duplicate widget", exact: true })
+		.click();
+	await copy.getByText("Choose cameras", { exact: true }).click();
+	await expect(
+		copy.getByRole("checkbox", { name: "Yard" }),
+		"The new instance starts with the current pins",
+	).toBeChecked();
+	await copy.getByRole("checkbox", { name: "Yard" }).uncheck();
+	await copy.getByRole("checkbox", { name: "Entry" }).check();
+	await copy.getByLabel("Open pinned cameras with").selectOption("snapshot");
+	await page.reload();
+
+	// Assert
+	await expect(
+		original.getByRole("link", { name: "Open Yard" }),
+		"The original keeps its pin",
+	).toBeVisible();
+	await expect(
+		copy.getByRole("link", { name: "Open Entry" }),
+		"The copy keeps its own pin",
+	).toBeVisible();
+	await expect(
+		copy.getByRole("link", { name: "Open Yard" }),
+		"Unpinning on the copy leaves no stale link",
+	).toHaveCount(0);
+	await original.getByText("Choose cameras", { exact: true }).click();
+	await copy.getByText("Choose cameras", { exact: true }).click();
+	await expect(
+		copy.getByLabel("Open pinned cameras with"),
+		"The copy remembers its opening mode",
+	).toHaveValue("snapshot");
+	await expect(
+		original.getByLabel("Open pinned cameras with"),
+		"The source keeps its previous opening mode",
+	).not.toHaveValue("snapshot");
+});

@@ -1,9 +1,9 @@
 <dialog
 	#dialog
-	aria-labelledby="edit-title"
+	aria-labelledby="edit-title{{suffix()}}"
 	(cancel)="$event.preventDefault(); close()"
 >
-	<h2 id="edit-title">{{ editing ? "Edit event" : "New event" }}</h2>
+	<h2 id="edit-title{{suffix()}}">{{ editing ? "Edit event" : "New event" }}</h2>
 	@if (demo) {
 		<p>Preview only. All changes reset when the preview server restarts.</p>
 	} @else {
@@ -12,9 +12,9 @@
 	@if (source(); as draft) {
 		<form #form (submit)="$event.preventDefault(); save(form)">
 			@if (draft.repeat !== "None") {
-				<hos-field label="Apply to" controlId="edit-scope">
+				<hos-field label="Apply to" controlId="edit-scope{{suffix()}}">
 					<select
-						id="edit-scope"
+						id="edit-scope{{suffix()}}"
 						#scope
 						(change)="single.set(scope.value === 'one')"
 					>
@@ -23,25 +23,25 @@
 					</select>
 				</hos-field>
 			}
-			<hos-field label="Event name" controlId="edit-name">
+			<hos-field label="Event name" controlId="edit-name{{suffix()}}">
 				<input
-					id="edit-name"
+					id="edit-name{{suffix()}}"
 					required
 					name="name"
 					maxlength="200"
 					[value]="draft.name"
 				/>
 			</hos-field>
-			<hos-field label="For" controlId="edit-person">
-				<select id="edit-person" name="person">
+			<hos-field label="For" controlId="edit-person{{suffix()}}">
+				<select id="edit-person{{suffix()}}" name="person">
 					@for (owner of owners(); track owner) {
 						<option [selected]="draft.person === owner">{{ owner }}</option>
 					}
 				</select>
 			</hos-field>
-			<hos-field label="Date" controlId="edit-day">
+			<hos-field label="Date" controlId="edit-day{{suffix()}}">
 				<input
-					id="edit-day"
+					id="edit-day{{suffix()}}"
 					name="day"
 					required
 					type="date"
@@ -50,26 +50,26 @@
 					[value]="single() ? occurrence() : draft.day"
 				/>
 			</hos-field>
-			<hos-field label="Start" controlId="edit-time">
+			<hos-field label="Start" controlId="edit-time{{suffix()}}">
 				<input
-					id="edit-time"
+					id="edit-time{{suffix()}}"
 					name="time"
 					type="time"
 					[value]="draft.time?.slice(0, 5) ?? ''"
 				/>
 			</hos-field>
-			<hos-field label="End" controlId="edit-end">
+			<hos-field label="End" controlId="edit-end{{suffix()}}">
 				<input
-					id="edit-end"
+					id="edit-end{{suffix()}}"
 					name="end"
 					type="time"
 					[value]="draft.end?.slice(0, 5) ?? ''"
 				/>
 			</hos-field>
 			@if (!single()) {
-				<hos-field label="Repeat" controlId="edit-repeat">
+				<hos-field label="Repeat" controlId="edit-repeat{{suffix()}}">
 					<select
-						id="edit-repeat"
+						id="edit-repeat{{suffix()}}"
 						#repeat
 						name="repeat"
 						(change)="frequency.set(repeat.value)"
@@ -80,9 +80,9 @@
 					</select>
 				</hos-field>
 				@if (frequency() !== "None") {
-					<hos-field label="Through" controlId="edit-until">
+					<hos-field label="Through" controlId="edit-until{{suffix()}}">
 						<input
-							id="edit-until"
+							id="edit-until{{suffix()}}"
 							name="until"
 							type="date"
 							[value]="draft.until ?? ''"
@@ -90,17 +90,17 @@
 					</hos-field>
 				}
 			}
-			<hos-field label="Location" controlId="edit-location">
+			<hos-field label="Location" controlId="edit-location{{suffix()}}">
 				<input
-					id="edit-location"
+					id="edit-location{{suffix()}}"
 					name="location"
 					maxlength="250"
 					[value]="draft.location ?? ''"
 				/>
 			</hos-field>
-			<hos-field label="Notes" controlId="edit-notes">
+			<hos-field label="Notes" controlId="edit-notes{{suffix()}}">
 				<textarea
-					id="edit-notes"
+					id="edit-notes{{suffix()}}"
 					name="notes"
 					maxlength="4000"
 					[value]="draft.notes ?? ''"

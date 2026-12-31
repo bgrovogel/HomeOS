@@ -168,7 +168,7 @@ Within each stage, take one user-visible improvement or defect at a time. Keep b
 - [x] UI-02 Give all widgets touch movement, keyboard ordering and independent width and height. [Overview layout checks](MIGRATION.md#ui-02-overview-widget-layout).
 - [x] UI-03 Offer shape, corner radius, spacing, typography, colors and density controls. [Appearance checks](MIGRATION.md#ui-03-widget-appearance).
 - [x] UI-04 Make headings, icons, shortcuts and visible actions editable. [Widget controls](MIGRATION.md#ui-04-widget-headings-and-controls).
-- [ ] UI-05 Create multiple named dashboards and duplicate widgets with independent settings
+- [x] UI-05 Create multiple named dashboards and duplicate widgets with independent settings. [Dashboard checks](MIGRATION.md#ui-05-named-dashboards-and-independent-widget-copies).
 - [ ] UI-06 Save layouts by screen and profile with optional sync between screens
 - [ ] UI-07 Add layout templates, preview, undo, reset, backup and restore
 - [ ] UI-08 Prevent accidental wall-screen edits with a layout lock

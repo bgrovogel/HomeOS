@@ -1,4 +1,4 @@
-<details class="display-settings">
+<details #widgetEditor class="display-settings">
  <summary>Widget appearance</summary>
  @if(current(); as panel){
   @if(currentStyle(); as style){
@@ -45,7 +45,19 @@
        </select>
       </hos-field>
      }
+     <div class="widget-actions">
+     <hos-button variant="primary" [disabled]="!canCopy()" (click)="confirmRemoval.set(null);duplicated.emit(panel)">Duplicate widget</hos-button>
      <hos-button (click)="reset(panel)">Reset widget style</hos-button>
+     @if(isCopy()){
+      @if(confirmRemoval()===panel){
+       <hos-button variant="danger" (click)="confirmRemoval.set(null); removed.emit(panel);widget.focus()">Confirm removal</hos-button>
+       <hos-button (click)="confirmRemoval.set(null)">Cancel removal</hos-button>
+      }@else{
+       <hos-button (click)="confirmRemoval.set(panel)">Remove copy</hos-button>
+      }
+     }
+     @if(!canCopy()){<p>Remove a copy to add another widget. This dashboard holds 24 widgets.</p>}
+     </div>
     </div>
    </div>
   }

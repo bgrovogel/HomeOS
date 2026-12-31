@@ -116,12 +116,15 @@
   }
  }
  @if(host?.calendar && (route() === 'overview' || route() === 'settings')){
-  <details class="view-customize">
+   <homeos-dashboards [layouts]="library" (editWidgets)="displayControls.open=true;appearance.openEditor()"/>
+<details class="view-customize">
    <summary>Panel order</summary>
-   <homeos-panel-order [panels]="panels()" [visible]="visible()" (moved)="movePanel($event.panel, $event.position)"/>
+ @for(boardId of [library.active().id]; track boardId){
+   <homeos-panel-order [panels]="panels()" [visible]="visible()" (moved)="library.move($event.panel, $event.position,panels())"/>
+ }
  </details>
  }
- <details class="display-settings" [hidden]="route() !== 'overview' && route() !== 'settings'">
+ <details #displayControls class="display-settings" [hidden]="route() !== 'overview' && route() !== 'settings'">
  <summary #displaySummary>
  <span>Display settings</span>
  @if(hiddenPanels().length){
@@ -160,30 +163,31 @@
  </select>
  </hos-field>
  <hos-field controlId="panel-spacing" label="Panel spacing">
- <select id="panel-spacing" #spacingOption (change)="setSpacing(spacingOption.value)">
+ <select id="panel-spacing" #spacingOption (change)="library.space(spacingOption.value)">
  @for(value of spacings; track value){<option [value]="value" [selected]="spacing() === value">{{value}}</option>}
  </select>
  </hos-field>
  </div>
- <homeos-panel-appearance [destinations]="destinations" [panels]="panels()" [visible]="visible()" [styles]="styles()" (changed)="setStyle($event.panel, $event.style)"/>
+ <homeos-panel-appearance #appearance [dashboardId]="library.active().id" [selection]="selectedWidget()?.name" (selectedPanel)="selectedPanel.set($event)" [canCopy]="library.canDuplicate()" [isCopy]="!!selectedWidget()?.copy" (duplicated)="duplicateWidget($event)" (removed)="removeWidget($event)" [destinations]="destinations" [panels]="panels()" [visible]="visible()" [styles]="styles()" (changed)="setStyle($event.panel, $event.style)"/>
  <fieldset class="preference-grid" aria-label="Overview panels">
- @for(panel of panels(); track panel){
+ @for(item of instances(); track item.identity){
+ @let panel=item.name;
  <div class="preference-item">
  <hos-field controlId="display-width-{{$index}}" label="{{panel}} width">
- <select id="display-width-{{$index}}" #widthOption [value]="widths()[panel]" (change)="setWidth(panel, widthOption.value)">
- <option value="full">Full</option>
- <option value="compact">Compact</option>
+ <select id="display-width-{{$index}}" #widthOption (change)="setWidth(panel, widthOption.value)">
+ <option value="full" [selected]="item.width === 'full'">Full</option>
+ <option value="compact" [selected]="item.width === 'compact'">Compact</option>
  </select>
  </hos-field>
  <hos-field controlId="display-height-{{$index}}" label="{{panel}} height">
- <select id="display-height-{{$index}}" #heightOption [value]="heights()[panel] ?? 'auto'" (change)="setHeight(panel, heightOption.value)">
- <option value="auto">Fit content</option>
- <option value="short">Short</option>
- <option value="tall">Tall</option>
+ <select id="display-height-{{$index}}" #heightOption (change)="setHeight(panel, heightOption.value)">
+ <option value="auto" [selected]="item.height === 'auto'">Fit content</option>
+ <option value="short" [selected]="item.height === 'short'">Short</option>
+ <option value="tall" [selected]="item.height === 'tall'">Tall</option>
  </select>
  </hos-field>
  <label class="panel-visibility">
- <input #visibilityOption type="checkbox" [checked]="visible()[panel]" (change)="setVisible(panel, visibilityOption.checked)" />
+ <input #visibilityOption type="checkbox" [checked]="visible()[panel]" (change)="library.update(panel,{visible:visibilityOption.checked})" />
  Show {{panel}} on Overview
  </label>
  </div>
@@ -211,27 +215,32 @@
  @if(route() === 'overview' && hiddenPanels().length === panels().length){
  <p>No panels on Overview. Show a panel in Display settings.</p>
  }
+ @if(library.conflict()){
+ <p role="alert">Dashboards changed in another tab. Edits here are temporary. Reload to see the latest saved dashboards.</p>
+ }
  @if(temporary()){<p>Display settings apply until reload. Browser storage is unavailable.</p>}
- @for(panel of panels(); track panel){
- @let height = route() === 'overview' ? heights()[panel] : null;
+ @for(item of articles(); track item.identity){
+ @let panel=item.name;
+ @let type=item.type;
+ @let height = route() === 'overview' ? item.height : null;
  @let widget = route() === 'overview' ? styles()[panel] : undefined;
- <article [hidden]="!showsPanel(panel)" [attr.aria-label]="widget?.heading?.trim() || panel" [class.compact]="widths()[panel] === 'compact'"
+ <article [hidden]="!showsPanel(type,item.visible)" [attr.aria-label]="widget?.heading?.trim() || panel" [class.compact]="route()==='overview' && item.width === 'compact'"
   [attr.data-widget-style]="route() === 'overview' ? widgetTokens()[panel] : null" [attr.data-height]="height" [attr.tabindex]="height && height !== 'auto' ? 0 : null">
- @if(panel === 'Calendar'){<homeos-calendar [widget]="widget" [primaryHeading]="route() === 'calendar'" [refresh]="calendarVersion()"/>}
- @else if(panel === 'Cameras'){
- @if(showsPanel(panel)){
+ @if(type === 'Calendar'){<homeos-calendar [suffix]="item.suffix" [preferences]="route()==='overview' ? item.preferences : undefined" [widget]="widget" [primaryHeading]="route() === 'calendar'" [refresh]="calendarVersion()" (eventsChanged)="calendarVersion.update(refreshCalendar)"/>}
+ @else if(type === 'Cameras'){
+ @if(showsPanel(type,item.visible)){
  @defer (on immediate) {
- <homeos-camera-widget [widget]="widget" (cameraSelected)="selectedCamera.set($event)"/>
+ <homeos-camera-widget [suffix]="item.suffix" [preferences]="item.preferences" [widget]="widget" (cameraSelected)="selectedCamera.set($event)"/>
  } @placeholder { <h2>Cameras</h2> }
  }
  }
- @else if(cardKind(panel); as kind){
- @if(showsPanel(panel)){
+ @else if(cardKind(type); as kind){
+ @if(showsPanel(type,item.visible)){
  <homeos-overview-card [widget]="widget" [kind]="kind" />
  }
  }
- @else if(deviceKind(panel); as kind){
- @if(showsPanel(panel)){
+ @else if(deviceKind(type); as kind){
+ @if(showsPanel(type,item.visible)){
  <homeos-device-summary [widget]="widget" [kind]="kind" />
  }
  }
@@ -239,11 +248,7 @@
  @if(route() === 'overview'){<h2>@if(widget?.icon; as icon){<hos-icon [name]="icon"/> }{{widget?.heading?.trim() || 'Import preview'}}</h2>}@else{<h1>Import preview</h1>}
  <p>See the 7 days before and 92 days after a date. This preview does not connect to your calendar.</p>
  @if(widget?.action !== 'hide'){
- <form (submit)="$event.preventDefault(); preview(day.value)">
- <hos-field label="Reference date" controlId="preview-date"><input id="preview-date" #day required type="date" [disabled]="busy()" /></hos-field>
- <hos-button type="submit" variant="primary" [disabled]="busy()">Preview dates</hos-button>
- </form>
- <output aria-live="polite">{{ message() }}</output>
+ <homeos-import-preview [suffix]="item.suffix"/>
  }
  @if(host){
  @if(route() !== 'overview'){<p>{{host.profile}} mode</p>}

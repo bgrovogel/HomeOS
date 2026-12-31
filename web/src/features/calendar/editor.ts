@@ -3,6 +3,7 @@ import {
 	computed,
 	type ElementRef,
 	inject,
+	input,
 	output,
 	signal,
 	viewChild,
@@ -20,6 +21,8 @@ const collection = "/api/v1/calendar/appointments";
 	styleUrl: "./editor.css",
 })
 export class Editor {
+	/** Matches each dialog label to its own calendar instance. */
+	readonly suffix = input("");
 	private readonly people = inject(profileOwners);
 	protected readonly owners = computed(() => ["Family", ...this.people()]);
 	protected readonly demo = inject(hosting)?.profile === "Development";
