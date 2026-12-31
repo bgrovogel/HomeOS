@@ -3,6 +3,7 @@ import {
 	ChangeDetectorRef,
 	Component,
 	computed,
+	DestroyRef,
 	effect,
 	Injector,
 	inject,
@@ -37,13 +38,13 @@ import { House } from "./src/features/house/house";
 import { Meals } from "./src/features/meals/meals";
 import { DashboardPicker } from "./src/features/overview/dashboard-picker";
 import {
-	Dashboards,
 	dashboardPanels,
 	type Panel,
 	panelName,
 	scaleOptions,
 	spacingOptions,
 } from "./src/features/overview/dashboards";
+import { DisplayLayouts } from "./src/features/overview/display-layouts";
 import { OverviewCard } from "./src/features/overview/overview-card";
 import { PanelAppearance } from "./src/features/overview/panel-appearance";
 import { PanelOrder } from "./src/features/overview/panel-order";
@@ -281,7 +282,7 @@ class CalendarPreview {
 			? panel !== "Cameras" || this.localCameras
 			: panel === "Import preview",
 	);
-	protected readonly library = new Dashboards(
+	protected readonly displayLayouts = new DisplayLayouts(
 		(key) => (this.host?.calendar ? this.readSetting(key) : null),
 		(key, value) => this.saveSetting(key, value),
 		{
@@ -292,7 +293,11 @@ class CalendarPreview {
 			],
 			Cameras: ["homeos.cameraPilot.pins", "homeos.cameraPilot.openMode"],
 		},
+		inject(DestroyRef),
 	);
+	protected get library() {
+		return this.displayLayouts.current();
+	}
 	protected readonly instances = computed(() => {
 		const board = this.library.active();
 		return board.tiles
@@ -301,7 +306,7 @@ class CalendarPreview {
 				...tile,
 				visible: this.host?.calendar ? tile.visible : true,
 				name: panelName(tile),
-				identity: `${board.id}:${panelName(tile)}`,
+				identity: `${this.displayLayouts.scope()}:${board.id}:${panelName(tile)}`,
 				suffix: tile.copy ? `-copy-${tile.copy}` : "",
 				preferences: this.library.preferences(tile),
 			}));

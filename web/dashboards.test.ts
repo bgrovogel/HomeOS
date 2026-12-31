@@ -13,6 +13,37 @@ function display(settings = new Map<string, string>()) {
 }
 
 describe("display-local dashboards", () => {
+	it("keeps widget filters on the screen across shared revisions", () => {
+		// Arrange
+		const layouts = new Dashboards(
+			() => null,
+			() => true,
+			{ Calendar: ["period"] },
+			false,
+		);
+		const calendar = layouts
+			.active()
+			.tiles.find((tile) => tile.type === "Calendar");
+		if (!calendar) throw Error("Missing calendar");
+		layouts.preferences(calendar)?.setItem("period", "demo");
+
+		// Act
+		const shared = layouts.share();
+		layouts.receive(layouts.prepare(shared));
+		const current = layouts
+			.active()
+			.tiles.find((tile) => tile.type === "Calendar");
+
+		// Assert
+		expect(
+			JSON.stringify(shared),
+			"The wire format excludes all browser preference keys",
+		).not.toContain("preferences");
+		expect(
+			current?.preferences["period"],
+			"A matching widget keeps its local selection",
+		).toBe("demo");
+	});
 	it("keeps the last usable legacy layout when a snapshot has conflicting identities", () => {
 		// Arrange
 		const damaged = JSON.stringify({

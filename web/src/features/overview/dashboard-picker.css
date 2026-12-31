@@ -89,3 +89,33 @@ details[open] {
 		margin: 0;
 	}
 }
+.profile-settings,
+.sync-line,
+.sync-controls {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--hos-space-3);
+}
+.profile-settings {
+	padding-block: var(--hos-space-3);
+	border-block-end: 1px solid var(--hos-border);
+	margin-block-end: var(--hos-space-3);
+}
+.profile-settings > * {
+	flex: 1 1 14rem;
+	min-width: 0;
+}
+small {
+	display: block;
+	font-size: var(--hos-font-size-sm);
+	color: var(--hos-text-muted);
+}
+.sync-controls small,
+.sync-controls p {
+	flex-basis: 100%;
+}
+.sync-line {
+	padding: var(--hos-space-3);
+	font-size: var(--hos-font-size-sm);
+}

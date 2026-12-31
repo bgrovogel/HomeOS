@@ -156,6 +156,46 @@ Regression checks cover unauthorized changes, stale updates, catalog filtering, 
 
 The first API test reproduced a one-hour cookie and the browser test lacked a trust option. After the change the restart test advanced time by 15 days, reopened the host without an enrollment code and verified household isolation, proof checks and durable removal. A synthetic persistent Chrome profile survived a browser and API restart, lost its wall in a second tab on removal, and stayed unpaired after another restart. Local npm test and Verify.ps1 passed with 227 Playwright checks. Review found a race when a second tab used an invalid code. A delayed denial test reproduced it. The browser now publishes its grant after acceptance and clears only a matching revoked proof. All seven browser setup checks passed. This exercise covers browser and service restarts on Windows. The physical Pi gate remains open.
 
+### UI-06 Display and profile layouts
+
+Open **Manage dashboards → Layout profile** on Overview or Settings.
+**This display** keeps the existing browser collection. A household profile
+starts with its own Overview. Changing the profile selects a dashboard
+collection, and the display remembers the last selection. Profiles organize
+layouts. Anyone using the paired browser keeps the same household access.
+
+1. Create a dashboard in one profile. Switch back to This display and reload.
+   Check both selections separately. Renaming a person retains their layouts.
+2. For optional sharing, select the profile, choose **Set up sync** and review
+   what will be shared. Choose **Share layouts** to publish the first collection
+   or **Use shared layouts** to open the existing one on another display.
+   The hub stores dashboard names, headings, layout, spacing and widget styles.
+   All paired displays in the household can read and edit the shared version.
+   Calendar filters, pins, camera permissions and the active board stay local.
+3. Change a heading. Use **Sync now** on another linked display, or allow
+   about 15 seconds for polling. Network failures retry in about 30 seconds.
+   A linked edit is queued in browser storage before transmission. On a conflict,
+   **Use hub version** replaces the local draft. **Pause and return to private**
+   retains unsent edits separately. **Resume saved edits** rechecks the revision.
+4. **Stop syncing** returns to the original private layouts on that display.
+   The shared collection stays on the hub. Removing the household profile
+   removes its hub layouts. Browser storage is scoped to the installation,
+   paired screen and profile. Clearing site data loses private and pending edits.
+
+Local `npm test` passed. The local `Verify.ps1` checks passed in separate
+runs for tools, .NET and web, including 747 .NET tests (3 symlink checks
+skipped on Windows), 271 web unit tests, 37 theme checks and 319 browser
+tests. A production Chrome smoke check covered desktop and narrow screens,
+offline reload, pausing an edit and explicit conflict resolution with synthetic
+data. Physical wall-panel testing remains open. The owner requested skipping
+hosted CI for this change through merge.
+
+Local regression checks cover profile switching, reload, stale revisions,
+two displays, cross-tab disconnect, widget preference isolation, API validation,
+household separation, profile rename and removal. Roll back the API and web
+bundle together. The earlier app ignores shared layouts and profile-specific
+browser keys. The original display collection remains available.
+
 ### UI-05 Named dashboards and independent widget copies
 
 On **Overview** or **Settings**, use **Active dashboard** to switch layouts.
@@ -185,8 +225,7 @@ the current dashboard and returns display zoom to 100%.
 
 The browser uses local storage. A temporary-storage message means changes
 last until reload. If a second tab saved another version, reload the older tab
-to see the saved dashboards. Profile and cross-display synchronization are
-tracked in UI-06.
+to see the saved dashboards. See [UI-06](#ui-06-display-and-profile-layouts) for profile layouts and optional sharing.
 
 Local verification covered existing layout preferences, switch and reload,
 independent Calendar and camera controls, stale tabs, hidden widgets, blocked

@@ -116,10 +116,10 @@
   }
  }
  @if(host?.calendar && (route() === 'overview' || route() === 'settings')){
-   <homeos-dashboards [layouts]="library" (editWidgets)="displayControls.open=true;appearance.openEditor()"/>
+   <homeos-dashboards [display]="displayLayouts" [layouts]="library" (editWidgets)="displayControls.open=true;appearance.openEditor()"/>
 <details class="view-customize">
    <summary>Panel order</summary>
- @for(boardId of [library.active().id]; track boardId){
+ @for(boardId of [library.active().id]; track displayLayouts.scope()+boardId){
    <homeos-panel-order [panels]="panels()" [visible]="visible()" (moved)="library.move($event.panel, $event.position,panels())"/>
  }
  </details>
@@ -168,7 +168,7 @@
  </select>
  </hos-field>
  </div>
- <homeos-panel-appearance #appearance [dashboardId]="library.active().id" [selection]="selectedWidget()?.name" (selectedPanel)="selectedPanel.set($event)" [canCopy]="library.canDuplicate()" [isCopy]="!!selectedWidget()?.copy" (duplicated)="duplicateWidget($event)" (removed)="removeWidget($event)" [destinations]="destinations" [panels]="panels()" [visible]="visible()" [styles]="styles()" (changed)="setStyle($event.panel, $event.style)"/>
+ <homeos-panel-appearance #appearance [dashboardId]="displayLayouts.editorKey()" [selection]="selectedWidget()?.name" (selectedPanel)="selectedPanel.set($event)" [canCopy]="library.canDuplicate()" [isCopy]="!!selectedWidget()?.copy" (duplicated)="duplicateWidget($event)" (removed)="removeWidget($event)" [destinations]="destinations" [panels]="panels()" [visible]="visible()" [styles]="styles()" (changed)="setStyle($event.panel, $event.style)"/>
  <fieldset class="preference-grid" aria-label="Overview panels">
  @for(item of instances(); track item.identity){
  @let panel=item.name;

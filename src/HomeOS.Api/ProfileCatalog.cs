@@ -64,6 +64,7 @@ internal sealed class ProfileCatalog(HostingProfile profile)
         string next = replacement ?? "Family";
         CalendarOwnership.Transfer(connection, transaction, profile.Household, member.Name, next);
         StagedProfileReferences.Transfer(sections, transaction, member.Name, next, replacement is null);
+        if (replacement is null) DashboardLayoutEndpoints.Forget(sections, transaction, member.Id);
         transaction.Commit();
         return ProfileChange.Saved;
     }
@@ -132,7 +133,7 @@ internal sealed class ProfileCatalog(HostingProfile profile)
     private static bool HasPhoto(JsonArray records, string name) =>
         ProfilePhoto.Decode(Text(Record(records, name)?["photo"])) is not null;
 
-    private ProfileSummary[] Read(HouseholdSections sections, SqliteTransaction transaction)
+    internal ProfileSummary[] Read(HouseholdSections sections, SqliteTransaction transaction)
     {
         string[] names = ReadNames(sections.Read("people", transaction)?.Payload, profile.Samples);
         JsonArray records = ReadRecords(sections, transaction);
