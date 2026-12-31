@@ -1,0 +1,37 @@
+@let library=layouts();
+@let hub=display();
+@let count=library.boards().length;
+<h3>Dashboard backup</h3>
+<p>Save all dashboards in <strong>{{hub.label()}}</strong>, including names, widget headings, order, size and appearance. The file is plain text. Keep it private.</p>
+<small>Camera pins, filters, access, device zoom and sync settings stay on this display.</small>
+<div class="buttons">
+ <hos-button variant="primary" (click)="download()">Download backup</hos-button>
+ <hos-button variant="ghost" (click)="closed.emit()">Close backup</hos-button>
+</div>
+<label for="layout-archive">Choose backup file</label>
+<input id="layout-archive" type="file" #source accept=".json,application/json" (change)="inspect(source)" />
+@if(error()){<p role="alert">{{error()}}</p>}
+@if(reading()){<p role="status">Checking layouts…</p>}
+@if(preview();as plan){
+ <div class="review" aria-live="polite">
+  <h3>Restore preview</h3>
+  <p>From this file</p>
+  <ul>
+   @for(board of incoming();track board.id){
+    <li><b>{{board.name}}</b> · {{board.shown}} of {{board.total}} widgets enabled @if(board.id===plan.active){<small>Opens first</small>}</li>
+   }
+  </ul>
+  <p>Current dashboards</p>
+  <ul>@for(board of library.boards();track board.id){<li>{{board.name}}</li>}</ul>
+  <p>@if(hub.linked()){This replaces the shared collection for <strong>{{hub.label()}}</strong> on all linked displays.}@else{Only the selected collection on this display changes.} Other profiles keep their dashboards.</p>
+  <small>Download the current version first to keep a copy. You can undo a restore in this tab.</small>
+  @if(blocked()){<p role="status">{{blocked()}}</p>}
+  <label class="consent"><input type="checkbox" #consent [disabled]="!!blocked()" [checked]="confirmed()" (change)="confirmed.set(consent.checked)" />
+    Replace {{count}} {{count===1?'dashboard':'dashboards'}} for {{hub.label()}}{{hub.linked()?' on all linked displays':''}}
+  </label>
+  <div class="buttons">
+   <hos-button variant="danger" [disabled]="!confirmed() || !!blocked()" (click)="restore()">Restore dashboards</hos-button>
+   <hos-button (click)="cancel();source.value='';source.focus()">Cancel restore</hos-button>
+  </div>
+ </div>
+}

@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { routes } from "../dashboard-routes";
+import { routes } from "../src/shared/shell/dashboard-routes";
 import { expect, test } from "./fixtures";
 
 for (const route of routes) {

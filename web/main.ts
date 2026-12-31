@@ -14,7 +14,6 @@ import {
 	createApplication,
 	Title,
 } from "@angular/platform-browser";
-import { routes } from "./dashboard-routes";
 import { hosting, profileOwners, readHosting } from "./src/core/hosting";
 import { whileVisible } from "./src/core/live";
 import { ThemeService } from "./src/core/theme/theme.service";
@@ -56,6 +55,7 @@ import {
 import { Profiles } from "./src/features/profiles/profiles";
 import { Rewards } from "./src/features/rewards/rewards";
 import { AppShell } from "./src/shared/shell/app-shell";
+import { routes } from "./src/shared/shell/dashboard-routes";
 import { Button } from "./src/shared/ui/button";
 import { Field } from "./src/shared/ui/field";
 import { Icon } from "./src/shared/ui/icon";

@@ -1,4 +1,4 @@
-import { routes } from "../dashboard-routes";
+import { routes } from "../src/shared/shell/dashboard-routes";
 import { expect, test } from "./fixtures";
 
 test("Quick add only offers destinations available on this host", async ({

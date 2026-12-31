@@ -13,7 +13,7 @@
   <hos-button (click)="editWidgets.emit()">Edit widgets</hos-button>
   <hos-button variant="ghost" [disabled]="!library.undoLabel() || library.conflict() || library.recovered() || hub.collision()" (click)="undo(picker)">Undo{{library.undoLabel() ? ' ' + library.undoLabel() : ''}}</hos-button>
  </div>
- <details #manager (toggle)="manager.open?hub.identify():browsing.set(false)">
+ <details #manager (toggle)="manager.open?hub.identify():closeTools()">
   <summary>Manage dashboards</summary>
   <div class="profile-settings">
    @if(hub.directory();as directory){
@@ -65,7 +65,7 @@
     <hos-button [disabled]="hub.busy()" (click)="hub.identify()">Retry profiles</hos-button>
    }
   </div>
-  <button class="browse" type="button" #launcher [attr.aria-expanded]="browsing()" (click)="browsing.set(!browsing());confirming.set(false);error.set('')">
+  <button class="browse" type="button" #launcher [attr.aria-expanded]="browsing()" (click)="browsing.set(!browsing());backupOpen.set(false);confirming.set(false);error.set('')">
     <span>Layout templates</span><span aria-hidden="true">{{browsing()?'−':'+'}}</span>
   </button>
   @if(browsing()){
@@ -75,7 +75,18 @@
    }@placeholder{<p role="status">Loading templates…</p>}
    @error{<p role="alert">Templates could not load. Refresh this page to retry.</p>}
   }
-  <div [hidden]="browsing()">
+  <button type="button" class="browse" #transfer [attr.aria-expanded]="backupOpen()" (click)="backupOpen.set(!backupOpen());browsing.set(false);confirming.set(false);error.set('')">
+    <span>Backup and restore</span><span aria-hidden="true">{{backupOpen()?'−':'+'}}</span>
+  </button>
+  @if(backupOpen()){
+   @defer (on immediate){
+    @for(context of [reviewScope()];track context){
+     <homeos-layout-backup [layouts]="library" [display]="hub" (restored)="openCreated(title,manager,picker)" (closed)="backupOpen.set(false);transfer.focus()"/>
+    }
+   }@placeholder{<p role="status">Loading backup tools…</p>}
+   @error{<p role="alert">Backup tools could not load. Refresh this page to retry.</p>}
+  }
+  <div [hidden]="browsing()||backupOpen()">
   <p>New starts with the default widgets. Copy keeps the current layout and settings.</p>
   <div class="manage">
    <hos-field controlId="dashboard-name" label="Dashboard name">
