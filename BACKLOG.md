@@ -164,6 +164,12 @@ Within each stage, take one user-visible improvement or defect at a time. Keep b
 
 ## One interface and no-code customization
 
+Design for a shared family display first. A person walking past should be able
+to see what comes next, whose turn it is and what needs attention. Give common
+tasks large controls that work without a keyboard. Let each room or family
+member choose the information that matters there. Keep setup and editing
+out of the everyday view, and let people try changes before sharing them.
+
 - [x] UI-01 Audit every page for consistent navigation, back behavior, dialogs and visual hierarchy. [Navigation checks](MIGRATION.md#ui-01-navigation-and-page-hierarchy).
 - [x] UI-02 Give all widgets touch movement, keyboard ordering and independent width and height. [Overview layout checks](MIGRATION.md#ui-02-overview-widget-layout).
 - [x] UI-03 Offer shape, corner radius, spacing, typography, colors and density controls. [Appearance checks](MIGRATION.md#ui-03-widget-appearance).
@@ -172,6 +178,7 @@ Within each stage, take one user-visible improvement or defect at a time. Keep b
 - [x] UI-06 Save layouts by screen and profile with optional sync between screens. [Profile layout checks](MIGRATION.md#ui-06-display-and-profile-layouts).
 - [ ] UI-07 Add layout templates, preview, undo, reset, backup and restore
   - [x] [Undo dashboard edits](MIGRATION.md#ui-07-dashboard-undo) on the active display, including shared layouts.
+  - [x] [Preview starter templates](MIGRATION.md#ui-07-layout-templates-and-preview) before creating a separate dashboard.
 - [ ] UI-08 Prevent accidental wall-screen edits with a layout lock
 - [x] UI-09 [#152](https://github.com/bgrovogel/HomeOS/pull/152) Keep hidden widgets discoverable and recoverable. [Checks](MIGRATION.md#ui-09-hidden-overview-panels).
 - [x] UI-10 Test phone, tablet, portrait wall display and desktop layouts at large text sizes. [Checks](MIGRATION.md#ui-10-large-text).

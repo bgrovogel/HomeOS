@@ -116,7 +116,7 @@
   }
  }
  @if(host?.calendar && (route() === 'overview' || route() === 'settings')){
-   <homeos-dashboards [display]="displayLayouts" [layouts]="library" (undoEdit)="undoLayout()" (editWidgets)="displayControls.open=true;appearance.openEditor()"/>
+   <homeos-dashboards [display]="displayLayouts" [layouts]="library" [panels]="choices" (undoEdit)="undoLayout()" (editWidgets)="displayControls.open=true;appearance.openEditor()"/>
 <details class="view-customize">
    <summary>Panel order</summary>
  @for(boardId of [library.active().id]; track displayLayouts.scope()+boardId){

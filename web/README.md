@@ -12,6 +12,12 @@ Use **Edit widgets → Choose widget → Duplicate widget** to create a second
 instance. The editor selects the new copy. Set a heading and icon for it,
 then adjust its size under Display settings and move it in Panel order.
 
+Open **Manage dashboards → Layout templates** to try a family, kitchen or
+kids’ routine layout. A display with camera support also offers Home watch.
+Select a starter to see widget order and sizes. Choose **Create from template**
+to open a new dashboard. **Cancel preview** keeps your existing layout.
+[Screen and sync behavior](../MIGRATION.md#ui-07-layout-templates-and-preview).
+
 Choose **Undo** next to **Edit widgets** to reverse the last layout edit.
 You can step back through 20 edits in the current tab. Switch dashboards or
 profiles or reload to clear that history. [Shared screens and recovery](../MIGRATION.md#ui-07-dashboard-undo).
