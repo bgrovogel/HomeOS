@@ -2,10 +2,12 @@ import {
 	ChangeDetectorRef,
 	Component,
 	computed,
+	type ElementRef,
 	inject,
 	input,
+	linkedSignal,
 	output,
-	signal,
+	viewChild,
 } from "@angular/core";
 import { Button } from "../../shared/ui/button";
 import { Field } from "../../shared/ui/field";
@@ -49,10 +51,27 @@ export class PanelAppearance<T extends string> {
 		...option,
 		entries: Object.entries(option.choices),
 	}));
-	protected readonly selected = signal<T | null>(null);
+	/** Selection belongs to the dashboard editor, including newly created copies. */
+	readonly selection = input<T>();
+	/** Active layout identity for widget-scoped confirmations. */
+	readonly dashboardId = input.required<number>();
+	/** Notify the display when the user changes the active widget. */
+	readonly selectedPanel = output<T>();
+	/** Whether this layout can accept another widget. */
+	readonly canCopy = input(false);
+	/** Only surplus instances can be removed from the layout. */
+	readonly isCopy = input(false);
+	/** Insert an independent widget after the selected one. */
+	readonly duplicated = output<T>();
+	/** Forget the selected copy without touching its source. */
+	readonly removed = output<T>();
+	protected readonly confirmRemoval = linkedSignal<number, T | null>({
+		source: this.dashboardId,
+		computation: () => null,
+	});
 	protected readonly current = computed(
 		() =>
-			this.selected() ??
+			this.selection() ??
 			this.panels().find((panel) => this.visible()[panel]) ??
 			this.panels()[0],
 	);
@@ -62,7 +81,7 @@ export class PanelAppearance<T extends string> {
 	});
 	protected readonly tokens = styleTokens;
 	protected readonly actionHint = computed(() => {
-		switch (this.current()) {
+		switch (this.current()?.replace(/ copy [0-9]+$/, "")) {
 			case "Calendar":
 				return "New event";
 			case "Cameras":
@@ -74,10 +93,19 @@ export class PanelAppearance<T extends string> {
 		}
 	});
 
+	private readonly editor =
+		viewChild.required<ElementRef<HTMLDetailsElement>>("widgetEditor");
+	private readonly picker = viewChild<ElementRef<HTMLSelectElement>>("widget");
+	/** Open the appearance controls and move keyboard focus to the widget selector. */
+	openEditor() {
+		this.editor().nativeElement.open = true;
+		this.picker()?.nativeElement.focus();
+	}
 	protected choose(value: string) {
 		const panel = this.panels().find((name) => name === value);
 		if (panel) {
-			this.selected.set(panel);
+			this.confirmRemoval.set(null);
+			this.selectedPanel.emit(panel);
 			this.view.detectChanges();
 		}
 	}

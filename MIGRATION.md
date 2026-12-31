@@ -156,6 +156,50 @@ Regression checks cover unauthorized changes, stale updates, catalog filtering, 
 
 The first API test reproduced a one-hour cookie and the browser test lacked a trust option. After the change the restart test advanced time by 15 days, reopened the host without an enrollment code and verified household isolation, proof checks and durable removal. A synthetic persistent Chrome profile survived a browser and API restart, lost its wall in a second tab on removal, and stayed unpaired after another restart. Local npm test and Verify.ps1 passed with 227 Playwright checks. Review found a race when a second tab used an invalid code. A delayed denial test reproduced it. The browser now publishes its grant after acceptance and clears only a matching revoked proof. All seven browser setup checks passed. This exercise covers browser and service restarts on Windows. The physical Pi gate remains open.
 
+### UI-05 Named dashboards and independent widget copies
+
+On **Overview** or **Settings**, use **Active dashboard** to switch layouts.
+Open **Manage dashboards**, enter a unique name and choose **New dashboard**
+for the standard widgets or **Copy dashboard** to start with the current
+layout. A copy starts with its own settings. To rename the selected dashboard,
+enter a new name and choose **Rename dashboard**. Deleting a dashboard requires
+confirmation and leaves at least one available.
+
+1. Select **Edit widgets** and choose a source, such as Calendar.
+2. Select **Duplicate widget**. The editor selects the new copy. Give it a
+   heading so you can tell the widgets apart. The controls keep their original
+   names, such as Calendar and Calendar copy 1, even after you change a heading.
+3. Use **Display settings** for each widget's size and visibility. Use
+   **Panel order** to move it. **Remove copy** asks for confirmation.
+   To hide an original, clear its visibility checkbox.
+4. Use the calendar period and person controls on each Calendar, or choose
+   camera pins and opening mode on each Cameras widget. All copies use the
+   same household data. Editing an event changes it for everyone who can see it.
+
+The browser remembers the active dashboard and up to 12 named dashboards
+with 24 widgets each, counting hidden widgets. Existing preferences seed
+**Overview**. Each dashboard stores its order, spacing, dimensions, visibility
+and widget appearance. Display zoom, theme, accessibility and navigation
+remain display-wide. **Reset layout** also removes extra widget copies from
+the current dashboard and returns display zoom to 100%.
+
+The browser uses local storage. A temporary-storage message means changes
+last until reload. If a second tab saved another version, reload the older tab
+to see the saved dashboards. Profile and cross-display synchronization are
+tracked in UI-06.
+
+Local verification covered existing layout preferences, switch and reload,
+independent Calendar and camera controls, stale tabs, hidden widgets, blocked
+storage, malformed layouts, duplicate names, limits and removal confirmation.
+`npm test` and `./Verify.ps1` passed. The local run passed 742 .NET tests
+with 3 symlink cases skipped, a 94.79% mutation score, 270 unit tests,
+37 theme checks and 316 browser tests. The production smoke check used
+a fresh browser and synthetic data. Physical kiosk testing remains open.
+
+To roll back, deploy the previous web bundle. It ignores the dashboards
+collection and can still read the original layout keys. Do not clear browser
+storage as part of a web rollback.
+
 ### UI-04 Widget headings and controls
 
 Open **Settings → Display settings → Widget appearance**. Choose a widget

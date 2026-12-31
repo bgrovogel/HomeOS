@@ -21,7 +21,7 @@ import { DevicesWithAccess } from "./src/features/access/devices-with-access";
 import { Pairing } from "./src/features/access/pairing";
 import { Assistant } from "./src/features/assistant/assistant";
 import { Agenda } from "./src/features/calendar/agenda";
-import { formatDay, parseRange } from "./src/features/calendar/contract";
+import { ImportPreview } from "./src/features/calendar/import-preview";
 import { SetupCalendars } from "./src/features/calendar/setup-calendars";
 import { CameraPilotPairing } from "./src/features/cameras/camera-pilot-pairing";
 import type { CameraShortcut } from "./src/features/cameras/camera-shortcut";
@@ -35,12 +35,21 @@ import { HomeAssistant } from "./src/features/devices/home-assistant";
 import { Groceries } from "./src/features/groceries/groceries";
 import { House } from "./src/features/house/house";
 import { Meals } from "./src/features/meals/meals";
+import { DashboardPicker } from "./src/features/overview/dashboard-picker";
+import {
+	Dashboards,
+	dashboardPanels,
+	type Panel,
+	panelName,
+	scaleOptions,
+	spacingOptions,
+} from "./src/features/overview/dashboards";
 import { OverviewCard } from "./src/features/overview/overview-card";
 import { PanelAppearance } from "./src/features/overview/panel-appearance";
 import { PanelOrder } from "./src/features/overview/panel-order";
 import {
 	type PanelStyle,
-	readPanelStyle,
+	panelStyle,
 	styleTokens,
 } from "./src/features/overview/panel-style";
 import { Profiles } from "./src/features/profiles/profiles";
@@ -57,24 +66,7 @@ const sectionNames = {
 	access: "Devices with access",
 } as const;
 
-const dashboardPanels = [
-	"Import preview",
-	"Calendar",
-	"Chores today",
-	"Reward points",
-	"Groceries left",
-	"Tonight's dinner",
-	"Device states",
-	"Device favorites",
-	"House & weather",
-	"Cameras",
-] as const;
-type Panel = (typeof dashboardPanels)[number];
-type PanelWidth = "full" | "compact";
-type PanelHeight = "auto" | "short" | "tall";
 type DashboardRoute = (typeof routes)[number];
-const scaleOptions = ["90", "100", "110", "125"];
-const spacingOptions = ["compact", "comfortable", "spacious"];
 
 const panelRoutes: Partial<Record<Panel, string>> = {
 	"Import preview": "import",
@@ -91,6 +83,8 @@ const panelRoutes: Partial<Record<Panel, string>> = {
 		OverviewCard,
 		PanelOrder,
 		PanelAppearance,
+		DashboardPicker,
+		ImportPreview,
 		Icon,
 		Groceries,
 		Meals,
@@ -282,41 +276,70 @@ class CalendarPreview {
 				: null;
 		if (link?.hash === location.hash) this.updateRoute();
 	}
-	protected readonly choices = dashboardPanels.filter(
-		(panel) => panel !== "Cameras" || this.localCameras,
+	protected readonly choices = dashboardPanels.filter((panel) =>
+		this.host?.calendar
+			? panel !== "Cameras" || this.localCameras
+			: panel === "Import preview",
 	);
-	protected readonly panels = signal(this.initialOrder());
-	protected readonly widths = signal<Record<Panel, PanelWidth>>({
-		"Import preview": this.readWidth("Import preview"),
-		Calendar: this.readWidth("Calendar"),
-		"Chores today": this.readWidth("Chores today"),
-		"Reward points": this.readWidth("Reward points"),
-		"Groceries left": this.readWidth("Groceries left"),
-		"Tonight's dinner": this.readWidth("Tonight's dinner"),
-		"Device states": this.readWidth("Device states"),
-		"Device favorites": this.readWidth("Device favorites"),
-		"House & weather": this.readWidth("House & weather"),
-		Cameras: this.readWidth("Cameras"),
+	protected readonly library = new Dashboards(
+		(key) => (this.host?.calendar ? this.readSetting(key) : null),
+		(key, value) => this.saveSetting(key, value),
+		{
+			Calendar: [
+				this.host?.profile === "Development"
+					? "homeos.preview.calendar.v1"
+					: "homeos.local.calendar.v1",
+			],
+			Cameras: ["homeos.cameraPilot.pins", "homeos.cameraPilot.openMode"],
+		},
+	);
+	protected readonly instances = computed(() => {
+		const board = this.library.active();
+		return board.tiles
+			.filter((tile) => this.choices.includes(tile.type))
+			.map((tile) => ({
+				...tile,
+				visible: this.host?.calendar ? tile.visible : true,
+				name: panelName(tile),
+				identity: `${board.id}:${panelName(tile)}`,
+				suffix: tile.copy ? `-copy-${tile.copy}` : "",
+				preferences: this.library.preferences(tile),
+			}));
 	});
-
-	protected readonly heights = signal<Partial<Record<Panel, PanelHeight>>>(
-		Object.fromEntries(
-			this.choices.map((panel) => [panel, this.readHeight(panel)]),
+	protected readonly articles = computed(() =>
+		this.instances().filter(
+			(tile) => !tile.copy || this.route() === "overview",
 		),
 	);
-
-	protected readonly styles = signal<Partial<Record<Panel, PanelStyle>>>(
+	protected readonly panels = computed(() =>
+		this.instances().map((tile) => tile.name),
+	);
+	protected readonly styles = computed(
+		() =>
+			Object.fromEntries(
+				this.instances().map((tile) => [tile.name, tile.style]),
+			) as Record<string, PanelStyle>,
+	);
+	protected readonly visible = computed(() =>
 		Object.fromEntries(
-			this.choices.map((panel) => [
-				panel,
-				readPanelStyle(this.readSetting(`style.${panel}`)),
-			]),
+			this.instances().map((tile) => [tile.name, tile.visible]),
 		),
 	);
+	protected readonly hiddenPanels = computed(() =>
+		this.panels().filter((panel) => !this.visible()[panel]),
+	);
+	protected readonly selectedPanel = signal<string | null>(null);
+	protected readonly selectedWidget = computed(
+		() =>
+			this.instances().find((tile) => tile.name === this.selectedPanel()) ??
+			this.instances().find((tile) => tile.visible) ??
+			this.instances()[0],
+	);
+
 	protected readonly shortcuts = computed(() => {
 		const styles = this.styles();
 		return Object.fromEntries(
-			this.choices.map((panel) => [
+			this.panels().map((panel) => [
 				panel,
 				this.destinations.find((item) => item.id === styles[panel]?.shortcut),
 			]),
@@ -325,22 +348,16 @@ class CalendarPreview {
 	protected readonly widgetTokens = computed(() => {
 		const styles = this.styles();
 		return Object.fromEntries(
-			this.choices.map((panel) => [
+			this.panels().map((panel) => [
 				panel,
-				styles[panel] ? styleTokens(styles[panel]) : null,
+				styleTokens(styles[panel] ?? panelStyle(null)),
 			]),
 		);
 	});
 
-	protected setStyle(panel: Panel, style: PanelStyle) {
-		this.storeStyle(panel, style);
-		// Refresh the editor before the next rapid selection reads this widget.
+	protected setStyle(panel: string, style: PanelStyle) {
+		this.library.update(panel, { style });
 		this.view.detectChanges();
-	}
-
-	private storeStyle(panel: Panel, style: PanelStyle) {
-		this.styles.update((previous) => ({ ...previous, [panel]: style }));
-		this.saveSetting(`style.${panel}`, JSON.stringify(style));
 	}
 
 	protected readonly scales = scaleOptions;
@@ -348,9 +365,7 @@ class CalendarPreview {
 	protected readonly scale = signal(
 		this.readOption("scale", scaleOptions, "100"),
 	);
-	protected readonly spacing = signal(
-		this.readOption("spacing", spacingOptions, "comfortable"),
-	);
+	protected readonly spacing = computed(() => this.library.active().spacing);
 
 	private readOption(key: string, options: string[], fallback: string) {
 		const value = this.readSetting(key);
@@ -363,36 +378,27 @@ class CalendarPreview {
 		this.saveSetting("scale", value);
 	}
 
-	protected setSpacing(value: string) {
-		if (!spacingOptions.includes(value)) return;
-		this.spacing.set(value);
-		this.saveSetting("spacing", value);
+	protected setWidth(name: string, value: string) {
+		if (value === "full" || value === "compact")
+			this.library.update(name, { width: value });
 	}
-
-	protected readonly visible = signal<Record<Panel, boolean>>({
-		"Import preview":
-			(this.readSetting("visible.Import preview") ??
-				String(this.defaultPanelVisibility("Import preview"))) === "true",
-		Calendar: this.readSetting("visible.Calendar") !== "false",
-		"Chores today": this.readSetting("visible.Chores today") !== "false",
-		"Reward points": this.readSetting("visible.Reward points") !== "false",
-		"Groceries left": this.readSetting("visible.Groceries left") !== "false",
-		"Tonight's dinner":
-			this.readSetting("visible.Tonight's dinner") !== "false",
-		"Device states": this.readSetting("visible.Device states") !== "false",
-		"Device favorites":
-			this.readSetting("visible.Device favorites") !== "false",
-		"House & weather": this.readSetting("visible.House & weather") !== "false",
-		Cameras: this.readSetting("visible.Cameras") !== "false",
-	});
-	protected readonly hiddenPanels = computed(() =>
-		this.panels().filter((panel) => !this.visible()[panel]),
-	);
-
+	protected setHeight(name: string, value: string) {
+		if (value === "auto" || value === "short" || value === "tall")
+			this.library.update(name, { height: value });
+	}
 	protected showAllPanels() {
-		for (const panel of this.hiddenPanels()) {
-			this.setVisible(panel, true);
-		}
+		for (const name of this.hiddenPanels())
+			this.library.update(name, { visible: true });
+	}
+	protected duplicateWidget(name: string) {
+		const copy = this.library.duplicate(name);
+		if (copy) this.selectedPanel.set(copy);
+		this.view.detectChanges();
+	}
+	protected removeWidget(name: string) {
+		this.library.discard(name);
+		this.selectedPanel.set(null);
+		this.view.detectChanges();
 	}
 
 	protected cardKind(panel: Panel) {
@@ -410,35 +416,17 @@ class CalendarPreview {
 		return null;
 	}
 
-	protected showsPanel(panel: Panel) {
+	protected showsPanel(panel: Panel, visible: boolean) {
 		return this.route() === "overview"
-			? this.visible()[panel]
+			? visible
 			: this.route() === panelRoutes[panel];
 	}
 
-	protected setVisible(panel: Panel, visible: boolean) {
-		this.visible.update((previous) => ({ ...previous, [panel]: visible }));
-		this.saveSetting(`visible.${panel}`, String(visible));
-	}
-
 	protected resetLayout() {
-		this.panels.set(
-			this.host?.calendar ? [...this.choices] : ["Import preview"],
-		);
-		this.saveSetting("panelOrder", this.panels().join(","));
+		this.library.reset();
+		this.selectedPanel.set(null);
 		this.setScale("100");
-		this.setSpacing("comfortable");
-		for (const panel of this.choices) {
-			this.setWidth(panel, "full");
-			this.setHeight(panel, "auto");
-			this.storeStyle(panel, readPanelStyle(null));
-			this.setVisible(panel, this.defaultPanelVisibility(panel));
-		}
 		this.view.detectChanges();
-	}
-
-	private defaultPanelVisibility(panel: Panel) {
-		return panel !== "Import preview" || !this.host?.calendar;
 	}
 
 	private readSetting(key: string): string | null {
@@ -453,81 +441,10 @@ class CalendarPreview {
 	private saveSetting(key: string, value: string) {
 		try {
 			localStorage.setItem(`homeos.preview.${key}.v1`, value);
+			return true;
 		} catch {
 			this.layoutTemporary.set(true);
-		}
-	}
-
-	private readWidth(panel: Panel): PanelWidth {
-		return this.readSetting(`width.${panel}`) === "compact"
-			? "compact"
-			: "full";
-	}
-
-	protected setWidth(panel: Panel, value: string) {
-		if (value !== "compact" && value !== "full") return;
-		this.widths.update((widths) => ({ ...widths, [panel]: value }));
-		this.saveSetting(`width.${panel}`, value);
-	}
-
-	private readHeight(panel: Panel): PanelHeight {
-		const height = this.readSetting(`height.${panel}`);
-		return height === "short" || height === "tall" ? height : "auto";
-	}
-
-	protected setHeight(panel: Panel, value: string) {
-		if (value !== "short" && value !== "tall" && value !== "auto") return;
-		this.heights.update((heights) => ({ ...heights, [panel]: value }));
-		this.saveSetting(`height.${panel}`, value);
-	}
-
-	private initialOrder(): Panel[] {
-		if (!this.host?.calendar) return ["Import preview"];
-		const order = this.readSetting("panelOrder")?.split(",") ?? [
-			this.readSetting("firstPanel"),
-		];
-		const requested = new Set([...order, ...this.choices]);
-		return [...requested].flatMap((name) =>
-			this.choices.filter((choice) => choice === name),
-		);
-	}
-
-	protected movePanel(panel: Panel, position: number) {
-		const order = this.panels();
-		const index = order.indexOf(panel);
-		if (
-			index < 0 ||
-			!Number.isInteger(position) ||
-			position < 1 ||
-			position > order.length ||
-			index === position - 1
-		)
-			return;
-		const next = order.filter((item) => item !== panel);
-		next.splice(position - 1, 0, panel);
-		this.panels.set(next);
-		this.saveSetting("panelOrder", next.join(","));
-	}
-	protected readonly message = signal("Choose a date to see the import range.");
-	protected readonly busy = signal(false);
-	protected async preview(day: string) {
-		if (this.busy() || !day) return;
-		this.busy.set(true);
-		this.message.set("Checking dates…");
-		try {
-			const response = await fetch(
-				`/api/v1/calendar/window?${new URLSearchParams({ day })}`,
-				{ signal: AbortSignal.timeout(5000) },
-			);
-			if (!response.ok) throw new Error();
-			const data = parseRange(await response.json());
-			this.message.set(`${formatDay(data.start)} – ${formatDay(data.end)}`);
-		} catch {
-			this.message.set(
-				"Could not load the preview. Check the date and try again.",
-			);
-		} finally {
-			this.busy.set(false);
+			return false;
 		}
 	}
 }

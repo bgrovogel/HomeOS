@@ -1,0 +1,38 @@
+@let library=layouts();
+@let current=library.active();
+<div class="bar">
+ <hos-field controlId="active-dashboard" label="Active dashboard">
+  <select id="active-dashboard" #picker (change)="switchTo(picker.value,title)">
+   @for(board of library.boards(); track board.id){
+    <option [value]="board.id" [selected]="board.id===current.id">{{board.name}}</option>
+   }
+  </select>
+ </hos-field>
+ <hos-button class="customize" (click)="editWidgets.emit()">Edit widgets</hos-button>
+ <details>
+  <summary>Manage dashboards</summary>
+  <p>New starts with the default widgets. Copy keeps the current layout and settings.</p>
+  <div class="manage">
+   <hos-field controlId="dashboard-name" label="Dashboard name">
+    <input id="dashboard-name" #title maxlength="40" autocomplete="off" placeholder="Enter a name" (input)="error.set(''); confirming.set(false)" (keydown.enter)="$event.preventDefault(); submit('create',title)" />
+   </hos-field>
+   @if(error()){<p role="alert">{{error()}}</p>}
+   <div class="actions">
+    <hos-button variant="primary" (click)="submit('create',title)">New dashboard</hos-button>
+    <hos-button (click)="submit('copy',title)">Copy dashboard</hos-button>
+    <hos-button (click)="submit('rename',title)">Rename dashboard</hos-button>
+    @if(library.boards().length>1){
+     @if(confirming()){
+      <p>Delete “{{current.name}}” and its layout from this browser?</p>
+      <hos-button variant="danger" (click)="library.remove();clear(title); picker.focus()">Confirm delete</hos-button>
+      <hos-button (click)="confirming.set(false); picker.focus()">Cancel</hos-button>
+     }@else{
+      <hos-button variant="ghost" (click)="confirming.set(true)">Delete dashboard</hos-button>
+     }
+    }
+   </div>
+  </div>
+ </details>
+</div>
+@if(library.recovered()){<p role="alert">Saved dashboards could not be loaded. Using the previous Overview layout until reload.</p>}
+<p role="status">{{library.notice()}}</p>

@@ -3,3 +3,16 @@
 This project contains the Angular HomeOS preview and communicates with the API through versioned HTTP contracts.
 
 Run the [isolated preview](../ENGINEERING.md) and use [the shared Playwright fixtures](e2e/README.md) for browser tests. Keep device control and secrets on the server.
+
+## Named dashboards
+
+Open **Overview → Manage dashboards**. Enter a name and use **New dashboard**
+to start with the defaults or **Copy dashboard** to keep the current arrangement.
+Use **Edit widgets → Choose widget → Duplicate widget** to create a second
+instance. The editor selects the new copy. Set a heading and icon for it,
+then adjust its size under Display settings and move it in Panel order.
+
+Preferences stay in the current browser. The Overview feature owns the
+[layout collection](src/features/overview/dashboards.ts). Calendar and camera
+widgets own their display preferences. Switches and duplicates preserve one
+household data source. [Verification and recovery](../MIGRATION.md#ui-05-named-dashboards-and-independent-widget-copies).

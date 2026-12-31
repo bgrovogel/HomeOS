@@ -1,8 +1,8 @@
-<section class="agenda" aria-labelledby="agenda-heading">
+<section class="agenda" aria-labelledby="agenda-heading{{suffix()}}">
 	@if (primaryHeading()) {
-		<h1 id="agenda-heading">Family calendar</h1>
+		<h1 id="agenda-heading{{suffix()}}">Family calendar</h1>
 	} @else {
-		<h2 id="agenda-heading">@if(widget()?.icon; as icon){<hos-icon [name]="icon"/> }{{ widget()?.heading?.trim() || 'Family calendar' }}</h2>
+		<h2 id="agenda-heading{{suffix()}}">@if(widget()?.icon; as icon){<hos-icon [name]="icon"/> }{{ widget()?.heading?.trim() || 'Family calendar' }}</h2>
 	}
 	@if (demo) {
 		<p class="sample">Sample events only · February 28 to March 1, 2028</p>
@@ -10,7 +10,7 @@
 	<homeos-subscriptions
 		[demo]="demo"
 		[feeds]="feeds()"
-		(changed)="reload.set(reload() + 1)"
+		(changed)="eventsChanged.emit()"
 	/>
 	<div class="tools">
 		<hos-button type="button" (click)="select(today())">Today</hos-button>
@@ -103,7 +103,7 @@
 	@if (read.phase() === "ready" && !entries().length) {
 		<p role="status">No events in this period.</p>
 	}
-	<homeos-editor #editor (changed)="reload.set(reload() + 1)" />
+	<homeos-editor [suffix]="suffix()" #editor (changed)="eventsChanged.emit()" />
 	<div
 		class="dates"
 		[class.week]="settings().mode === 'week'"

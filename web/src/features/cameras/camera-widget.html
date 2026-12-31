@@ -29,8 +29,8 @@
 						</label>
 					}
 				</fieldset>
-				<hos-field label="Open pinned cameras with" controlId="pinned-camera-mode">
-					<select id="pinned-camera-mode" #mode [value]="openMode()" (change)="setOpenMode(mode.value)">
+				<hos-field label="Open pinned cameras with" controlId="pinned-camera-mode{{suffix()}}">
+					<select id="pinned-camera-mode{{suffix()}}" #mode [value]="openMode()" (change)="setOpenMode(mode.value)">
 						<option value="live">Live feed</option>
 						<option value="snapshot">Snapshot</option>
 					</select>

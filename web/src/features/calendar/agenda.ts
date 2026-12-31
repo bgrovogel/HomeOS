@@ -5,6 +5,8 @@ import {
 	effect,
 	inject,
 	input,
+	linkedSignal,
+	output,
 	signal,
 	viewChild,
 } from "@angular/core";
@@ -18,6 +20,10 @@ import { Icon } from "../../shared/ui/icon";
 import { personSlotFor } from "../../shared/ui/person";
 import { ReadNotice } from "../../shared/ui/read-notice";
 import type { WidgetContent } from "../../shared/ui/widget-content";
+import {
+	browserPreferences,
+	type WidgetPreferences,
+} from "../../shared/ui/widget-preferences";
 import { move, type Period, visibleDays } from "./calendar";
 import { parseAgenda } from "./contract";
 import { Editor } from "./editor";
@@ -25,10 +31,10 @@ import { type Feeds, feedList, Subscriptions } from "./subscriptions";
 
 const periods = ["day", "week", "month"] as const;
 
-function preferences(key: string) {
+function preferences(key: string, storage: WidgetPreferences) {
 	const defaults = { mode: "week" as Period, monday: false, owner: "Everyone" };
 	try {
-		const saved = JSON.parse(localStorage.getItem(key) ?? "null");
+		const saved = JSON.parse(storage.getItem(key) ?? "null");
 		if (
 			periods.includes(saved?.mode) &&
 			typeof saved.owner === "string" &&
@@ -57,10 +63,17 @@ function preferences(key: string) {
 export class Agenda {
 	/** Optional display preferences for the Overview instance. */
 	readonly widget = input<WidgetContent>();
+	/** Suffix for identifiers when a display contains multiple instances. */
+	readonly suffix = input("");
+	/** Optional preferences isolated to this dashboard and widget copy. */
+	readonly preferences = input<WidgetPreferences>();
+
 	/** Promotes the calendar heading when it is the only dashboard panel shown. */
 	readonly primaryHeading = input(false);
 	/** Reloads the visible dates when another feature saves an appointment. */
 	readonly refresh = input(0);
+	/** Refresh sibling calendars after a successful event or subscription edit. */
+	readonly eventsChanged = output<void>();
 	protected readonly periods = periods;
 	protected readonly demo = inject(hosting)?.profile === "Development";
 	private readonly key = this.demo
@@ -77,7 +90,9 @@ export class Agenda {
 		]),
 	]);
 	private readonly people = inject(profileOwners);
-	protected readonly settings = signal(preferences(this.key));
+	protected readonly settings = linkedSignal(() =>
+		preferences(this.key, this.preferences() ?? browserPreferences),
+	);
 	/** The household's current local date, or the sample leap day in Development. */
 	protected readonly today = householdDay(this.demo);
 	protected readonly day = signal(this.today());
@@ -122,7 +137,10 @@ export class Agenda {
 		effect(() => {
 			const settings = this.settings();
 			try {
-				localStorage.setItem(this.key, JSON.stringify(settings));
+				(this.preferences() ?? browserPreferences).setItem(
+					this.key,
+					JSON.stringify(settings),
+				);
 			} catch {
 				/* Session-only preferences. */
 			}

@@ -16,6 +16,12 @@
 .controls {
 	grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
 }
+.widget-actions {
+	display: flex;
+	flex-wrap: wrap;
+	grid-column: 1 / -1;
+	gap: var(--hos-space-2);
+}
 hos-button {
 	grid-column: 1 / -1;
 	justify-self: start;
