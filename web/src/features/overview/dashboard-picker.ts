@@ -1,7 +1,8 @@
-import { Component, input, output, signal } from "@angular/core";
+import { Component, input, linkedSignal, output, signal } from "@angular/core";
 import { Button } from "../../shared/ui/button";
 import { Field } from "../../shared/ui/field";
 import type { Dashboards } from "./dashboards";
+import type { DisplayLayouts } from "./display-layouts";
 
 /** Switch and manage named dashboards saved on this display. */
 @Component({
@@ -13,10 +14,15 @@ import type { Dashboards } from "./dashboards";
 export class DashboardPicker {
 	/** Layout collection for the current display. */
 	readonly layouts = input.required<Dashboards>();
+	/** Local screen identity, profile switcher and optional hub connection. */
+	readonly display = input.required<DisplayLayouts>();
 	/** Jump from the switcher to the widget editor. */
 	readonly editWidgets = output<void>();
 	protected readonly error = signal("");
-	protected readonly confirming = signal(false);
+	protected readonly confirming = linkedSignal({
+		source: () => this.display().editorKey(),
+		computation: () => false,
+	});
 	protected switchTo(id: string, field: HTMLInputElement) {
 		this.layouts().select(Number(id));
 		this.clear(field);

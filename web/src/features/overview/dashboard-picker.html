@@ -1,4 +1,5 @@
 @let library=layouts();
+@let hub=display();
 @let current=library.active();
 <div class="bar">
  <hos-field controlId="active-dashboard" label="Active dashboard">
@@ -9,8 +10,58 @@
   </select>
  </hos-field>
  <hos-button class="customize" (click)="editWidgets.emit()">Edit widgets</hos-button>
- <details>
+ <details #manager (toggle)="manager.open&&hub.identify()">
   <summary>Manage dashboards</summary>
+  <div class="profile-settings">
+   @if(hub.directory();as directory){
+    <div>
+     <hos-field controlId="layout-profile" label="Layout profile">
+      <select #owner id="layout-profile" [disabled]="hub.busy()" (change)="hub.choose(owner.value);clear(title)">
+       <option value="" [selected]="!hub.owner()">This display</option>
+       @for(person of directory.profiles;track person.id){
+        <option [value]="person.id" [selected]="hub.owner()===person.id">{{person.name}}</option>
+       }
+      </select>
+     </hos-field>
+     <small>{{directory.label}} · Profiles choose a layout. They do not change access.</small>
+    </div>
+    @if(hub.owner()){
+     @if(hub.linked()){
+      <div class="sync-controls">
+       <hos-button [disabled]="hub.busy()" (click)="hub.refresh()">Sync now</hos-button>
+       <hos-button [disabled]="hub.busy()" (click)="hub.disconnect()">{{hub.pending() ? 'Pause syncing' : 'Stop syncing'}}</hos-button>
+       <small>Stopping returns to your private layouts. The shared version stays on the hub.</small>
+      </div>
+     }@else if(hub.draft()){
+      <div class="sync-controls">
+       <small>Unsent edits are saved separately here. Resume to review them against the hub.</small>
+       <hos-button [disabled]="hub.busy()" (click)="hub.resumeDraft()">Resume saved edits</hos-button>
+      </div>
+     }@else if(hub.offer(); as offer){
+      <div class="sync-controls">
+       <p>Paired displays can read and edit these dashboard names, widget headings, styles and layout. Your private version stays here. Camera access, pins and filters stay local.</p>
+       @if(offer.revision){
+        <hos-button variant="primary" [disabled]="hub.busy()" (click)="hub.start()">Use shared layouts</hos-button>
+       }@else{
+        <hos-button variant="primary" [disabled]="hub.busy()" (click)="hub.start()">Share layouts</hos-button>
+       }
+       <hos-button (click)="hub.offer.set(null)">Keep private</hos-button>
+      </div>
+     }@else{
+      <div class="sync-controls">
+       <hos-button [disabled]="hub.busy()" (click)="hub.prepare()">Set up sync</hos-button>
+       <small>Keep different layouts here or link this profile to the hub.</small>
+      </div>
+     }
+    }@else{
+     <p>Select a household profile to keep another layout here or sync it with other displays.</p>
+    }
+   }@else if(hub.busy()){<p>Checking available profiles…</p>}
+   @if(hub.warning()){
+    <p role="alert">{{hub.warning()}}</p>
+    <hos-button [disabled]="hub.busy()" (click)="hub.identify()">Retry profiles</hos-button>
+   }
+  </div>
   <p>New starts with the default widgets. Copy keeps the current layout and settings.</p>
   <div class="manage">
    <hos-field controlId="dashboard-name" label="Dashboard name">
@@ -23,7 +74,7 @@
     <hos-button (click)="submit('rename',title)">Rename dashboard</hos-button>
     @if(library.boards().length>1){
      @if(confirming()){
-      <p>Delete “{{current.name}}” and its layout from this browser?</p>
+      <p>Delete “{{current.name}}” and its layout {{hub.linked() ? 'on all synced displays' : 'from this browser'}}?</p>
       <hos-button variant="danger" (click)="library.remove();clear(title); picker.focus()">Confirm delete</hos-button>
       <hos-button (click)="confirming.set(false); picker.focus()">Cancel</hos-button>
      }@else{
@@ -35,4 +86,14 @@
  </details>
 </div>
 @if(library.recovered()){<p role="alert">Saved dashboards could not be loaded. Using the previous Overview layout until reload.</p>}
+@if(hub.owner()){
+ <div class="sync-line">
+  <strong>{{hub.label()}} · {{hub.linked() ? 'Sync on' : 'This display only'}}</strong>
+  <span role="status">{{hub.status()}}</span>
+  @if(hub.collision()){
+   <hos-button (click)="hub.refresh(true)" [disabled]="hub.busy()">Use hub version</hos-button>
+   <hos-button (click)="hub.disconnect()" [disabled]="hub.busy()">Pause and return to private</hos-button>
+  }
+ </div>
+}
 <p role="status">{{library.notice()}}</p>

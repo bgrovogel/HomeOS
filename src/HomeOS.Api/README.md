@@ -6,6 +6,15 @@ It depends on [HomeOS Core](../HomeOS.Core/README.md). Hosting profiles, the iso
 
 Local and Hybrid require a paired browser. See [device pairing](../../ENGINEERING.md#device-pairing), including the recovery commands.
 
+## Dashboard layouts
+
+`GET /api/v1/household/layouts` returns the display scope and available profiles.
+GET and PUT under `/api/v1/household/layouts/{owner}` read and replace a
+profile's presentation within the current household. Use the last revision
+(empty on first write). HTTP 409 requires reconciliation. Profile removal
+clears its shared collection in the same transaction. See the
+[display workflow](../../MIGRATION.md#ui-06-display-and-profile-layouts).
+
 ## Home Assistant link targets
 
 Pasting a long-lived Home Assistant token is off by default, because the token carries all of that user's rights. Set `HomeOS__HomeAssistant__AllowManualToken=true` to allow new manual links; a link saved earlier keeps working.

@@ -112,6 +112,7 @@ internal sealed class HouseholdSections(SqliteConnection connection, Guid househ
     {
         "people", "profiles", "events", "chores", "ledger", "feedOwners", "profileColors", "rewards", "items",
         "recipes", "meals", "portions", "homeAssistant",
+        "dashboardLayouts",
     };
 
     internal void SaveOwnedSection(string name, string payload, SqliteTransaction transaction)

@@ -142,6 +142,7 @@ internal sealed record HostingProfile(string Name, Guid Household, string Connec
         if (Samples) seedStore.Seed();
         CalendarAppointments.Map(app);
         ProfileEndpoints.Map(app);
+        DashboardLayoutEndpoints.Map(app);
         ChoreEndpoints.Map(app);
         RewardEndpoints.Map(app);
         GroceryEndpoints.Map(app);

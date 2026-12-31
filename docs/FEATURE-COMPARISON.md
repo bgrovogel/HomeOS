@@ -68,7 +68,7 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 | C1 | Add, rename and remove family profiles. Names and accent colors are shared on the server | `shell.js` (`addPerson`, `editPerson`, `updatePerson`) | Profiles screen and `/api/v1/household/profiles` | MIG-11a to MIG-11g | Partial | Stable IDs and Family protection. Legacy lets each person choose an accent color; the new app has no way to set one |
 | C2 | Profile photos stored as square JPEG thumbnails | `shell.js` (`picture`, `avatar`) | Photo upload and crop in Angular, `/api/v1/household/profiles/{id}/photo` | MIG-11d, MIG-11e | Migrated |  |
 | C3 | Removing a profile moves its events, feed assignments and chores to Family | `shell.js`, `Household.html` | Atomic ownership transfer on rename and remove | MIG-11f | Migrated |  |
-| C4 | Who's home? profile switcher with a separate layout, menu order, favorites and last-selected profile per member in this browser | `shell.js` (`profileUI`, `loadProfile`), `homeos.lastProfile` | "This display" has a Switch profile control. Layouts are per browser and per screen, not per profile | None | Unassigned | Backlog item UI-06 covers layouts by screen and profile, but no MIG item does. Decide whether cutover waits for it |
+| C4 | Who's home? profile switcher with a separate layout, menu order, favorites and last-selected profile per member in this browser | `shell.js` (`profileUI`, `loadProfile`), `homeos.lastProfile` | Layout profile under Manage dashboards remembers a local selection and can sync dashboard presentation. Menu order and favorites stay display-wide. | [UI-06](../MIGRATION.md#ui-06-display-and-profile-layouts) | Overview | Partial parity. Track profile navigation and favorites separately before cutover. |
 
 ## Chores and rewards
 
@@ -146,7 +146,7 @@ Migrated reflects the tracker and the code, not a fresh parity run. Each row sti
 
 ## Gaps and unknowns that need a decision
 
-1. **C4 per-profile layouts and F6 old layout preferences.** UI-06 covers C4 and no item covers F6. Decide whether cutover waits or the new app starts from defaults.
+1. **C4 profile navigation and favorites and F6 old layout preferences.** UI-06 covers the dashboard collection. Decide what other member preferences to migrate before cutover.
 2. **F2 tile styling, E7 overview grocery entry, C1 accent colors and G9 Home Assistant links.** Accept the differences or finish them before cutover.
 3. **A7, H2 speech.** MIG-14 replaced Windows System.Speech with on-device browser recognition. Whether Chromium on the Pi offers it is not verified.
 4. **A6, G1, G2 Home Assistant.** Home Assistant still needs a rehearsal against a real server.

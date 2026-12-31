@@ -54,7 +54,7 @@ export class PanelAppearance<T extends string> {
 	/** Selection belongs to the dashboard editor, including newly created copies. */
 	readonly selection = input<T>();
 	/** Active layout identity for widget-scoped confirmations. */
-	readonly dashboardId = input.required<number>();
+	readonly dashboardId = input.required<string>();
 	/** Notify the display when the user changes the active widget. */
 	readonly selectedPanel = output<T>();
 	/** Whether this layout can accept another widget. */
@@ -65,7 +65,7 @@ export class PanelAppearance<T extends string> {
 	readonly duplicated = output<T>();
 	/** Forget the selected copy without touching its source. */
 	readonly removed = output<T>();
-	protected readonly confirmRemoval = linkedSignal<number, T | null>({
+	protected readonly confirmRemoval = linkedSignal<string, T | null>({
 		source: this.dashboardId,
 		computation: () => null,
 	});

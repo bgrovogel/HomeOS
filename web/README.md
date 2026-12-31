@@ -12,7 +12,12 @@ Use **Edit widgets → Choose widget → Duplicate widget** to create a second
 instance. The editor selects the new copy. Set a heading and icon for it,
 then adjust its size under Display settings and move it in Panel order.
 
-Preferences stay in the current browser. The Overview feature owns the
+Use **Manage dashboards → Layout profile** to keep separate collections.
+**This display** keeps the original dashboards. Select a profile and choose
+**Set up sync** to share presentation with other paired displays.
+[Sync and conflict recovery](../MIGRATION.md#ui-06-display-and-profile-layouts).
+
+Widget preferences stay in the current browser. The Overview feature owns the
 [layout collection](src/features/overview/dashboards.ts). Calendar and camera
 widgets own their display preferences. Switches and duplicates preserve one
 household data source. [Verification and recovery](../MIGRATION.md#ui-05-named-dashboards-and-independent-widget-copies).

@@ -1,4 +1,4 @@
-import { computed, signal } from "@angular/core";
+import { computed, signal, untracked } from "@angular/core";
 import type { WidgetPreferences } from "../../shared/ui/widget-preferences";
 import { type PanelStyle, panelStyle, readPanelStyle } from "./panel-style";
 
@@ -28,7 +28,8 @@ const maxDashboards = 12;
 const maxWidgets = 24;
 const key = "dashboards";
 
-type FeatureKeys = Partial<Record<Panel, readonly string[]>>;
+/** The only browser preferences each feature may save per widget. */
+export type FeatureKeys = Partial<Record<Panel, readonly string[]>>;
 
 type Tile = {
 	type: Panel;
@@ -47,6 +48,10 @@ type Dashboard = {
 	spacing: string;
 };
 
+/** Portable widget presentation, without feature settings or device access. */
+export type SharedBoards = Array<
+	Omit<Dashboard, "tiles"> & { tiles: Omit<Tile, "preferences">[] }
+>;
 type Library = { active: number; boards: Dashboard[] };
 
 /** Stable control names remain available even after a custom heading changes. */
@@ -210,8 +215,14 @@ export class Dashboards {
 	/** Load existing UI-02 preferences until this display first saves a dashboard. */
 	constructor(
 		private readonly read: (key: string) => string | null,
-		private readonly save: (key: string, value: string) => boolean,
+		private readonly save: (
+			key: string,
+			value: string,
+			broadcast: boolean,
+		) => boolean,
 		private readonly featureKeys: FeatureKeys,
+		private readonly legacy = true,
+		private readonly savedLayout?: () => void,
 	) {
 		const saved = read(key);
 		this.lastSaved = saved;
@@ -223,7 +234,12 @@ export class Dashboards {
 				this.recovered.set(true);
 			}
 		}
-		this.state = signal(library ?? { active: 0, boards: [legacyLayout(read)] });
+		this.state = signal(
+			library ?? {
+				active: 0,
+				boards: [legacyLayout(this.legacy ? read : () => null)],
+			},
+		);
 		this.boards = computed(() => this.state().boards);
 		this.active = computed(() => {
 			const board =
@@ -237,19 +253,68 @@ export class Dashboards {
 
 	private commit(boards: Dashboard[], active = this.active().id) {
 		const next = { active, boards };
+		const previous = this.state();
 		this.state.set(next);
-		this.persist();
+		this.persist(boards !== previous.boards);
 	}
 
-	private persist() {
+	/** Publish layout and appearance only. Never serialize a widget's browser preferences. */
+	share(): SharedBoards {
+		return this.boards().map((board) => ({
+			...board,
+			tiles: board.tiles.map((tile) => ({
+				type: tile.type,
+				copy: tile.copy,
+				visible: tile.visible,
+				width: tile.width,
+				height: tile.height,
+				style: tile.style,
+			})),
+		}));
+	}
+
+	/** Record sync progress without sending another edit. */
+	checkpoint() {
+		this.persist(false, true);
+	}
+
+	/** Validate incoming layouts and retain matching local filters before changing any state. */
+	prepare(boards: unknown, active = this.active().id) {
+		const incoming = restore(JSON.stringify({ boards, active }), {});
+		for (const board of incoming.boards) {
+			const local = this.boards().find(
+				(candidate) => candidate.id === board.id,
+			);
+			for (const tile of board.tiles) {
+				const same = local?.tiles.find(
+					(item) => item.type === tile.type && item.copy === tile.copy,
+				);
+				if (same) tile.preferences = same.preferences;
+			}
+		}
+		return incoming;
+	}
+
+	/** Install a validated revision with the display's original settings. */
+	receive(incoming: Library) {
+		this.state.set(incoming);
+		this.persist(false, true);
+	}
+
+	private persist(broadcast = false, metadata = false) {
 		if (this.conflict() || this.recovered()) return;
 		if (this.read(key) !== this.lastSaved) {
 			this.conflict.set(true);
 			return;
 		}
 		const snapshot = JSON.stringify(this.state());
-		if (snapshot === this.lastSaved) return;
-		if (this.save(key, snapshot)) this.lastSaved = snapshot;
+		if (!metadata && snapshot === this.lastSaved) return;
+		if (!this.save(key, snapshot, broadcast)) {
+			this.conflict.set(true);
+			return;
+		}
+		this.lastSaved = snapshot;
+		if (broadcast && this.savedLayout) untracked(() => this.savedLayout?.());
 	}
 
 	private replace(board: Dashboard) {
@@ -313,7 +378,7 @@ export class Dashboards {
 
 	/** Keep the display's existing widget settings for its original instances. */
 	private usesLegacy(tile: Tile) {
-		return this.active().id === 0 && tile.copy === 0;
+		return this.legacy && this.active().id === 0 && tile.copy === 0;
 	}
 
 	private clone(tile: Tile) {
