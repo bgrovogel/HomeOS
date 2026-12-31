@@ -35,7 +35,15 @@ export class PanelAppearance<T extends string> {
 	/** Current widget preferences. */
 	readonly styles = input.required<Partial<Record<T, PanelStyle>>>();
 	/** One validated style update, without affecting layout. */
-	readonly changed = output<{ panel: T; style: PanelStyle }>();
+	readonly changed = output<{
+		panel: T;
+		style: PanelStyle;
+		typing?: symbol | undefined;
+	}>();
+	private headingEdit = Symbol();
+	protected beginHeading() {
+		this.headingEdit = Symbol();
+	}
 
 	/** Internal destinations this host makes available to widgets. */
 	readonly destinations =
@@ -114,6 +122,7 @@ export class PanelAppearance<T extends string> {
 		this.changed.emit({
 			panel,
 			style: panelStyle({ ...this.styles()[panel], [key]: value }),
+			typing: key === "heading" ? this.headingEdit : undefined,
 		});
 	}
 

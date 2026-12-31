@@ -32,6 +32,10 @@ test("local layouts follow the profile, including across reloads, without publis
 		.click();
 	await select.selectOption({ label: "This display" });
 	await expect(
+		page.getByRole("button", { name: /^Undo/ }),
+		"A private profile edit cannot be undone in another collection",
+	).toBeDisabled();
+	await expect(
 		active,
 		"The original private display keeps its own selection",
 	).toHaveText("Overview");
@@ -129,11 +133,29 @@ test("two displays explicitly sync, reject a stale edit and can disconnect witho
 				.locator("option:checked"),
 			"Taking the hub version keeps the selected board on this screen",
 		).toHaveText("Shared plans");
+		await expect(
+			other.getByRole("button", { name: /^Undo/ }),
+			"Accepting a shared revision discards the stale draft history",
+		).toBeDisabled();
+		await page
+			.getByRole("button", { name: "Undo rename", exact: true })
+			.click();
+		await expect(
+			page.getByRole("status").filter({ hasText: /Up to date/ }),
+			"Undo is published as a fresh revision",
+		).toBeVisible();
+		await other.getByRole("button", { name: "Sync now", exact: true }).click();
+		await expect(
+			other
+				.getByLabel("Active dashboard", { exact: true })
+				.locator("option:checked"),
+			"The second display receives the restored name",
+		).toHaveText("Shared plan");
 		await page.reload();
 		await expect(
 			board,
 			"The first screen also keeps its current board",
-		).toHaveText("Shared plans");
+		).toHaveText("Shared plan");
 		await other
 			.getByRole("button", { name: "Stop syncing", exact: true })
 			.click();
@@ -203,4 +225,76 @@ test("a reload during debounce resumes the edit and another tab honors opt-out",
 		page.getByText("Family · This display only", { exact: true }),
 		"An open tab honors another tab's disconnect",
 	).toBeVisible();
+});
+
+test("undo reverses widget moves, sizing, removal and reset on a narrow screen", async ({
+	page,
+}) => {
+	// Arrange
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto("/#overview");
+	const undo = page.getByRole("button", { name: /^Undo/ });
+	await page.getByText("Panel order", { exact: true }).click();
+	const slot = page.getByLabel("Calendar widget position", { exact: true });
+	await slot.press("ArrowDown");
+
+	// Act
+	await undo.press("Enter");
+	await page.getByText("Display settings", { exact: true }).click();
+	const width = page.getByLabel("Calendar width", { exact: true });
+	await width.selectOption("compact");
+	const scale = page.getByLabel("Display scale", { exact: true });
+	await scale.selectOption("110");
+	await page.getByText("Widget appearance", { exact: true }).click();
+	await page
+		.getByLabel("Choose widget", { exact: true })
+		.selectOption({ label: "Calendar" });
+	await page
+		.getByRole("button", { name: "Duplicate widget", exact: true })
+		.click();
+	const heading = page.getByLabel("Widget heading", { exact: true });
+	await heading.pressSequentially("Events");
+	await undo.click();
+	await expect(
+		heading,
+		"A complete typed heading is one reversible edit",
+	).toHaveValue("");
+	await page.getByRole("button", { name: "Remove copy", exact: true }).click();
+	await page
+		.getByRole("button", { name: "Confirm removal", exact: true })
+		.click();
+	await undo.click();
+	const copy = page.getByLabel("Calendar copy 1 width", { exact: true });
+	await expect(
+		copy,
+		"Undo restores removed widgets at the previous width",
+	).toHaveValue("compact");
+	await page.getByRole("button", { name: "Reset layout", exact: true }).click();
+	await undo.click();
+
+	// Assert
+	await expect(
+		scale,
+		"Undo of a reset restores the prior display scale",
+	).toHaveValue("110");
+	await expect(copy, "Undo restores the removed copy after reset").toHaveValue(
+		"compact",
+	);
+	await expect(
+		slot,
+		"Keyboard undo returns Calendar to its saved position",
+	).toHaveValue("2");
+	await undo.click();
+	await undo.click();
+	await expect(width, "Undo resize keeps the original widget").toHaveValue(
+		"full",
+	);
+	await expect(
+		undo,
+		"No edits remain after reverting every action",
+	).toBeDisabled();
+	await page.reload();
+	await page.getByText("Display settings", { exact: true }).click();
+	await expect(width, "Reload retains the last undo").toHaveValue("full");
+	await expect(copy, "The reverted duplicate stays removed").toHaveCount(0);
 });

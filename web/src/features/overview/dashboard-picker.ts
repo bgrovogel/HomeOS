@@ -18,11 +18,18 @@ export class DashboardPicker {
 	readonly display = input.required<DisplayLayouts>();
 	/** Jump from the switcher to the widget editor. */
 	readonly editWidgets = output<void>();
+	/** Apply the last layout edit in reverse, including any display zoom reset. */
+	readonly undoEdit = output<void>();
 	protected readonly error = signal("");
 	protected readonly confirming = linkedSignal({
 		source: () => this.display().editorKey(),
 		computation: () => false,
 	});
+	protected undo(picker: HTMLSelectElement) {
+		this.confirming.set(false);
+		this.undoEdit.emit();
+		if (!this.layouts().undoLabel()) picker.focus();
+	}
 	protected switchTo(id: string, field: HTMLInputElement) {
 		this.layouts().select(Number(id));
 		this.clear(field);

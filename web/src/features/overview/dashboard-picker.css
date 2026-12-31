@@ -37,6 +37,7 @@ summary::after {
 details[open] summary::after {
 	content: "−";
 }
+.customize,
 .actions {
 	display: flex;
 	gap: var(--hos-space-2);
@@ -64,7 +65,7 @@ details[open] {
 }
 @container (min-width: 42rem) {
 	.bar {
-		grid-template-columns: minmax(12rem, 1fr) auto minmax(13rem, 1fr);
+		grid-template-columns: minmax(12rem, 1fr) minmax(0, auto) minmax(13rem, 1fr);
 	}
 	.customize {
 		margin-top: var(--hos-space-5);

@@ -156,6 +156,28 @@ Regression checks cover unauthorized changes, stale updates, catalog filtering, 
 
 The first API test reproduced a one-hour cookie and the browser test lacked a trust option. After the change the restart test advanced time by 15 days, reopened the host without an enrollment code and verified household isolation, proof checks and durable removal. A synthetic persistent Chrome profile survived a browser and API restart, lost its wall in a second tab on removal, and stayed unpaired after another restart. Local npm test and Verify.ps1 passed with 227 Playwright checks. Review found a race when a second tab used an invalid code. A delayed denial test reproduced it. The browser now publishes its grant after acceptance and clears only a matching revoked proof. All seven browser setup checks passed. This exercise covers browser and service restarts on Windows. The physical Pi gate remains open.
 
+### UI-07 Dashboard undo
+
+Select **Undo** beside **Edit widgets** on Overview or Settings. The label
+shows what will change. Undo once for each edit, up to 20 steps. Typing a
+widget heading counts as one edit until focus leaves the field. Show all
+panels and Reset layout each take one step. Undo reset also restores the
+previous zoom if the display still uses the reset zoom.
+
+History stays in memory in the current tab. Switching dashboards, layout
+profiles or sync mode, accepting a new hub layout, or reloading clears it.
+The restored layout uses normal saving and sync. Other linked screens see
+the result. Current filters, camera access and household records stay separate.
+If another tab has written a newer layout, reload before editing again.
+
+To verify, move a widget and change its width. Undo twice and reload to check
+the restored position and width. Delete a dashboard, then undo to reopen it.
+On two test screens, sync a rename, undo on the original screen and refresh
+the other one. Check that accepting an incoming layout clears older history.
+Local tests cover keyboard and narrow-screen editing, revision conflicts,
+private filters and the history bound. Redeploy the prior web build to roll
+back. Both versions use the same saved layout format.
+
 ### UI-06 Display and profile layouts
 
 Open **Manage dashboards → Layout profile** on Overview or Settings.

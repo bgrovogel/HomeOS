@@ -24,6 +24,7 @@ type PanelHeight = "auto" | "short" | "tall";
 export const scaleOptions = ["90", "100", "110", "125"];
 /** Dashboard gap presets. */
 export const spacingOptions = ["compact", "comfortable", "spacious"];
+const historyLimit = 20;
 const maxDashboards = 12;
 const maxWidgets = 24;
 const key = "dashboards";
@@ -53,6 +54,11 @@ export type SharedBoards = Array<
 	Omit<Dashboard, "tiles"> & { tiles: Omit<Tile, "preferences">[] }
 >;
 type Library = { active: number; boards: Dashboard[] };
+type EditOptions = {
+	scale?: string | undefined;
+	typing?: symbol | undefined;
+};
+type LayoutEdit = EditOptions & { previous: Library; action: string };
 
 /** Stable control names remain available even after a custom heading changes. */
 export function panelName(tile: Pick<Tile, "type" | "copy">) {
@@ -194,6 +200,10 @@ function legacyLayout(read: (key: string) => string | null): Dashboard {
 /** Named Overview layouts for a single display. Writes one validated snapshot per edit. */
 export class Dashboards {
 	private readonly state;
+	// Boards and tiles are replaced on edit. Their mutable filters stay local and current.
+	private readonly history = signal<LayoutEdit[]>([]);
+	/** Describe the most recent reversible edit in this display session. */
+	readonly undoLabel = computed(() => this.history().at(-1)?.action ?? "");
 	private lastSaved: string | null;
 	/** Prevent an outdated tab from replacing newer display preferences. */
 	readonly conflict = signal(false);
@@ -251,11 +261,35 @@ export class Dashboards {
 		this.canDuplicate = computed(() => this.active().tiles.length < maxWidgets);
 	}
 
-	private commit(boards: Dashboard[], active = this.active().id) {
-		const next = { active, boards };
+	private commit(
+		boards: Dashboard[],
+		action: string,
+		active = this.active().id,
+		options: EditOptions = {},
+	) {
 		const previous = this.state();
-		this.state.set(next);
-		this.persist(boards !== previous.boards);
+		// Continue publishing live previews, but keep a single entry for one focused heading.
+		if (!options.typing || this.history().at(-1)?.typing !== options.typing) {
+			const edit = { previous, action, ...options };
+			this.history.update((history) => [
+				...history.slice(1 - historyLimit),
+				edit,
+			]);
+		}
+		this.state.set({ active, boards });
+		this.persist(true);
+	}
+
+	/** Restore one layout edit and return the display zoom captured by a reset, if any. */
+	undo() {
+		const history = this.history();
+		const edit = history.at(-1);
+		if (!edit || !this.writable()) return;
+		this.history.set(history.slice(0, -1));
+		this.state.set(edit.previous);
+		this.persist(true);
+		this.notice.set(`Undid ${edit.action}.`);
+		return edit.scale;
 	}
 
 	/** Publish layout and appearance only. Never serialize a widget's browser preferences. */
@@ -297,16 +331,20 @@ export class Dashboards {
 
 	/** Install a validated revision with the display's original settings. */
 	receive(incoming: Library) {
+		this.history.set([]);
 		this.state.set(incoming);
 		this.persist(false, true);
 	}
 
+	private writable() {
+		if (this.recovered() || this.conflict()) return false;
+		if (this.read(key) === this.lastSaved) return true;
+		this.conflict.set(true);
+		return false;
+	}
+
 	private persist(broadcast = false, metadata = false) {
-		if (this.conflict() || this.recovered()) return;
-		if (this.read(key) !== this.lastSaved) {
-			this.conflict.set(true);
-			return;
-		}
+		if (!this.writable()) return;
 		const snapshot = JSON.stringify(this.state());
 		if (!metadata && snapshot === this.lastSaved) return;
 		if (!this.save(key, snapshot, broadcast)) {
@@ -317,16 +355,27 @@ export class Dashboards {
 		if (broadcast && this.savedLayout) untracked(() => this.savedLayout?.());
 	}
 
-	private replace(board: Dashboard) {
+	private replace(board: Dashboard, action: string, options: EditOptions = {}) {
+		if (
+			!options.scale &&
+			JSON.stringify(board) === JSON.stringify(this.active())
+		)
+			return;
 		this.commit(
 			this.boards().map((item) => (item.id === board.id ? board : item)),
+			action,
+			board.id,
+			options,
 		);
 	}
 
 	/** Switch without changing navigation, household data or camera authorization. */
 	select(id: number) {
 		if (!this.boards().some((board) => board.id === id)) return;
-		this.commit(this.boards(), id);
+		if (id === this.active().id) return;
+		this.history.set([]);
+		this.state.set({ active: id, boards: this.boards() });
+		this.persist();
 		this.notice.set("");
 	}
 
@@ -345,7 +394,7 @@ export class Dashboards {
 		)
 			return "Choose a different dashboard name.";
 		if (operation === "rename") {
-			this.replace({ ...current, name });
+			this.replace({ ...current, name }, "rename");
 		} else {
 			if (this.boards().length >= maxDashboards)
 				return "This display has reached its limit of 12 dashboards.";
@@ -360,6 +409,7 @@ export class Dashboards {
 					...this.boards(),
 					{ id, name, tiles, spacing: copy ? current.spacing : "comfortable" },
 				],
+				copy ? "dashboard copy" : "new dashboard",
 				id,
 			);
 		}
@@ -372,7 +422,7 @@ export class Dashboards {
 		const boards = this.boards().filter((board) => board !== this.active());
 		const first = boards[0];
 		if (!first) return;
-		this.commit(boards, first.id);
+		this.commit(boards, "deletion", first.id);
 		this.notice.set("Dashboard deleted.");
 	}
 
@@ -432,7 +482,7 @@ export class Dashboards {
 		const twin = { ...this.clone(source), copy, visible: true };
 		const tiles = [...board.tiles];
 		tiles.splice(board.tiles.indexOf(source) + 1, 0, twin);
-		this.replace({ ...board, tiles });
+		this.replace({ ...board, tiles }, "duplication");
 		this.notice.set(panelName(twin) + " added.");
 		return panelName(twin);
 	}
@@ -444,7 +494,7 @@ export class Dashboards {
 			(tile) => !tile.copy || panelName(tile) !== name,
 		);
 		if (tiles.length === board.tiles.length) return;
-		this.replace({ ...board, tiles });
+		this.replace({ ...board, tiles }, "removal");
 		this.notice.set(name + " removed.");
 	}
 
@@ -452,30 +502,57 @@ export class Dashboards {
 	update(
 		name: string,
 		patch: Partial<Pick<Tile, "visible" | "width" | "height" | "style">>,
+		typing?: symbol,
 	) {
 		const board = this.active();
-		this.replace({
-			...board,
-			tiles: board.tiles.map((tile) =>
-				panelName(tile) === name ? { ...tile, ...patch } : tile,
-			),
-		});
+		this.replace(
+			{
+				...board,
+				tiles: board.tiles.map((tile) =>
+					panelName(tile) === name ? { ...tile, ...patch } : tile,
+				),
+			},
+			patch.style
+				? "appearance"
+				: patch.visible !== undefined
+					? "visibility"
+					: "resize",
+			{ typing },
+		);
+	}
+
+	/** Reveal all hidden widgets as a single reversible action. */
+	revealAll(hidden: readonly string[]) {
+		const board = this.active();
+		this.replace(
+			{
+				...board,
+				tiles: board.tiles.map((tile) =>
+					hidden.includes(panelName(tile)) ? { ...tile, visible: true } : tile,
+				),
+			},
+			"show all",
+		);
 	}
 
 	/** Restore the active board without modifying other dashboards. */
-	reset() {
-		this.replace({
-			...this.active(),
-			tiles: emptyLayout(),
-			spacing: "comfortable",
-		});
+	reset(scale?: string) {
+		this.replace(
+			{
+				...this.active(),
+				tiles: emptyLayout(),
+				spacing: "comfortable",
+			},
+			"reset",
+			{ scale: scale === "100" ? undefined : scale },
+		);
 		this.notice.set("Dashboard layout reset.");
 	}
 
 	/** Apply spacing to this layout only. */
 	space(value: string) {
 		if (spacingOptions.includes(value))
-			this.replace({ ...this.active(), spacing: value });
+			this.replace({ ...this.active(), spacing: value }, "spacing");
 	}
 
 	/** Move a widget to its one-based position in this dashboard. */
@@ -489,6 +566,6 @@ export class Dashboards {
 		const [tile] = tiles.splice(index, 1);
 		if (!tile) return;
 		tiles.splice(destination, 0, tile);
-		this.replace({ ...this.active(), tiles });
+		this.replace({ ...this.active(), tiles }, "move");
 	}
 }

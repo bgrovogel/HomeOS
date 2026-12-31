@@ -9,7 +9,10 @@
    }
   </select>
  </hos-field>
- <hos-button class="customize" (click)="editWidgets.emit()">Edit widgets</hos-button>
+ <div class="customize">
+  <hos-button (click)="editWidgets.emit()">Edit widgets</hos-button>
+  <hos-button variant="ghost" [disabled]="!library.undoLabel() || library.conflict() || library.recovered() || hub.collision()" (click)="undo(picker)">Undo{{library.undoLabel() ? ' ' + library.undoLabel() : ''}}</hos-button>
+ </div>
  <details #manager (toggle)="manager.open&&hub.identify()">
   <summary>Manage dashboards</summary>
   <div class="profile-settings">
