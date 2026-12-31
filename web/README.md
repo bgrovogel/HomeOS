@@ -12,6 +12,10 @@ Use **Edit widgets → Choose widget → Duplicate widget** to create a second
 instance. The editor selects the new copy. Set a heading and icon for it,
 then adjust its size under Display settings and move it in Panel order.
 
+Choose **Undo** next to **Edit widgets** to reverse the last layout edit.
+You can step back through 20 edits in the current tab. Switch dashboards or
+profiles or reload to clear that history. [Shared screens and recovery](../MIGRATION.md#ui-07-dashboard-undo).
+
 Use **Manage dashboards → Layout profile** to keep separate collections.
 **This display** keeps the original dashboards. Select a profile and choose
 **Set up sync** to share presentation with other paired displays.

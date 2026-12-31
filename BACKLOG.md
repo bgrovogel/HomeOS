@@ -171,6 +171,7 @@ Within each stage, take one user-visible improvement or defect at a time. Keep b
 - [x] UI-05 Create multiple named dashboards and duplicate widgets with independent settings. [Dashboard checks](MIGRATION.md#ui-05-named-dashboards-and-independent-widget-copies).
 - [x] UI-06 Save layouts by screen and profile with optional sync between screens. [Profile layout checks](MIGRATION.md#ui-06-display-and-profile-layouts).
 - [ ] UI-07 Add layout templates, preview, undo, reset, backup and restore
+  - [x] [Undo dashboard edits](MIGRATION.md#ui-07-dashboard-undo) on the active display, including shared layouts.
 - [ ] UI-08 Prevent accidental wall-screen edits with a layout lock
 - [x] UI-09 [#152](https://github.com/bgrovogel/HomeOS/pull/152) Keep hidden widgets discoverable and recoverable. [Checks](MIGRATION.md#ui-09-hidden-overview-panels).
 - [x] UI-10 Test phone, tablet, portrait wall display and desktop layouts at large text sizes. [Checks](MIGRATION.md#ui-10-large-text).

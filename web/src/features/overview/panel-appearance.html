@@ -19,7 +19,7 @@
     </div>
     <div class="controls">
      <hos-field controlId="widget-heading" label="Widget heading">
-      <input id="widget-heading" #heading type="text" maxlength="48" [placeholder]="panel" [value]="style.heading" (input)="change(panel, 'heading', heading.value)" />
+      <input id="widget-heading" (focus)="beginHeading()" #heading type="text" maxlength="48" [placeholder]="panel" [value]="style.heading" (input)="change(panel, 'heading', heading.value)" />
      </hos-field>
      <hos-field controlId="widget-icon" label="Widget icon">
       <select id="widget-icon" #symbol (change)="change(panel, 'icon', symbol.value)">

@@ -360,8 +360,8 @@ class CalendarPreview {
 		);
 	});
 
-	protected setStyle(panel: string, style: PanelStyle) {
-		this.library.update(panel, { style });
+	protected setStyle(panel: string, style: PanelStyle, typing?: symbol) {
+		this.library.update(panel, { style }, typing);
 		this.view.detectChanges();
 	}
 
@@ -392,8 +392,16 @@ class CalendarPreview {
 			this.library.update(name, { height: value });
 	}
 	protected showAllPanels() {
-		for (const name of this.hiddenPanels())
-			this.library.update(name, { visible: true });
+		this.library.revealAll(this.hiddenPanels());
+	}
+
+	protected undoLayout() {
+		const scale = this.library.undo();
+		if (scale && this.scale() === "100" && this.readSetting("scale") === "100")
+			this.setScale(scale);
+		if (!this.panels().includes(this.selectedPanel() ?? ""))
+			this.selectedPanel.set(null);
+		this.view.detectChanges();
 	}
 	protected duplicateWidget(name: string) {
 		const copy = this.library.duplicate(name);
@@ -428,7 +436,7 @@ class CalendarPreview {
 	}
 
 	protected resetLayout() {
-		this.library.reset();
+		this.library.reset(this.scale());
 		this.selectedPanel.set(null);
 		this.setScale("100");
 		this.view.detectChanges();
