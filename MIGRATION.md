@@ -156,6 +156,14 @@ Regression checks cover unauthorized changes, stale updates, catalog filtering, 
 
 The first API test reproduced a one-hour cookie and the browser test lacked a trust option. After the change the restart test advanced time by 15 days, reopened the host without an enrollment code and verified household isolation, proof checks and durable removal. A synthetic persistent Chrome profile survived a browser and API restart, lost its wall in a second tab on removal, and stayed unpaired after another restart. Local npm test and Verify.ps1 passed with 227 Playwright checks. Review found a race when a second tab used an invalid code. A delayed denial test reproduced it. The browser now publishes its grant after acceptance and clears only a matching revoked proof. All seven browser setup checks passed. This exercise covers browser and service restarts on Windows. The physical Pi gate remains open.
 
+### UI-08 Display layout lock
+
+Opt in per browser from Overview or Settings. Dashboard selection, accessibility settings and normal widget use stay available. Layout editors close on lock. Only the preference persists across reloads. Temporary editing ends on manual relock, hiding the page or five idle minutes. Other paired screens keep their own preferences. No change to authorization, sync contracts or household records.
+
+Playwright first failed on the missing Lock layout action. The focused browser tests then passed with synthetic layouts using pointer, keyboard, reload and simulated idle time.
+
+Local Windows verification used npm.cmd test and ./Verify.ps1. The legacy suite, 37 tool checks, 747 .NET tests, 95.49% Core mutation score, 287 client unit tests and 37 theme checks and all 336 browser cases passed. Three Windows symlink tests skipped due to account permissions. The main script was 245.47 kB against the 220 kB warning threshold. The isolated production build passed Chrome touch, keyboard, manual relock and tab isolation with synthetic data. The picker fit four viewport sizes. Axe checked the picker in all three states. Physical wall-panel testing is pending.
+
 ### UI-07 Dashboard backup and restore
 
 Choose **Manage dashboards → Layout profile** on Settings or Overview to
