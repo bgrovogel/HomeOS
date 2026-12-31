@@ -187,6 +187,28 @@ function restore(saved: string, allowedKeys: FeatureKeys): Library {
 	};
 }
 
+function presentation(boards: Dashboard[]): SharedBoards {
+	return boards.map((board) => ({
+		id: board.id,
+		name: board.name,
+		spacing: board.spacing,
+		tiles: board.tiles.map((tile) => ({
+			type: tile.type,
+			copy: tile.copy,
+			visible: tile.visible,
+			width: tile.width,
+			height: tile.height,
+			style: tile.style,
+		})),
+	}));
+}
+
+/** Rebuild the portable view using the local limits and appearance validators. */
+export function normalizeLayouts(source: string) {
+	const restored = restore(source, {});
+	return { active: restored.active, boards: presentation(restored.boards) };
+}
+
 function legacyLayout(read: (key: string) => string | null): Dashboard {
 	const order = read("panelOrder")?.split(",") ?? [read("firstPanel")];
 	const requested = new Set([...order, ...dashboardPanels]);
@@ -284,7 +306,7 @@ export class Dashboards {
 		const previous = this.state();
 		this.state.set({ active, boards });
 		this.persist(true);
-		// The preview must stay open if saving its new dashboard failed.
+		// Do not report creation or restore as complete after a failed or conflicting save.
 		if (options.requireSave && (this.conflict() || this.recovered())) {
 			this.state.set(previous);
 			return false;
@@ -314,17 +336,7 @@ export class Dashboards {
 
 	/** Publish layout and appearance only. Never serialize a widget's browser preferences. */
 	share(): SharedBoards {
-		return this.boards().map((board) => ({
-			...board,
-			tiles: board.tiles.map((tile) => ({
-				type: tile.type,
-				copy: tile.copy,
-				visible: tile.visible,
-				width: tile.width,
-				height: tile.height,
-				style: tile.style,
-			})),
-		}));
+		return presentation(this.boards());
 	}
 
 	/** Record sync progress without sending another edit. */
@@ -354,6 +366,22 @@ export class Dashboards {
 		this.history.set([]);
 		this.state.set(incoming);
 		this.persist(false, true);
+	}
+
+	/** Restore a reviewed dashboard collection as one undoable layout edit. */
+	restoreBackup(input: { boards: SharedBoards; active: number }) {
+		const next = this.prepare(input.boards, input.active);
+		const saved = this.commit(next.boards, "restore", next.active, {
+			requireSave: true,
+		});
+		if (!saved)
+			return "Restore failed. Review browser storage and reload before retrying.";
+		this.notice.set(
+			"Restored " +
+				next.boards.length +
+				(next.boards.length === 1 ? " dashboard." : " dashboards."),
+		);
+		return "";
 	}
 
 	private writable() {

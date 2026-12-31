@@ -156,6 +156,52 @@ Regression checks cover unauthorized changes, stale updates, catalog filtering, 
 
 The first API test reproduced a one-hour cookie and the browser test lacked a trust option. After the change the restart test advanced time by 15 days, reopened the host without an enrollment code and verified household isolation, proof checks and durable removal. A synthetic persistent Chrome profile survived a browser and API restart, lost its wall in a second tab on removal, and stayed unpaired after another restart. Local npm test and Verify.ps1 passed with 227 Playwright checks. Review found a race when a second tab used an invalid code. A delayed denial test reproduced it. The browser now publishes its grant after acceptance and clears only a matching revoked proof. All seven browser setup checks passed. This exercise covers browser and service restarts on Windows. The physical Pi gate remains open.
 
+### UI-07 Dashboard backup and restore
+
+Choose **Manage dashboards → Layout profile** on Settings or Overview to
+select a collection. **Backup and restore → Download backup** saves one
+versioned JSON file for all dashboards in that collection. It contains the
+active selection, names, widget types and copies, order, visibility, spacing,
+sizes, appearance, shortcuts and headings. Keep it private. Anyone with the
+file can read the names and custom labels.
+
+Camera pins, calendar filters, device zoom, navigation, profile identity,
+pairing rights, sync settings and household records stay out of the file.
+When restoring, matching widgets retain this browser's preferences. A paired
+screen still needs its own camera access. A backup only covers presentation.
+
+1. Download the current collection before replacing it. Keep the file
+   somewhere you can reach if the browser loses its data.
+2. Choose a file up to 512 KB. Check the incoming and current dashboards and
+   the profile. The preview makes no changes. Cancel to discard it.
+3. Finish syncing outstanding edits. Check the replacement box, then choose
+   **Restore dashboards**. This replaces the selected collection. A linked
+   collection also publishes the restored layout to its other displays.
+   A remote revision conflict still needs normal sync resolution.
+4. **Undo restore** immediately reverses the replacement in this tab. After
+   switching boards or reloading, use the previous file for recovery.
+
+**Display settings → Reset layout** resets only the selected dashboard and
+display zoom. It removes duplicates and custom headings from that dashboard.
+Use **Undo reset** to reverse it. No backup is required for that one step.
+
+Verify with synthetic data in two test browsers. Check download contents,
+profile switches, malformed and oversized files, conflict detection and a
+failed browser write. Confirm that cancel leaves the current layout intact,
+then restore, reload and compare widget order. A web rollback uses the
+preceding bundle. Dashboard storage and the hub API use their existing format.
+
+Local verification passed with `npm test` and the tools, .NET and mutation
+stages of `./Verify.ps1`. The architecture test initially rejected a shortcut
+check importing the route list from the app shell. Moved the list to shared
+navigation and reran `./Verify.ps1 -Only web`. Results: 747 .NET tests passed,
+three Windows link checks skipped, 95.14% mutation score, 287 web unit tests,
+37 theme checks and 331 browser tests passed. Chrome passed a synthetic
+round trip, reload and Undo at four viewport sizes. The panel passed light
+and dark accessibility checks at desktop and phone widths. The repository
+owner waived hosted CI for this change through merge. Real household recovery
+and physical hardware tests are separate from this synthetic run.
+
 ### UI-07 Layout templates and preview
 
 Choose **Overview → Manage dashboards → Layout templates**. The same picker

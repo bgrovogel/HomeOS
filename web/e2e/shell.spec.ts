@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Locator, Page } from "@playwright/test";
-import { routes } from "../dashboard-routes";
+import { routes } from "../src/shared/shell/dashboard-routes";
 import { expect, test } from "./fixtures";
 
 const VIEWPORTS = [

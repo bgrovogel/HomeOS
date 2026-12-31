@@ -27,6 +27,11 @@ Use **Manage dashboards → Layout profile** to keep separate collections.
 **Set up sync** to share presentation with other paired displays.
 [Sync and conflict recovery](../MIGRATION.md#ui-06-display-and-profile-layouts).
 
+Choose **Manage dashboards → Backup and restore** to save the current
+profile's dashboard layouts as a JSON file or review a backup before replacing
+the collection. The file includes names and headings. Keep it private.
+[What transfers and how to undo](../MIGRATION.md#ui-07-dashboard-backup-and-restore).
+
 Widget preferences stay in the current browser. The Overview feature owns the
 [layout collection](src/features/overview/dashboards.ts). Calendar and camera
 widgets own their display preferences. Switches and duplicates preserve one
