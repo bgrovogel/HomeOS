@@ -1,16 +1,19 @@
 import {
 	Component,
 	computed,
+	type ElementRef,
 	input,
 	linkedSignal,
 	output,
 	signal,
+	viewChild,
 } from "@angular/core";
 import { Button } from "../../shared/ui/button";
 import { Field } from "../../shared/ui/field";
 import type { Dashboards, Panel } from "./dashboards";
 import type { DisplayLayouts } from "./display-layouts";
 import { LayoutBackupPanel } from "./layout-backup-panel";
+import type { LayoutLock } from "./layout-lock";
 import { TemplateGallery } from "./template-gallery";
 
 /** Switch and manage named dashboards saved on this display. */
@@ -21,6 +24,61 @@ import { TemplateGallery } from "./template-gallery";
 	styleUrl: "./dashboard-picker.css",
 })
 export class DashboardPicker {
+	/** Editing policy shared across this browser's dashboard profiles. */
+	readonly lock = input.required<LayoutLock>();
+	private readonly titleField =
+		viewChild<ElementRef<HTMLInputElement>>("title");
+	protected readonly holding = signal(false);
+	private heldKey = "";
+	protected readonly ready = signal(false);
+	private holdTimer?: number;
+	/** Cancel the hold if the dashboard picker leaves the screen. */
+	ngOnDestroy() {
+		this.cancelHold();
+	}
+	protected startHold(source: string) {
+		if (this.holding()) return;
+		this.heldKey = source;
+		this.holdTimer = window.setTimeout(() => this.ready.set(true), 2000);
+		this.holding.set(true);
+	}
+	protected cancelHold() {
+		window.clearTimeout(this.holdTimer);
+		this.ready.set(false);
+		this.heldKey = "";
+		this.holding.set(false);
+	}
+	protected finishHold(source: string) {
+		if (this.heldKey !== source) return;
+		if (this.ready()) this.lock().unlock();
+		this.cancelHold();
+	}
+	protected holdKey(event: KeyboardEvent) {
+		if (event.key === "Escape") this.cancelHold();
+		if (event.key !== " " && event.key !== "Enter") return;
+		event.preventDefault();
+		if (!event.repeat) this.startHold(event.key);
+	}
+	protected holdPointer(event: PointerEvent) {
+		if (event.isPrimary && event.button === 0)
+			this.startHold(String(event.pointerId));
+	}
+	protected checkPointer(event: PointerEvent, button: HTMLButtonElement) {
+		// Touch capture can keep dispatching events to this button outside its bounds.
+		if (this.heldKey !== String(event.pointerId)) return;
+		const { left, right, top, bottom } = button.getBoundingClientRect();
+		if (
+			event.clientX < left ||
+			event.clientX >= right ||
+			event.clientY < top ||
+			event.clientY >= bottom
+		)
+			this.cancelHold();
+	}
+	protected releasePointer(event: PointerEvent, button: HTMLButtonElement) {
+		this.checkPointer(event, button);
+		this.finishHold(String(event.pointerId));
+	}
 	/** Layout collection for the current display. */
 	readonly layouts = input.required<Dashboards>();
 	/** Widget types available on the current host. */
@@ -43,15 +101,15 @@ export class DashboardPicker {
 		boards: this.layouts().boards(),
 	}));
 	protected readonly backupOpen = linkedSignal({
-		source: this.draftKey,
+		source: () => [this.draftKey(), this.lock().locked()],
 		computation: () => false,
 	});
 	protected readonly browsing = linkedSignal({
-		source: this.draftKey,
+		source: () => [this.draftKey(), this.lock().locked()],
 		computation: () => false,
 	});
 	protected readonly confirming = linkedSignal({
-		source: () => this.display().editorKey(),
+		source: () => [this.display().editorKey(), this.lock().locked()],
 		computation: () => false,
 	});
 	protected closeTools() {
@@ -74,9 +132,10 @@ export class DashboardPicker {
 		this.undoEdit.emit();
 		if (!this.layouts().undoLabel()) picker.focus();
 	}
-	protected switchTo(id: string, field: HTMLInputElement) {
+	protected switchTo(id: string) {
 		this.layouts().select(Number(id));
-		this.clear(field);
+		const field = this.titleField()?.nativeElement;
+		if (field) this.clear(field);
 	}
 	protected submit(
 		operation: "create" | "copy" | "rename",

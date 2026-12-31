@@ -116,7 +116,8 @@
   }
  }
  @if(host?.calendar && (route() === 'overview' || route() === 'settings')){
-   <homeos-dashboards [display]="displayLayouts" [layouts]="library" [panels]="choices" (undoEdit)="undoLayout()" (editWidgets)="displayControls.open=true;appearance.openEditor()"/>
+   <homeos-dashboards [lock]="layoutLock" [display]="displayLayouts" [layouts]="library" [panels]="choices" (undoEdit)="undoLayout()" (editWidgets)="displayControls.open=true;appearance()?.openEditor()"/>
+@if(!layoutLock.locked()){
 <details class="view-customize">
    <summary>Panel order</summary>
  @for(boardId of [library.active().id]; track displayLayouts.scope()+boardId){
@@ -124,14 +125,15 @@
  }
  </details>
  }
+ }
  <details #displayControls class="display-settings" [hidden]="route() !== 'overview' && route() !== 'settings'">
  <summary #displaySummary>
  <span>Display settings</span>
- @if(hiddenPanels().length){
+ @if(!layoutLock.locked() && hiddenPanels().length){
  <span class="hidden-count">{{hiddenPanels().length}} {{hiddenPanels().length === 1 ? 'panel' : 'panels'}} hidden</span>
  }
  </summary>
- @if(hiddenPanels().length){
+ @if(!layoutLock.locked() && hiddenPanels().length){
  <div class="panel-recovery">
  <span>Hidden on Overview: {{hiddenPanels().join(', ')}}</span>
  <hos-button (click)="showAllPanels(); displaySummary.focus()">Show all panels</hos-button>
@@ -162,13 +164,16 @@
  @for(value of scales; track value){<option [value]="value" [selected]="scale() === value">{{value}}%</option>}
  </select>
  </hos-field>
+ @if(!layoutLock.locked()){
  <hos-field controlId="panel-spacing" label="Panel spacing">
  <select id="panel-spacing" #spacingOption (change)="library.space(spacingOption.value)">
  @for(value of spacings; track value){<option [value]="value" [selected]="spacing() === value">{{value}}</option>}
  </select>
  </hos-field>
+ }
  </div>
- <homeos-panel-appearance #appearance [dashboardId]="displayLayouts.editorKey()" [selection]="selectedWidget()?.name" (selectedPanel)="selectedPanel.set($event)" [canCopy]="library.canDuplicate()" [isCopy]="!!selectedWidget()?.copy" (duplicated)="duplicateWidget($event)" (removed)="removeWidget($event)" [destinations]="destinations" [panels]="panels()" [visible]="visible()" [styles]="styles()" (changed)="setStyle($event.panel, $event.style, $event.typing)"/>
+ @if(!layoutLock.locked()){
+ <homeos-panel-appearance [dashboardId]="displayLayouts.editorKey()" [selection]="selectedWidget()?.name" (selectedPanel)="selectedPanel.set($event)" [canCopy]="library.canDuplicate()" [isCopy]="!!selectedWidget()?.copy" (duplicated)="duplicateWidget($event)" (removed)="removeWidget($event)" [destinations]="destinations" [panels]="panels()" [visible]="visible()" [styles]="styles()" (changed)="setStyle($event.panel, $event.style, $event.typing)"/>
  <fieldset class="preference-grid" aria-label="Overview panels">
  @for(item of instances(); track item.identity){
  @let panel=item.name;
@@ -194,7 +199,9 @@
  }
  <hos-button (click)="resetLayout()">Reset layout</hos-button>
  </fieldset>
+ }
  </details>
+ @if(!layoutLock.locked()){
  <details class="display-settings" [hidden]="route() !== 'settings'">
  <summary>Navigation order</summary>
   <div class="preference-grid">
@@ -212,8 +219,9 @@
  <hos-button (click)="resetNavigation()">Reset navigation</hos-button>
  </div>
  </details>
+ }
  @if(route() === 'overview' && hiddenPanels().length === panels().length){
- <p>No panels on Overview. Show a panel in Display settings.</p>
+ <p>No panels on Overview. {{layoutLock.locked()?'Unlock the layout to show a panel.':'Show a panel in Display settings.'}}</p>
  }
  @if(library.conflict()){
  <p role="alert">Dashboards changed in another tab. Edits here are temporary. Reload to see the latest saved dashboards.</p>

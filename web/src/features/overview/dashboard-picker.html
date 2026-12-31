@@ -3,13 +3,29 @@
 @let current=library.active();
 <div class="bar">
  <hos-field controlId="active-dashboard" label="Active dashboard">
-  <select id="active-dashboard" #picker (change)="switchTo(picker.value,title)">
+  <select id="active-dashboard" #picker (change)="switchTo(picker.value)">
    @for(board of library.boards(); track board.id){
     <option [value]="board.id" [selected]="board.id===current.id">{{board.name}}</option>
    }
   </select>
  </hos-field>
+ @if(lock().locked()){
+  <div class="lock-info">
+    <strong>Layout locked</strong>
+    <small id="hold-help">Hold for 2 seconds, then release. You can also hold Space or Enter.</small>
+  </div>
+  <button type="button" class="hold" #holdButton aria-label="Hold to edit" aria-describedby="hold-help" [class.holding]="holding()"
+    (pointerdown)="holdPointer($event)" (pointermove)="checkPointer($event,holdButton)" (pointerup)="releasePointer($event,holdButton)"
+    (pointerleave)="cancelHold()" (pointercancel)="cancelHold()" (lostpointercapture)="cancelHold()"
+    (keydown)="holdKey($event)" (keyup)="finishHold($event.key)"
+    (blur)="cancelHold()" (window:blur)="cancelHold()" (document:visibilitychange)="cancelHold()" (window:pagehide)="cancelHold()" (contextmenu)="$event.preventDefault()">{{ready()?'Release to edit':'Hold to edit'}}</button>
+ }@else{
  <div class="customize">
+  @if(lock().temporary()){
+   <hos-button (click)="lock().lock()">Lock now</hos-button>
+  }@else{
+   <hos-button (click)="lock().setEnabled(true)">Lock layout</hos-button>
+  }
   <hos-button (click)="editWidgets.emit()">Edit widgets</hos-button>
   <hos-button variant="ghost" [disabled]="!library.undoLabel() || library.conflict() || library.recovered() || hub.collision()" (click)="undo(picker)">Undo{{library.undoLabel() ? ' ' + library.undoLabel() : ''}}</hos-button>
  </div>
@@ -110,13 +126,18 @@
   </div>
   </div>
  </details>
+ @if(lock().temporary()){
+  <small class="idle" role="status">Editing on this display · Locks again after 5 minutes of inactivity.</small>
+  <hos-button class="disable-lock" variant="ghost" (click)="lock().setEnabled(false)">Turn off layout lock</hos-button>
+ }
+ }
 </div>
 @if(library.recovered()){<p role="alert">Saved dashboards could not be loaded. Using the previous Overview layout until reload.</p>}
 @if(hub.owner()){
  <div class="sync-line">
   <strong>{{hub.label()}} · {{hub.linked() ? 'Sync on' : 'This display only'}}</strong>
   <span role="status">{{hub.status()}}</span>
-  @if(hub.collision()){
+  @if(hub.collision() && !lock().locked()){
    <hos-button (click)="hub.refresh(true)" [disabled]="hub.busy()">Use hub version</hos-button>
    <hos-button (click)="hub.disconnect()" [disabled]="hub.busy()">Pause and return to private</hos-button>
   }

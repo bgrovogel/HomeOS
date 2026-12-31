@@ -180,7 +180,7 @@ out of the everyday view, and let people try changes before sharing them.
   - [x] [Undo dashboard edits](MIGRATION.md#ui-07-dashboard-undo) on the active display, including shared layouts.
   - [x] [Preview starter templates](MIGRATION.md#ui-07-layout-templates-and-preview) before creating a separate dashboard.
   - [x] [Reset, back up and restore dashboard layouts](MIGRATION.md#ui-07-dashboard-backup-and-restore) with a preview and Undo.
-- [ ] UI-08 Prevent accidental wall-screen edits with a layout lock
+- [x] UI-08 Prevent accidental wall-screen edits with a layout lock. [Display lock checks](MIGRATION.md#ui-08-display-layout-lock).
 - [x] UI-09 [#152](https://github.com/bgrovogel/HomeOS/pull/152) Keep hidden widgets discoverable and recoverable. [Checks](MIGRATION.md#ui-09-hidden-overview-panels).
 - [x] UI-10 Test phone, tablet, portrait wall display and desktop layouts at large text sizes. [Checks](MIGRATION.md#ui-10-large-text).
 - [x] UI-11 Support dark, light, high-contrast and reduced-motion preferences. [Checks](MIGRATION.md#ui-11-display-preferences).

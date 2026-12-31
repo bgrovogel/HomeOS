@@ -8,6 +8,7 @@ import {
 	Injector,
 	inject,
 	signal,
+	viewChild,
 } from "@angular/core";
 import {
 	bootstrapApplication,
@@ -44,6 +45,7 @@ import {
 	spacingOptions,
 } from "./src/features/overview/dashboards";
 import { DisplayLayouts } from "./src/features/overview/display-layouts";
+import { LayoutLock } from "./src/features/overview/layout-lock";
 import { OverviewCard } from "./src/features/overview/overview-card";
 import { PanelAppearance } from "./src/features/overview/panel-appearance";
 import { PanelOrder } from "./src/features/overview/panel-order";
@@ -106,6 +108,12 @@ const panelRoutes: Partial<Record<Panel, string>> = {
 	],
 	selector: "homeos-preview",
 	host: {
+		"(document:pointerdown)": "layoutLock.activity()",
+		"(document:keydown)": "layoutLock.activity()",
+		"(document:input)": "layoutLock.activity()",
+		"(window:pagehide)": "layoutLock.lock()",
+		"(document:visibilitychange)": "layoutLock.lock()",
+		"(window:storage)": "syncLock($event)",
 		"(window:hashchange)": "updateRoute()",
 		"(click)": "followCurrentLink($event)",
 		"(window:offline)": "offline.set(true)",
@@ -282,6 +290,15 @@ class CalendarPreview {
 			? panel !== "Cameras" || this.localCameras
 			: panel === "Import preview",
 	);
+	protected readonly appearance = viewChild(PanelAppearance);
+	protected readonly layoutLock = new LayoutLock(
+		(value) => this.saveSetting("layoutLock", value),
+		this.host?.calendar ? this.readSetting("layoutLock") : null,
+	);
+	protected syncLock(event: StorageEvent) {
+		if (event.key === "homeos.preview.layoutLock.v1" || event.key === null)
+			this.layoutLock.restore(this.readSetting("layoutLock"));
+	}
 	protected readonly displayLayouts = new DisplayLayouts(
 		(key) => (this.host?.calendar ? this.readSetting(key) : null),
 		(key, value) => this.saveSetting(key, value),
