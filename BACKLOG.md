@@ -250,7 +250,7 @@ After connection visibility in MIG-15, verify one authorized live Protect feed i
 - [ ] CAM-07 Offer PTZ presets and controls where supported
 - [ ] CAM-08 Surface authorized Protect event history and playback links
 - [ ] CAM-09 Enforce camera visibility by user and screen including guest and idle modes
-- [ ] CAM-10 Camera feeds are slow and never look live (#141). Wall pictures now refresh every 5 seconds (the legacy wall never refreshed them), and the Local pilot requests low-delay video. Delay on the owner\'s equipment is still unmeasured, and WebRTC has not been evaluated.
+- [ ] CAM-10 Camera feeds are slow and never look live (#141). Wall pictures now refresh every 5 seconds (the legacy wall never refreshed them), and the Local pilot requests low-delay video. Delay on the owner\'s equipment is still unmeasured, and WebRTC has not been evaluated. [Player checks](MIGRATION.md#cam-10-live-playback-delay).
 
 <a id="map"></a>
 

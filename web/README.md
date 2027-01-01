@@ -4,6 +4,12 @@ This project contains the Angular HomeOS preview and communicates with the API t
 
 Run the [isolated preview](../ENGINEERING.md) and use [the shared Playwright fixtures](e2e/README.md) for browser tests. Keep device control and secrets on the server.
 
+## Live cameras
+
+On a paired display, open **Cameras** and choose **Watch live**. A tile showing **Behind live** or **Paused** offers **Go live** to skip buffered footage. **Waiting for video** means playback has stopped advancing. If a snapshot replaces the feed, choose **Retry live**. The idle previews refresh independently. A camera that only supports an image stream has its own label.
+
+The browser can play two streams at once. Opening a third replaces the oldest. The live indicator reflects the playback position within the stream. Your camera and Home Assistant may add delay before video reaches HomeOS.
+
 ## Home Assistant inventory
 
 Open **Settings → Home Assistant** to see when HomeOS last received an update. Expand **States by category** to see how many readings Home Assistant reported for each group. One physical device can report several states. **Review unavailable** opens Devices with the Unavailable filter on for this visit. **View all states** opens the full list.

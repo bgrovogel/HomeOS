@@ -512,6 +512,18 @@ installation-specific content remain separate hardware checks.
 
 The Cameras route uses the full space inside the shell and page padding. The paired Playwright fixture reproduced the old 1456 px wall in 2224 px of usable space at 2560 × 1305. After the change both viewport checks passed, with two columns on desktop and one at 390 × 844, without horizontal scrolling. The [large-text checks](#ui-10-large-text) cover the wider set of screens.
 
+### CAM-10 Live playback delay
+
+The Local video tile now targets the newest full HLS segment, uses shorter provider hold-back for low-latency partial playlists and allows up to 1.1× playback when there is enough buffered video. Three target durations trigger the player's drift correction. The delay is relative to the playlist. It excludes capture, provider and relay delay.
+
+Paused, seeking, waiting and behind-live states replace the live label. A frozen media clock loses the label after four seconds. The existing 30-second fallback still supplies a labeled snapshot. Go live seeks forward to the current sync point, reusing the paired relay when possible. A missing target causes a fresh connection. The two-stream limit, proof checks, image streams and idle previews keep their prior roles.
+
+The regression first observed clip 4 instead of clip 6 (zero-based) on a seven-segment synthetic playlist. It also caught a delayed tile marked live, a repeated playing event incorrectly restoring the live indicator and partial playlist updates resetting stall recovery. Tests use synthetic paired requests and the bundled player. In Chrome, a generated moving test pattern with one-second HLS segments started on the newest complete segment. After a five-second pause, a touch on Go live advanced playback by over four seconds without opening another relay. No test media is stored in the repository.
+
+The real feed check remains open. In an already-paired display, aim a test clock at an approved camera and compare the previewed clock to the current time on the same display. Record only the time difference, startup time and stall count for one and then two active feeds. Repeat after a brief pause and Go live. Compare against the provider viewer and evaluate WebRTC before closing CAM-10. Keep device names, pairing data and recordings private.
+
+Windows local checks passed with npm.cmd test and ./Verify.ps1. The web rerun (./Verify.ps1 -Only web) passed 288 unit, 37 theme and 343 browser checks after a naming violation and a nonconfigurable simulated video clock were fixed. The other gates passed 747 .NET tests and a 95.83% Core mutation score. Three symlink cases skipped for Windows permissions. No backend code changed. The existing main script warning remains at 245.47 kB against 220 kB.
+
 ### CAM-04 live verification
 
 The paired Local pilot on the merged build from PR #119 played a real approved HLS stream for over 40 seconds. The playback clock and decoded frame count advanced beyond the initial 30-second deadline. Pausing only the browser player stopped progress. The tile released the relay, showed a labeled snapshot that decoded successfully after 30.9 seconds, and resumed advancing video on **Retry live**. Closing released the new relay and the test pairing was revoked. No footage or private inventory was added to Git.
