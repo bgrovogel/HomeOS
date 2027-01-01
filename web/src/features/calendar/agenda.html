@@ -95,13 +95,37 @@
 				(change)="update({ monday: monday.checked })"
 			/>Start on Monday</label
 		>
+		<hos-field class="event-search" label="Search events" controlId="event-search{{suffix()}}">
+			<input id="event-search{{suffix()}}" #searchBox type="search" placeholder="Event title" autocomplete="off"
+				[value]="search()" (input)="search.set(searchBox.value)" />
+		</hos-field>
+		<hos-field label="Event type" controlId="event-type{{suffix()}}">
+			<select id="event-type{{suffix()}}" #timing [value]="eventType()" (change)="eventType.set(timing.value)">
+				<option value="all">All events</option>
+				<option value="all-day">All day</option>
+				<option value="timed">Timed</option>
+			</select>
+		</hos-field>
+		@if (filtering()) {
+			<hos-button type="button" (click)="clearFilters(searchBox)">Clear filters</hos-button>
+		}
 	</div>
 	@if (feedWarning()) {
 		<p role="alert">{{ feedWarning() }}</p>
 	}
 	<homeos-read-notice [phase]="read.phase()" subject="the calendar" loading="Loading…" retryLabel="Retry calendar" (retry)="retryNow()" />
-	@if (read.phase() === "ready" && !entries().length) {
-		<p role="status">No events in this period.</p>
+	@if (read.phase() === "ready") {
+		@if (filtering()) {
+			<p role="status">
+				@switch (matches().length) {
+					@case (0) { No matching events in this period. }
+					@case (1) { 1 matching event in this period. }
+					@default { {{ matches().length }} matching events in this period. }
+				}
+			</p>
+		} @else if (!entries().length) {
+			<p role="status">No events in this period.</p>
+		}
 	}
 	<homeos-editor [suffix]="suffix()" #editor (changed)="eventsChanged.emit()" />
 	<div

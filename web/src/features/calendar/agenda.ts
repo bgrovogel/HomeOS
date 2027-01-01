@@ -16,6 +16,7 @@ import { followToday, householdDay, whileVisible } from "../../core/live";
 import { ReadState } from "../../core/read-state";
 import { Avatar } from "../../shared/ui/avatar";
 import { Button } from "../../shared/ui/button";
+import { Field } from "../../shared/ui/field";
 import { Icon } from "../../shared/ui/icon";
 import { personSlotFor } from "../../shared/ui/person";
 import { ReadNotice } from "../../shared/ui/read-notice";
@@ -55,7 +56,7 @@ function preferences(key: string, storage: WidgetPreferences) {
 }
 
 @Component({
-	imports: [Icon, ReadNotice, Avatar, Button, Editor, Subscriptions],
+	imports: [Field, Icon, ReadNotice, Avatar, Button, Editor, Subscriptions],
 	selector: "homeos-calendar",
 	templateUrl: "./agenda.html",
 	styleUrl: "./agenda.css",
@@ -97,8 +98,31 @@ export class Agenda {
 	protected readonly today = householdDay(this.demo);
 	protected readonly day = signal(this.today());
 	protected readonly entries = signal<ReturnType<typeof parseAgenda>>([]);
+	protected readonly search = signal("");
+	protected readonly eventType = signal("all");
+	private readonly query = computed(() => this.search().trim().toLowerCase());
+	protected readonly filtering = computed(
+		() => !!this.query() || this.eventType() !== "all",
+	);
+	protected readonly matches = computed(() => {
+		const query = this.query();
+		const type = this.eventType();
+		if (!this.filtering()) return this.entries();
+		return this.entries().filter((event) => {
+			const timing = event.time === null ? "all-day" : "timed";
+			return (
+				(type === "all" || type === timing) &&
+				event.name.toLowerCase().includes(query)
+			);
+		});
+	});
+	protected clearFilters(field: HTMLInputElement) {
+		this.search.set("");
+		this.eventType.set("all");
+		field.focus();
+	}
 	protected readonly grouped = computed(() =>
-		this.entries().reduce((groups, item) => {
+		this.matches().reduce((groups, item) => {
 			const day = groups.get(item.occurrence) ?? [];
 			day.push(item);
 			groups.set(item.occurrence, day);

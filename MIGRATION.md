@@ -535,3 +535,12 @@ CI passed on [PR #119](https://github.com/bgrovogel/HomeOS/pull/119). Earlier sy
 OPS-04 follow-up (2026-12-29, PR #146): an unreadable saved Home Assistant credential now asks to be connected again, a busy key file is retried, and key-ring paths through a link with a missing target or a trailing separator are rejected. Checked with synthetic data; the symbolic link cases are skipped on the owner's PC and the Linux behavior has not been run.
 
 MIG-14 follow-up (2026-12-29, PR #147): more wordings of device commands get the refusal, appliance timers still start timers, and ENGINEERING.md records that the refusal is guidance only. Checked with synthetic commands and a synthetic Home Assistant.
+
+
+### CAL-16 Calendar search
+
+The isolated preview loaded the sample events but the new browser test timed out looking for Search events before implementation. After the change, 25 calendar and agenda checks passed, including title matching, filtering by time and person, changing periods, keyboard focus, phone layout and light and dark accessibility scans. The root tests, strict Angular build, Biome and web unit suite passed. The full web gate passed 344 of 345 browser tests. The stalled HLS fixture failed before its first simulated frame and failed twice in isolation. The calendar branch leaves the camera files alone.
+
+The event list supplies the title, person, start time, date, edit rights and identifier. Calendar source and category filters remain open under [CAL-16](BACKLOG.md#cal) until the agenda can distinguish those fields.
+
+The combined pilot build retained the camera recovery player and its corrected playback fixture. All 346 browser tests passed on that build using isolated synthetic data. The pilot served the new calendar module after the upgrade.

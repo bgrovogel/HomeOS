@@ -25,6 +25,10 @@ p {
 	align-items: end;
 	gap: var(--hos-space-2);
 }
+.event-search {
+	flex: 1 1 14rem;
+	max-width: 24rem;
+}
 .goto,
 .profile-filter,
 .monday {
