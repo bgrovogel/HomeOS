@@ -65,6 +65,8 @@ export class LocalCameraTile {
 	protected readonly snapshot = signal("");
 	protected readonly showingImages = signal(false);
 	protected readonly canRetry = signal(false);
+	protected readonly canGoLive = signal(false);
+	private frozen: ReturnType<typeof setTimeout> | undefined;
 	private readonly proof = readCameraProof();
 	private readonly playback = inject(CameraWallPlayback);
 	private stream: Hls | undefined;
@@ -126,6 +128,10 @@ export class LocalCameraTile {
 			if (!Player.isSupported()) throw new Error();
 			const stream = new Player({
 				lowLatencyMode: true,
+				// Start on the newest full segment. Correct drift instead of building a DVR backlog.
+				liveSyncDurationCount: 1,
+				liveMaxLatencyDurationCount: 3,
+				maxLiveSyncPlaybackRate: 1.1,
 				backBufferLength: 4,
 				maxBufferLength: 8,
 				xhrSetup: (xhr, address) => {
@@ -143,7 +149,17 @@ export class LocalCameraTile {
 			stream.on(Player.Events.ERROR, (_, event) => {
 				if (event.fatal) void this.fallback(attempt);
 			});
-			this.monitorVideo(player, attempt);
+			// hls.js gives the segment count precedence over a shorter LL-HLS hold-back.
+			stream.on(Player.Events.LEVEL_LOADED, (_, { details }) => {
+				const hold = details.partHoldBack;
+				if (!details.live || !(hold > 0 && hold < details.targetduration)) {
+					delete stream.config.liveSyncDuration;
+				} else if (stream.config.liveSyncDuration !== hold) {
+					// Resetting targetLatency on every reload would discard stall recovery.
+					stream.targetLatency = hold;
+				}
+			});
+			this.monitorVideo(player, attempt, stream);
 			stream.loadSource(playlist);
 			stream.attachMedia(player);
 			void player.play().catch(() => undefined);
@@ -152,24 +168,76 @@ export class LocalCameraTile {
 		}
 	}
 
-	private monitorVideo(player: HTMLVideoElement, attempt: AbortController) {
+	private monitorVideo(
+		player: HTMLVideoElement,
+		attempt: AbortController,
+		stream: Hls,
+	) {
+		const options = { signal: attempt.signal };
 		let lastTime: number | undefined;
+		let paused = false;
+		const stop = (message: string) => {
+			clearTimeout(this.frozen);
+			this.status.set(message);
+			this.canGoLive.set(lastTime !== undefined);
+		};
 		const progress = () => {
-			if (player.currentTime === lastTime) return;
+			if (paused || player.currentTime === lastTime) return;
 			lastTime = player.currentTime;
 			this.waitForFrame(attempt);
+			const behind = (stream.liveSyncPosition ?? 0) - lastTime > 1.5;
+			this.canGoLive.set(behind);
+			this.status.set(behind ? "Behind live" : "Live video");
+			clearTimeout(this.frozen);
+			this.frozen = setTimeout(() => stop("Waiting for video…"), 4000);
 		};
 		player.addEventListener(
 			"playing",
 			() => {
-				this.status.set("Live video");
+				paused = false;
 				progress();
-				player.addEventListener("timeupdate", progress, {
-					signal: attempt.signal,
-				});
 			},
-			{ once: true, signal: attempt.signal },
+			options,
 		);
+		player.addEventListener(
+			"timeupdate",
+			() => {
+				if (lastTime !== undefined) progress();
+			},
+			options,
+		);
+		player.addEventListener(
+			"pause",
+			() => {
+				paused = true;
+				stop("Paused");
+			},
+			options,
+		);
+		player.addEventListener(
+			"waiting",
+			() => {
+				if (!paused) stop("Waiting for video…");
+			},
+			options,
+		);
+		player.addEventListener(
+			"seeking",
+			() => {
+				if (!paused) stop("Seeking…");
+			},
+			options,
+		);
+	}
+
+	protected goLive(player: HTMLVideoElement) {
+		const position = this.stream?.liveSyncPosition;
+		if (position == null || !Number.isFinite(position)) {
+			this.retry(player);
+			return;
+		}
+		if (position > player.currentTime) player.currentTime = position;
+		void player.play().catch(() => undefined);
 	}
 
 	protected retry(player: HTMLVideoElement) {
@@ -185,12 +253,12 @@ export class LocalCameraTile {
 		if (!this.watching()) return;
 		this.watching.set(false);
 		this.canRetry.set(false);
-		this.disposePlayback();
 		if (this.request) {
 			this.playback.release(this.request.signal);
 			this.request.abort();
 		}
 		this.request = undefined;
+		this.disposePlayback();
 		this.showingImages.set(false);
 		this.setStill();
 		this.status.set(status);
@@ -244,6 +312,8 @@ export class LocalCameraTile {
 	}
 
 	private disposePlayback() {
+		clearTimeout(this.frozen);
+		this.canGoLive.set(false);
 		clearTimeout(this.deadline);
 		this.stream?.destroy();
 		this.stream = undefined;
@@ -251,9 +321,9 @@ export class LocalCameraTile {
 
 	private async fallback(attempt: AbortController) {
 		if (this.request !== attempt || attempt.signal.aborted) return;
-		this.disposePlayback();
 		this.playback.release(attempt.signal);
 		attempt.abort();
+		this.disposePlayback();
 		const still = new AbortController();
 		this.request = still;
 		this.showingImages.set(false);

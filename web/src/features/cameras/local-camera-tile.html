@@ -8,6 +8,9 @@
 			[disabled]="watching()"
 			>{{ camera().live ? "Watch live" : "Watch image stream" }}</hos-button
 		>
+		@if (canGoLive()) {
+			<hos-button variant="primary" (click)="goLive(player)">Go live</hos-button>
+		}
 		@if (watching()) {
 			<hos-button type="button" (click)="close()">Close camera</hos-button>
 		}

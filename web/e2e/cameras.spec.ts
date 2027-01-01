@@ -458,8 +458,8 @@ test("a stalled HLS tile switches to a snapshot only after playback stops advanc
 	});
 	await page.clock.fastForward(12_000);
 	await expect(
-		live,
-		"Playback progress extends the startup deadline",
+		entry.getByText("Waiting for video…", { exact: true }),
+		"A frozen playback clock loses its live label before fallback",
 	).toBeVisible();
 	await entry.locator("video").dispatchEvent("timeupdate");
 	await page.clock.fastForward(19_000);
@@ -1135,4 +1135,215 @@ test("live video asks the player for low delay", async ({ page }) => {
 			{ message: "The player should not hold video back" },
 		)
 		.toBe(true);
+});
+
+test("live edge playback starts with the newest complete segment in the bundled HLS player", async ({
+	page,
+}) => {
+	// Arrange
+	await pairedWall(page);
+	const source = "/api/v1/camera-pilot/media/demo/";
+	const playlist = [
+		"#EXTM3U",
+		"#EXT-X-VERSION:3",
+		"#EXT-X-TARGETDURATION:4",
+		"#EXT-X-MEDIA-SEQUENCE:10",
+		...Array.from(
+			{ length: 7 },
+			(_, segment) => `#EXTINF:4.000,\nclip-${segment}.ts`,
+		),
+		"",
+	].join("\n");
+	await page.route("**/api/v1/camera-pilot/cameras/*/stream", (route) =>
+		route.fulfill({ json: { playlist: `${source}wall.m3u8` } }),
+	);
+	await page.route("**/api/v1/camera-pilot/media/demo/wall.m3u8", (route) =>
+		route.fulfill({
+			body: playlist,
+			contentType: "application/vnd.apple.mpegurl",
+		}),
+	);
+	await page.route("**/api/v1/camera-pilot/media/demo/*.ts", (route) =>
+		route.abort(),
+	);
+	await page.goto("/#cameras");
+	const first = page.waitForRequest("**/api/v1/camera-pilot/media/demo/*.ts");
+
+	// Act
+	await page.getByRole("button", { name: "Watch live" }).click();
+	const request = await first;
+
+	// Assert
+	expect(
+		new URL(request.url()).pathname,
+		"Start with the latest published segment",
+	).toBe(`${source}clip-6.ts`);
+	expect(
+		request.headers()["x-homeos-camera-proof"],
+		"The live-edge request is still paired",
+	).toBeTruthy();
+});
+
+test("a delayed tile returns to the live edge without opening another relay", async ({
+	page,
+}) => {
+	// Arrange
+	await pairedWall(page);
+	let starts = 0;
+	await page.route("**/api/v1/camera-pilot/cameras/*/stream", (route) => {
+		if (route.request().method() === "DELETE")
+			return route.fulfill({ status: 204 });
+		starts++;
+		return route.fulfill({
+			json: { playlist: "/api/v1/camera-pilot/media/demo" },
+		});
+	});
+	await page.route("**/camera-player/hls.light.min.js", (route) =>
+		route.fulfill({
+			contentType: "text/javascript",
+			body: `window.Hls = class {
+					static Events = { ERROR: "error", LEVEL_LOADED: "loaded" };
+					static isSupported() { return true; }
+					liveSyncPosition = 21;
+					on() {}
+					loadSource() {}
+					destroy() {}
+					attachMedia(video) {
+						let time = 12;
+						let playing = false;
+						video.addEventListener("pause", () => { this.liveSyncPosition = null; }, { once: true });
+						Object.defineProperty(video, "currentTime", {
+							configurable: true,
+							get: () => time,
+							set: value => {
+								video.dispatchEvent(new Event("seeking"));
+								time = value;
+								video.dispatchEvent(new Event("timeupdate"));
+							}
+						});
+						video.play = async () => {
+							if (playing) return;
+							playing = true;
+							video.dispatchEvent(new Event("playing"));
+						};
+					}
+				};`,
+		}),
+	);
+	await page.goto("/#cameras");
+	const tile = page.getByRole("article", { name: "Sample front entry" });
+	const video = tile.locator("video");
+	const jump = tile.getByRole("button", { name: "Go live", exact: true });
+
+	// Act
+	await tile.getByRole("button", { name: "Watch live" }).click();
+	await expect(
+		tile.getByText("Behind live", { exact: true }),
+		"Old footage must not be labeled live",
+	).toBeVisible();
+	await video.dispatchEvent("waiting");
+	await video.dispatchEvent("playing");
+	await expect(
+		tile.getByText("Waiting for video…"),
+		"A repeated playing event alone cannot confirm a new frame",
+	).toBeVisible();
+	await jump.click();
+
+	// Assert
+	await expect(
+		tile.getByText("Live video", { exact: true }),
+		"Returning to the newest position restores playback",
+	).toBeVisible();
+	expect(
+		await video.evaluate((element: HTMLVideoElement) => element.currentTime),
+		"The player seeks to the stream's live sync point",
+	).toBe(21);
+	expect(starts, "Seeking reuses the protected relay").toBe(1);
+	await expect(
+		jump,
+		"No catch-up action remains at the live position",
+	).toHaveCount(0);
+	await video.dispatchEvent("pause");
+	await expect(
+		tile.getByText("Paused", { exact: true }),
+		"A paused frame loses the live indicator",
+	).toBeVisible();
+	await video.dispatchEvent("timeupdate");
+	await expect(jump, "A paused video can still return to live").toBeVisible();
+	await jump.click();
+	await expect
+		.poll(() => starts, {
+			message: "Without a live position the tile starts one new relay",
+		})
+		.toBe(2);
+	await expect(
+		tile.getByText("Behind live", { exact: true }),
+		"The replacement monitors its own stream",
+	).toBeVisible();
+	await tile.getByRole("button", { name: "Close camera" }).click();
+	await video.dispatchEvent("playing");
+	await expect(
+		tile.getByText("Ready", { exact: true }),
+		"Detached listeners cannot revive a closed tile",
+	).toBeVisible();
+
+	await expect(jump, "Closing a camera clears its live action").toHaveCount(0);
+});
+
+test("the live edge keeps partial-segment hold-back across playlist refreshes", async ({
+	page,
+}) => {
+	// Arrange
+	await pairedWall(page);
+	await page.route("**/camera-player/hls.light.min.js", (route) =>
+		route.fulfill({
+			contentType: "text/javascript",
+			body: `window.Hls = class {
+					static Events = { ERROR: "error", LEVEL_LOADED: "loaded" };
+					static isSupported() { return true; }
+					config = {};
+					set targetLatency(seconds) {
+						this.config.liveSyncDuration = seconds;
+						this.changes = (this.changes ?? 0) + 1;
+					}
+					on(event, callback) {
+						if (event === "loaded") this.loaded = callback;
+					}
+					loadSource() {}
+					destroy() {}
+					attachMedia(video) {
+						const reload = partHoldBack => this.loaded("loaded", {
+							details: { live: true, targetduration: 4, partHoldBack }
+						});
+						for (let i = 0; i < 3; i++) reload(0.8);
+						video.dataset.partial = String(this.config.liveSyncDuration);
+						video.dataset.changes = String(this.changes);
+						reload(0);
+						video.dataset.full = String(this.config.liveSyncDuration);
+					}
+				};`,
+		}),
+	);
+	await page.route("**/api/v1/camera-pilot/cameras/*/stream", (route) =>
+		route.fulfill({ json: { playlist: "/api/v1/camera-pilot/media/demo" } }),
+	);
+	await page.goto("/#cameras");
+	const video = page
+		.getByRole("article", { name: "Sample front entry" })
+		.locator("video");
+	// Act
+	await page.getByRole("button", { name: "Watch live" }).click();
+	// Assert
+	await expect(
+		video,
+		"The advertised shorter hold-back applies",
+	).toHaveAttribute("data-partial", "0.8");
+	await expect(
+		video,
+		"Refreshing a playlist must not reset adaptive stall recovery",
+	).toHaveAttribute("data-changes", "1");
+	await expect(
+		video,
+		"A full-segment playlist returns to the segment count",
+	).toHaveAttribute("data-full", "undefined");
 });
