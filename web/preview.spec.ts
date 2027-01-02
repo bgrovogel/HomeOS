@@ -120,7 +120,7 @@ test("agenda matches legacy filtering, ordering and recurrence on synthetic even
  const info={external:[{id:"holiday",name:"Holiday",person:"Family",time:"",day:"2028-02-29",remote:true}]};
  ${html.slice(start, end)}
  window.legacyAgenda=owner=>["2028-02-28","2028-02-29","2028-03-01"].flatMap(key=>eventsFor(key,owner).map(e=>({
- id:e.id,name:e.name,person:e.person,time:e.time?e.time+":00":null,occurrence:key,readOnly:!!e.remote
+ id:e.id,name:e.name,person:e.person,time:e.time?e.time+":00":null,occurrence:key,readOnly:!!e.remote,calendarId:null,categories:[]
  })));
  `,
 	});

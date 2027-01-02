@@ -37,6 +37,11 @@ public sealed class SubscriptionTests
                 "Linking the same source again should return Conflict.");
             Assert.That(listing, Does.Not.Contain("private-test").And.Contain(provider),
                 "The subscription list should identify the provider without leaking the URL credential.");
+            using var data = JsonDocument.Parse(own);
+            string? source = data.RootElement.EnumerateArray().Single(entry =>
+                entry.GetProperty("name").GetString() == "Sample appointment").GetProperty("calendarId").GetString();
+            Assert.That(source, Is.EqualTo(new Uri(client.BaseAddress!, created.Headers.Location!).Segments.Last()),
+                "Imported events must keep the subscription identity used by the filter.");
             Assert.That(own, Does.Contain("Sample appointment"), "The selected owner should see the imported appointment.");
             Assert.That(other, Does.Not.Contain("Sample appointment"),
                 "An unrelated owner should not see the imported appointment.");
@@ -52,6 +57,7 @@ public sealed class SubscriptionTests
     }
 
     [TestCase("Apple", "https://icloud.com.invalid/example")]
+    [TestCase("Google", "https://calendar.google.com/calendar/u/0?cid=synthetic-invite")]
     [TestCase("Google", "http://calendar.google.com/calendar/ical/demo/basic.ics")]
     [TestCase("Google", "https://calendar.google.com:8000/calendar/ical/demo/basic.ics")]
     [TestCase("Outlook", "https://outlook.live.com@other.invalid/example")]

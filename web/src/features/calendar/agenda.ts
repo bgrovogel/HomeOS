@@ -16,6 +16,7 @@ import { followToday, householdDay, whileVisible } from "../../core/live";
 import { ReadState } from "../../core/read-state";
 import { Avatar } from "../../shared/ui/avatar";
 import { Button } from "../../shared/ui/button";
+import { Field } from "../../shared/ui/field";
 import { Icon } from "../../shared/ui/icon";
 import { personSlotFor } from "../../shared/ui/person";
 import { ReadNotice } from "../../shared/ui/read-notice";
@@ -27,6 +28,12 @@ import {
 import { move, type Period, visibleDays } from "./calendar";
 import { parseAgenda } from "./contract";
 import { Editor } from "./editor";
+import {
+	categoryOptions,
+	hasCategory,
+	sourceKey,
+	sourceOptions,
+} from "./event-filters";
 import { type Feeds, feedList, Subscriptions } from "./subscriptions";
 
 const periods = ["day", "week", "month"] as const;
@@ -55,7 +62,7 @@ function preferences(key: string, storage: WidgetPreferences) {
 }
 
 @Component({
-	imports: [Icon, ReadNotice, Avatar, Button, Editor, Subscriptions],
+	imports: [Field, Icon, ReadNotice, Avatar, Button, Editor, Subscriptions],
 	selector: "homeos-calendar",
 	templateUrl: "./agenda.html",
 	styleUrl: "./agenda.css",
@@ -97,8 +104,68 @@ export class Agenda {
 	protected readonly today = householdDay(this.demo);
 	protected readonly day = signal(this.today());
 	protected readonly entries = signal<ReturnType<typeof parseAgenda>>([]);
+	protected readonly search = signal("");
+	protected readonly calendarId = signal("");
+	protected readonly category = signal("");
+	protected readonly sources = computed(() =>
+		sourceOptions(this.feeds(), this.entries(), this.calendarId()),
+	);
+	protected readonly categories = computed(() =>
+		categoryOptions(this.entries(), this.category()),
+	);
+	protected readonly rangeLabel = computed(() => {
+		const days = this.dates();
+		const start = new Date(days[0] ?? this.day());
+		const end = new Date(days.at(-1) ?? this.day());
+		if (this.settings().mode === "month")
+			return this.monthYear.format(new Date(this.day()));
+		return this.rangeFormat.formatRange(start, end);
+	});
+	private readonly monthYear = new Intl.DateTimeFormat("en-US", {
+		month: "long",
+		year: "numeric",
+		timeZone: "UTC",
+	});
+	private readonly rangeFormat = new Intl.DateTimeFormat("en-US", {
+		month: "short",
+		day: "numeric",
+		year: "numeric",
+		timeZone: "UTC",
+	});
+	protected readonly eventType = signal("all");
+	private readonly query = computed(() => this.search().trim().toLowerCase());
+	protected readonly filtering = computed(
+		() =>
+			!!this.query() ||
+			this.eventType() !== "all" ||
+			!!this.calendarId() ||
+			!!this.category(),
+	);
+	protected readonly matches = computed(() => {
+		const query = this.query();
+		const type = this.eventType();
+		const source = this.calendarId();
+		const category = this.category();
+		if (!this.filtering()) return this.entries();
+		return this.entries().filter((event) => {
+			const timing = event.time === null ? "all-day" : "timed";
+			return (
+				(!source || sourceKey(event) === source) &&
+				hasCategory(event, category) &&
+				(type === "all" || type === timing) &&
+				event.name.toLowerCase().includes(query)
+			);
+		});
+	});
+	protected clearFilters(field: HTMLInputElement) {
+		this.search.set("");
+		this.eventType.set("all");
+		this.calendarId.set("");
+		this.category.set("");
+		field.focus();
+	}
 	protected readonly grouped = computed(() =>
-		this.entries().reduce((groups, item) => {
+		this.matches().reduce((groups, item) => {
 			const day = groups.get(item.occurrence) ?? [];
 			day.push(item);
 			groups.set(item.occurrence, day);
@@ -116,6 +183,22 @@ export class Agenda {
 	});
 	protected formatDay(day: string) {
 		return this.formatter.format(new Date(day));
+	}
+	private readonly weekday = new Intl.DateTimeFormat("en-US", {
+		weekday: "short",
+		timeZone: "UTC",
+	});
+	private readonly month = new Intl.DateTimeFormat("en-US", {
+		month: "short",
+		timeZone: "UTC",
+	});
+	protected dateHeading(day: string) {
+		const date = new Date(day);
+		return {
+			weekday: this.weekday.format(date),
+			number: date.getUTCDate(),
+			month: this.month.format(date),
+		};
 	}
 	protected readonly dates = computed(() =>
 		visibleDays(
@@ -197,6 +280,14 @@ export class Agenda {
 			const feeds = v.parse(feedList, await response.json());
 			if (signal.aborted) return;
 			this.feeds.set(feeds);
+			const selected = this.calendarId();
+			if (
+				selected &&
+				selected !== "local" &&
+				selected !== "file" &&
+				!feeds.some((feed) => feed.id === selected)
+			)
+				this.calendarId.set("");
 			if (!this.owners().includes(this.settings().owner))
 				this.update({ owner: "Everyone" });
 			this.feedWarning.set(

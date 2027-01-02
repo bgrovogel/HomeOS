@@ -535,3 +535,22 @@ CI passed on [PR #119](https://github.com/bgrovogel/HomeOS/pull/119). Earlier sy
 OPS-04 follow-up (2026-12-29, PR #146): an unreadable saved Home Assistant credential now asks to be connected again, a busy key file is retried, and key-ring paths through a link with a missing target or a trailing separator are rejected. Checked with synthetic data; the symbolic link cases are skipped on the owner's PC and the Linux behavior has not been run.
 
 MIG-14 follow-up (2026-12-29, PR #147): more wordings of device commands get the refusal, appliance timers still start timers, and ENGINEERING.md records that the refusal is guidance only. Checked with synthetic commands and a synthetic Home Assistant.
+
+
+### CAL-16 Calendar search
+
+The isolated preview loaded the sample events but the new browser test timed out looking for Search events before implementation. After the change, 25 calendar and agenda checks passed, including title matching, filtering by time and person, changing periods, keyboard focus, phone layout and light and dark accessibility scans. The root tests, strict Angular build, Biome and web unit suite passed. The full web gate passed 344 of 345 browser tests. The stalled HLS fixture failed before its first simulated frame and failed twice in isolation. The calendar branch leaves the camera files alone.
+
+The event list supplies the title, person, start time, date, edit rights and identifier. Calendar source and category filters remain open under [CAL-16](BACKLOG.md#cal) until the agenda can distinguish those fields.
+
+The combined pilot build retained the camera recovery player and its corrected playback fixture. All 346 browser tests passed on that build using isolated synthetic data. The pilot served the new calendar module after the upgrade.
+
+### CAL-16 Calendar sources and categories
+
+The new source and Google invitation regressions failed on the search-only preview. After the changes, two subscriptions with the same provider and owner filtered independently. Synthetic iCalendar import retained multiple labels, and an event saved through the editor retained its category after reload. A synthetic Google sharing link generated no network submission. A corrected synthetic link was accepted through a stubbed endpoint. No personal subscription was used.
+
+Local checks on the feature branch included npm test, Verify.ps1 with a main mutation base, and the focused browser run after the date layout changes. The root suite passed. The .NET suite passed 751 tests and skipped three symlink checks on this Windows account. The Core mutation score was 94.54%. The web suite passed 348 browser checks. The final focused run passed 28 including responsive calendar layouts, light and dark accessibility and the full accessible date. The existing initial JavaScript budget warning remains.
+
+A stalled video fixture previously raised playing before its fake player started. Dispatching the event from its play method kept the freeze test deterministic without changing shipping camera playback. Deployment retains the pilot player separately. Rollback uses the saved pilot API binaries and previous client index together. Existing appointments need no database conversion. A newer strict client accepts missing labels from an older service. Roll back the web client and server together because earlier clients reject extra fields.
+
+Sentinel reproduced a lost category on a confirmed assistant move. The synthetic regression wrote a category on a second screen, confirmed the stale save was blocked, then moved the appointment using the current version. Reading the event back returned null before the fix. The assistant now accepts the same optional category as the editor. The rerun retained the original label. Duplicate provider/owner subscriptions share numbered names across filtering, removal and confirmation. The focused Chrome rerun passed 25 checks.

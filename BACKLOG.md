@@ -88,7 +88,7 @@ Within each stage, take one user-visible improvement or defect at a time. Keep b
 - [ ] CAL-13 Warn about overlapping events and suggest free family time
 - [ ] CAL-14 Add birthdays, anniversaries and annual reminders
 - [ ] CAL-15 Offer configurable reminders, snooze and per-person notification delivery
-- [ ] CAL-16 Search events and filter by calendar, category and family member
+- [x] CAL-16 Search events and combine source, category, event type and person filters across day, week and month. [Calendar guide](web/src/features/calendar/README.md)
 - [ ] CAL-17 Confirm calendar changes from voice and send them to the selected provider
 
 <a id="gro"></a>

@@ -432,7 +432,7 @@ test("a stalled HLS tile switches to a snapshot only after playback stops advanc
 				on() {}
 				loadSource() {}
 				attachMedia(video) {
-					video.dispatchEvent(new Event("playing"));
+					video.play = async () => video.dispatchEvent(new Event("playing"));
 				}
 				destroy() {}
 			};`,

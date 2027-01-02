@@ -60,6 +60,7 @@ export class Editor {
 				end: null,
 				location: null,
 				notes: null,
+				category: null,
 				repeat: "None",
 				until: null,
 			};
@@ -147,6 +148,7 @@ export class Editor {
 							until,
 							location: text("location"),
 							notes: text("notes"),
+							category: text("category") || null,
 						}),
 				signal: AbortSignal.timeout(5000),
 			});

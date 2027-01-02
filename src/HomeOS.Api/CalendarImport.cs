@@ -34,7 +34,11 @@ internal static class CalendarImport
             string stamp = start.Value.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture);
             string id = item.RecurrenceRule is null && item.RecurrenceIdentifier is null && !item.Properties.ContainsKey("RDATE") ? item.Uid : $"{item.Uid}-{stamp}";
             string title = string.IsNullOrWhiteSpace(item.Summary) ? "Busy" : item.Summary;
-            events.Add(new ImportedEvent(id, title, owner, start.HasTime ? new TimeOnly(local.Hour, local.Minute) : null, day));
+            events.Add(new ImportedEvent(id, title, owner, start.HasTime ? new TimeOnly(local.Hour, local.Minute) : null, day)
+            {
+                Categories = item.Categories.Where(label => !string.IsNullOrWhiteSpace(label))
+                    .Select(label => label.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+            });
         }
         return events;
     }

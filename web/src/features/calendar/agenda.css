@@ -25,6 +25,7 @@ p {
 	align-items: end;
 	gap: var(--hos-space-2);
 }
+
 .goto,
 .profile-filter,
 .monday {
@@ -112,31 +113,61 @@ p {
 }
 .date-cell {
 	display: grid;
+	min-block-size: 6rem;
 	min-width: 0;
 	gap: var(--hos-space-1);
 	align-content: start;
 	padding: var(--hos-space-2);
 	border: 1px solid var(--hos-border);
-	border-radius: var(--hos-radius-md);
+	border-radius: var(--hos-radius-lg);
 	background: var(--hos-surface);
 }
 .day-label {
 	justify-self: stretch;
+	padding-block: var(--hos-space-1);
 	border-radius: var(--hos-radius-sm);
-	padding: 0 var(--hos-space-2);
-	text-align: left;
+	padding-inline: var(--hos-space-1);
+	text-align: center;
+}
+.day-label .date-heading {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--hos-space-1);
+	flex-wrap: wrap;
+}
+.weekday,
+.month-boundary {
+	font: 700 var(--hos-font-size-sm) / 1.1 var(--hos-font-body);
+}
+.date-number {
+	font: 800 var(--hos-font-size-xl) / 1.1 var(--hos-font-display);
+	font-variant-numeric: tabular-nums;
+}
+.week .day-label .date-heading {
+	flex-direction: column;
+}
+@container (width < 52rem) {
+	.day-label .date-heading {
+		justify-content: start;
+		gap: var(--hos-space-2);
+	}
+	.week .day-label .date-heading {
+		flex-direction: row;
+	}
 }
 .entry {
 	box-sizing: border-box;
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
+	display: grid;
+	align-content: start;
+	justify-items: start;
 	gap: var(--hos-space-1);
 	width: 100%;
 	padding: var(--hos-space-2);
 	border: 0;
 	border-left: 4px solid var(--hos-person-1);
-	border-radius: var(--hos-radius-sm);
+	border-radius: var(--hos-radius-md);
+	min-width: 0;
 	background: var(--hos-person-1-soft);
 	color: var(--hos-on-person-1-soft);
 	text-align: left;
@@ -189,5 +220,66 @@ p {
 	.week,
 	.month {
 		grid-template-columns: 1fr;
+	}
+}
+
+.period-title {
+	margin-inline-end: auto;
+	color: var(--hos-text);
+	font: 800 var(--hos-font-size-xl) / 1.2 var(--hos-font-display);
+}
+.event-filters {
+	display: grid;
+	gap: var(--hos-space-2);
+	grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) auto;
+	padding: var(--hos-space-3);
+	border-radius: var(--hos-radius-lg);
+	background: var(--hos-surface-raised);
+}
+.event-filters hos-field {
+	min-width: 0;
+	max-width: 100%;
+}
+
+@container (width >= 60rem) {
+	.week .date-cell {
+		min-height: 17rem;
+	}
+}
+.date-cell[data-selected="true"] {
+	background: color-mix(in srgb, var(--hos-accent) 5%, var(--hos-surface));
+	border-color: var(--hos-accent);
+}
+.date-cell[data-today="true"] {
+	border-color: var(--hos-accent);
+	box-shadow: inset 0 3px var(--hos-accent);
+}
+
+.entry b {
+	font: 800 var(--hos-font-size-md) / 1.2 var(--hos-font-display);
+}
+.entry small {
+	font: 600 var(--hos-font-size-sm) / 1.3 var(--hos-font-body);
+	overflow-wrap: anywhere;
+}
+.entry .category-tag {
+	background: color-mix(in srgb, currentColor 8%, transparent);
+	border-radius: var(--hos-radius-sm);
+	padding: var(--hos-space-1);
+}
+@container (width < 60rem) {
+	.date-cell {
+		min-block-size: 0;
+	}
+	.event-filters {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.event-search {
+		grid-column: 1 / -1;
+	}
+}
+@container (width < 26rem) {
+	.event-filters {
+		grid-template-columns: minmax(0, 1fr);
 	}
 }
