@@ -13,6 +13,7 @@
 		(changed)="eventsChanged.emit()"
 	/>
 	<div class="tools">
+		<strong class="period-title" aria-live="polite">{{ rangeLabel() }}</strong>
 		<hos-button type="button" (click)="select(today())">Today</hos-button>
 		<button
 			type="button"
@@ -95,6 +96,8 @@
 				(change)="update({ monday: monday.checked })"
 			/>Start on Monday</label
 		>
+	</div>
+	<div class="tools event-filters">
 		<hos-field class="event-search" label="Search events" controlId="event-search{{suffix()}}">
 			<input id="event-search{{suffix()}}" #searchBox type="search" placeholder="Event title" autocomplete="off"
 				[value]="search()" (input)="search.set(searchBox.value)" />
@@ -104,6 +107,23 @@
 				<option value="all">All events</option>
 				<option value="all-day">All day</option>
 				<option value="timed">Timed</option>
+			</select>
+		</hos-field>
+		<hos-field label="Calendar source" controlId="source-filter{{suffix()}}">
+			<select id="source-filter{{suffix()}}" #sourceFilter (change)="calendarId.set(sourceFilter.value)">
+				<option value="" [selected]="!calendarId()">All calendars</option>
+				@for (source of sources(); track source[0]) {
+					<option [value]="source[0]" [selected]="calendarId() === source[0]">{{ source[1] }}</option>
+				}
+			</select>
+		</hos-field>
+		<hos-field label="Category" controlId="category-filter{{suffix()}}">
+			<select id="category-filter{{suffix()}}" #categoryFilter (change)="category.set(categoryFilter.value)">
+				<option value="" [selected]="!category()">All categories</option>
+				<option value="none" [selected]="category() === 'none'">Uncategorized</option>
+				@for (tag of categories(); track tag[0]) {
+					<option [value]="tag[0]" [selected]="category() === tag[0]">{{ tag[1] }}</option>
+				}
 			</select>
 		</hos-field>
 		@if (filtering()) {
@@ -135,21 +155,33 @@
 		[class.day]="settings().mode === 'day'"
 	>
 		@for (dateKey of dates(); track dateKey) {
-			<div class="date-cell" [attr.data-date]="dateKey">
+			<div class="date-cell" [attr.data-selected]="dateKey === day()" [attr.data-today]="dateKey === today()" [attr.data-date]="dateKey">
 				<button
 					type="button"
 					class="day-label"
+					[attr.aria-current]="dateKey === today() ? 'date' : null"
 					[attr.aria-pressed]="dateKey === day()"
 					(click)="select(dateKey)"
 				>
-					<time [attr.datetime]="dateKey">{{ formatDay(dateKey) }}</time>
+					@let label = dateHeading(dateKey);
+					<time [attr.datetime]="dateKey" class="sr-only">{{ formatDay(dateKey) }}</time>
+					<span class="date-heading" aria-hidden="true">
+						<span class="weekday">{{ label.weekday }}</span>
+						<span class="date-number">{{ label.number }}</span>
+						@if (settings().mode === 'month' && label.number === 1) {
+							<span class="month-boundary">{{ label.month }}</span>
+						}
+					</span>
 				</button>
-				@for (event of grouped().get(dateKey); track event.id + '|' + event.time) {
+				@for (event of grouped().get(dateKey); track (event.calendarId ?? (event.readOnly ? 'file' : 'local')) + '|' + event.id + '|' + event.time) {
 					@if (event.readOnly) {
 						<span class="entry" [attr.data-person]="slotFor(event.person)"
 							><b>{{ event.name }}</b> {{ event.time?.slice(0, 5) || "All day" }}
-							· {{ event.person }} · Read only</span
-						>
+							· {{ event.person }} · Read only
+							@if (event.categories?.length) {
+								<small class="category-tag">{{ event.categories?.join(" · ") }}</small>
+							}
+						</span>
 					} @else {
 						<button
 							class="entry"
@@ -161,6 +193,9 @@
 							<span class="sr-only">Edit </span><b>{{ event.name }}</b>
 							{{ event.time?.slice(0, 5) || "All day" }} · {{ event.person
 							}}<span class="sr-only"> · {{ formatDay(dateKey) }}</span>
+							@if (event.categories?.length) {
+								<small class="category-tag">{{ event.categories?.join(" · ") }}</small>
+							}
 						</button>
 					}
 				}

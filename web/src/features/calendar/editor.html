@@ -90,6 +90,10 @@
 					</hos-field>
 				}
 			}
+			<hos-field label="Category" controlId="edit-category{{suffix()}}">
+				<input id="edit-category{{suffix()}}" name="category" maxlength="60"
+					placeholder="School or sports" [value]="draft.category ?? ''" />
+			</hos-field>
 			<hos-field label="Location" controlId="edit-location{{suffix()}}">
 				<input
 					id="edit-location{{suffix()}}"

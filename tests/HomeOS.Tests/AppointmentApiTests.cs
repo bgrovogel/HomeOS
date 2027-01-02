@@ -56,6 +56,24 @@ public sealed class AppointmentApiTests
         }
     }
 
+    [TestCase("two\nlines")]
+    [TestCase("0123456789012345678901234567890123456789012345678901234567890")]
+    public async Task InvalidCategoriesAreRejected(string category)
+    {
+        // Arrange
+        await using var app = new IsolatedHost();
+        using HttpClient client = app.CreateClient();
+        var path = new Uri(Path, UriKind.Relative);
+        var body = new { name = "Practice", person = "Family", day = "2028-02-29", repeat = "None", category };
+
+        // Act
+        using HttpResponseMessage response = await client.PostAsJsonAsync(path, body);
+
+        // Assert
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest),
+            "Control characters and categories longer than sixty characters should be rejected.");
+    }
+
     [TestCase(" ", "None", null, null, null)]
     [TestCase("Work", "Daily", null, null, "2028-02-01")]
     [TestCase("Work", "Unknown", null, null, null)]

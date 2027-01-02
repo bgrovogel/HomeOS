@@ -6,4 +6,8 @@ namespace HomeOS.Core;
 /// <param name="Person">Household owner or Family.</param>
 /// <param name="Time">Local time, or null for an all-day appointment.</param>
 /// <param name="Schedule">Dates on which the appointment occurs.</param>
-public sealed record Appointment(string Id, string Name, string Person, TimeOnly? Time, Recurrence Schedule);
+public sealed record Appointment(string Id, string Name, string Person, TimeOnly? Time, Recurrence Schedule)
+{
+    /// <summary>Optional category for all occurrences of this local appointment.</summary>
+    public string? Category { get; init; }
+}

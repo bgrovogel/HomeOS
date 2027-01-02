@@ -17,6 +17,21 @@ public sealed class FeedTests
             "\r\nEND:VEVENT\r\n")) + "END:VCALENDAR\r\n";
 
     [Test]
+    public void ImportedCalendarPreservesCategoriesForFiltering()
+    {
+        // Arrange
+        string input = Calendar("UID:one\nDTSTART;VALUE=DATE:20270314\nSUMMARY:Rehearsal\nCATEGORIES:Music,School");
+
+        // Act
+        IReadOnlyList<ImportedEvent> events = CalendarImport.Parse(input, "Family", Today, Chicago);
+
+        // Assert
+        string[] expected = ["Music", "School"];
+        Assert.That(events.Single().Categories, Is.EquivalentTo(expected),
+            "A single imported occurrence should match every category from its calendar.");
+    }
+
+    [Test]
     public void ImportConvertsUtcAcrossDstAndPreservesFloatingDates()
     {
         // Arrange

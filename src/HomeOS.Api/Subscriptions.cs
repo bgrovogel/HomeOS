@@ -16,6 +16,7 @@ internal sealed partial class Subscriptions(HostingProfile profile, TimeProvider
         {
             Id = $"{link.Id:N}-{item.Id}",
             Person = link.Owner,
+            CalendarId = link.Id,
         }));
 
     public IEnumerable<SubscriptionInfo> Status(CalendarDatabase store) => CurrentLinks(store).Select(Describe);

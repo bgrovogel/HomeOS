@@ -7,7 +7,7 @@ public sealed class ComplexityConventionTests
     private const int DefaultPaths = 12;
     private static readonly Dictionary<string, (int Lines, int Paths)> Baselines = new(StringComparer.Ordinal)
     {
-        ["src/HomeOS.Api/AppointmentDraft.cs:AppointmentDraft.Build(string,IReadOnlySet<DateOnly>?)"] = (DefaultLines, 20),
+        ["src/HomeOS.Api/AppointmentDraft.cs:AppointmentDraft.Build(string,IReadOnlySet<DateOnly>?)"] = (DefaultLines, 19),
         ["src/HomeOS.Api/CalendarAppointments.cs:CalendarAppointments.Change(string,DateOnly?,AppointmentDraft?,HttpContext)"] = (DefaultLines, 16),
         ["src/HomeOS.Api/CalendarImport.cs:CalendarImport.Parse(string,string,DateOnly,TimeZoneInfo)"] = (DefaultLines, 21),
         ["src/HomeOS.Api/HouseholdSections.cs:HouseholdSections.Import(string)"] = (DefaultLines, 14),

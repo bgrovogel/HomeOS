@@ -36,6 +36,8 @@ const agendaItem = v.strictObject({
 	),
 	occurrence: day,
 	readOnly: v.boolean(),
+	calendarId: v.optional(v.nullable(v.pipe(v.string(), v.uuid()))),
+	categories: v.optional(v.array(v.pipe(v.string(), v.nonEmpty()))),
 });
 export function parseAgenda(input: unknown) {
 	return v.parse(v.array(agendaItem), input);
@@ -61,6 +63,7 @@ const draftSchema = v.strictObject({
 	until: v.nullable(day),
 	location: v.nullable(v.string()),
 	notes: v.nullable(v.string()),
+	category: v.optional(v.nullable(v.pipe(v.string(), v.maxLength(60)))),
 });
 export type Draft = v.InferOutput<typeof draftSchema>;
 export function parseDraft(input: unknown) {
