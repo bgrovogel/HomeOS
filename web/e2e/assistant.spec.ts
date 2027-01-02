@@ -317,7 +317,11 @@ test("scheduled and moved appointments wait for review and refresh the calendar"
 		`${api}/api/v1/calendar/appointments/${entry?.id}`,
 		{
 			headers: { "If-Match": current.headers().etag ?? "" },
-			data: { ...(await current.json()), notes: "Changed on another screen" },
+			data: {
+				...(await current.json()),
+				notes: "Changed on another screen",
+				category: "Outdoors",
+			},
 		},
 	);
 	expect(
@@ -340,6 +344,14 @@ test("scheduled and moved appointments wait for review and refresh the calendar"
 		await request.get(`${api}/api/v1/calendar/agenda?day=2028-03-03`)
 	).text();
 	expect(moved, "The confirmed move should persist").toContain("kite parade");
+	const reopened = await request.get(
+		`${api}/api/v1/calendar/appointments/${entry?.id}`,
+	);
+	const saved = await reopened.json();
+	expect(
+		saved.category,
+		"Rescheduling must retain the category after reloading the event",
+	).toBe("Outdoors");
 });
 
 test("speech degrades without the API, without on-device support or permission, and devices are refused", async ({

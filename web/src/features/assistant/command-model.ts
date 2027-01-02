@@ -11,6 +11,7 @@ const draftShape = v.object({
 	until: v.nullable(v.string()),
 	location: v.nullable(v.string()),
 	notes: v.nullable(v.string()),
+	category: v.optional(v.nullable(v.pipe(v.string(), v.maxLength(60)))),
 });
 const replyShape = v.variant("kind", [
 	v.object({
