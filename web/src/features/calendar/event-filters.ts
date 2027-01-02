@@ -8,23 +8,29 @@ export function sourceKey(event: Event) {
 	return event.readOnly ? (event.calendarId ?? "file") : "local";
 }
 
+/** Use the same numbering on the picker and the button that unlinks a calendar. */
+export function subscriptionLabels(feeds: Feeds) {
+	const counts = new Map<string, number>();
+	const labels = new Map<string, string>();
+	for (const feed of feeds) {
+		if (!feed.id) continue;
+		const name = [feed.provider || "Calendar", feed.owner].join(" · ");
+		const number = (counts.get(name) ?? 0) + 1;
+		counts.set(name, number);
+		labels.set(feed.id, number === 1 ? name : [name, number].join(" · "));
+	}
+	return labels;
+}
+
 /** Labels stay recognizable even when several calendars have the same service and owner. */
 export function sourceOptions(feeds: Feeds, events: Event[], selected: string) {
 	const options = new Map([["local", "HomeOS"]]);
-	const linked = feeds.filter((feed) => feed.id);
 	if (
 		feeds.some((feed) => !feed.id) ||
 		events.some((event) => sourceKey(event) === "file")
 	)
 		options.set("file", "Household feed");
-	const counts = new Map<string, number>();
-	for (const feed of linked) {
-		if (!feed.id) continue;
-		const name = [feed.provider || "Calendar", feed.owner].join(" · ");
-		const number = (counts.get(name) ?? 0) + 1;
-		counts.set(name, number);
-		options.set(feed.id, number === 1 ? name : [name, number].join(" · "));
-	}
+	for (const [key, label] of subscriptionLabels(feeds)) options.set(key, label);
 	for (const event of events) {
 		const key = sourceKey(event);
 		if (!options.has(key)) options.set(key, `Linked calendar ${options.size}`);

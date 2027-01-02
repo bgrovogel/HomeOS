@@ -161,6 +161,11 @@ test("calendar combines individual feeds and categories even when two linked cal
 	await expect(source, "Each linked feed has a distinct choice").toBeVisible({
 		timeout: 3000,
 	});
+	await view.getByText("Calendar subscriptions", { exact: true }).click();
+	await expect(
+		view.getByRole("button", { name: /Remove Google for .* · 2$/ }),
+		"Duplicate names match the numbered source picker",
+	).toHaveCount(1);
 	await source.selectOption(first);
 	await category.selectOption({ label: "Music" });
 

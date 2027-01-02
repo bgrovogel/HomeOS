@@ -1,5 +1,6 @@
-import { Component, input, output, signal } from "@angular/core";
+import { Component, computed, input, output, signal } from "@angular/core";
 import * as v from "valibot";
+import { subscriptionLabels } from "./event-filters";
 export const feedList = v.array(
 	v.strictObject({
 		owner: v.string(),
@@ -54,8 +55,9 @@ function subscriptionError(status: number) {
  <p>{{demo()?"Development uses sample events. No account is contacted.":"Use a private ICS link. Events are read only. Everyone using this installation can see them."}}</p>
  @for(feed of feeds();track feed.id ?? $index){
  @if(feed.id){
- <div>{{feed.provider}} · {{feed.owner}} · {{feed.stale?'Out of date':'Connected'}}
- <button type="button" [disabled]="busy()" (click)="remove(feed.id)" [attr.aria-label]="'Remove '+feed.provider+' for '+feed.owner">Remove</button>
+ @let label = labels().get(feed.id) ?? 'Calendar';
+ <div>{{label}} · {{feed.stale?'Out of date':'Connected'}}
+ <button type="button" [disabled]="busy()" (click)="remove(feed.id, label)" [attr.aria-label]="'Remove '+label.replace(' · ', ' for ')">Remove</button>
  </div>
  }
  }
@@ -94,6 +96,7 @@ export class Subscriptions {
 	readonly demo = input.required<boolean>();
 	/** Displays subscription ownership and the latest feed health. */
 	readonly feeds = input.required<Feeds>();
+	protected readonly labels = computed(() => subscriptionLabels(this.feeds()));
 	/** Opens connection controls immediately when arriving from Settings. */
 	readonly expanded = input(false);
 	/** Signals that the parent should reload linked calendars and agenda data. */
@@ -134,8 +137,8 @@ export class Subscriptions {
 			this.connected.set(true);
 		}
 	}
-	protected async remove(id: string) {
-		if (confirm("Remove this calendar and its imported events from HomeOS?"))
+	protected async remove(id: string, label: string) {
+		if (confirm(`Remove ${label} and its imported events from HomeOS?`))
 			await this.send("/" + id, { method: "DELETE" });
 	}
 	private async send(path: string, options: RequestInit) {
