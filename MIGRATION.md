@@ -544,3 +544,11 @@ The isolated preview loaded the sample events but the new browser test timed out
 The event list supplies the title, person, start time, date, edit rights and identifier. Calendar source and category filters remain open under [CAL-16](BACKLOG.md#cal) until the agenda can distinguish those fields.
 
 The combined pilot build retained the camera recovery player and its corrected playback fixture. All 346 browser tests passed on that build using isolated synthetic data. The pilot served the new calendar module after the upgrade.
+
+### CAL-16 Calendar sources and categories
+
+The new source and Google invitation regressions failed on the search-only preview. After the changes, two subscriptions with the same provider and owner filtered independently. Synthetic iCalendar import retained multiple labels, and an event saved through the editor retained its category after reload. A synthetic Google sharing link generated no network submission. A corrected synthetic link was accepted through a stubbed endpoint. No personal subscription was used.
+
+Local checks on the feature branch included npm test, Verify.ps1 with a main mutation base, and the focused browser run after the date layout changes. The root suite passed. The .NET suite passed 751 tests and skipped three symlink checks on this Windows account. The Core mutation score was 94.54%. The web suite passed 348 browser checks. The final focused run passed 28 including responsive calendar layouts, light and dark accessibility and the full accessible date. The existing initial JavaScript budget warning remains.
+
+A stalled video fixture previously raised playing before its fake player started. Dispatching the event from its play method kept the freeze test deterministic without changing shipping camera playback. Deployment retains the pilot player separately. Rollback uses the saved pilot API binaries and previous client index together. Existing appointments need no database conversion. A newer strict client accepts missing labels from an older service. Roll back the web client and server together because earlier clients reject extra fields.

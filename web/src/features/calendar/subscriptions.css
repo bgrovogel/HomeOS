@@ -1,0 +1,84 @@
+:host {
+	display: block;
+	min-width: 0;
+}
+summary {
+	cursor: pointer;
+	display: list-item;
+	padding-block: var(--hos-space-2);
+	color: var(--hos-accent);
+	font-weight: 700;
+	min-height: 44px;
+	box-sizing: border-box;
+}
+details[open] {
+	padding: var(--hos-space-3);
+	border: 1px solid var(--hos-border);
+	background: var(--hos-surface);
+	border-radius: var(--hos-radius-lg);
+}
+p,
+ol {
+	margin: var(--hos-space-2) 0;
+	line-height: 1.5;
+}
+ol {
+	padding-inline-start: 1.4rem;
+}
+.instructions {
+	background: var(--hos-surface-raised);
+	padding: var(--hos-space-3);
+	border-radius: var(--hos-radius-md);
+}
+form,
+details > div:not(.instructions) {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: end;
+	gap: var(--hos-space-2);
+	padding-block: var(--hos-space-2);
+}
+label {
+	flex: 1 1 10rem;
+	min-width: 0;
+	font-weight: 700;
+}
+label:has(input[name="url"]) {
+	flex: 2 1 16rem;
+}
+select,
+input,
+button {
+	display: block;
+	box-sizing: border-box;
+	min-height: 46px;
+	border: 1px solid var(--hos-border-strong);
+	border-radius: var(--hos-radius-sm);
+	background: var(--hos-surface);
+	color: var(--hos-text);
+	padding-inline: var(--hos-space-3);
+	font: inherit;
+}
+input,
+select {
+	width: 100%;
+	margin-top: var(--hos-space-1);
+}
+button {
+	cursor: pointer;
+	font-weight: 700;
+}
+button[type="submit"] {
+	background: var(--hos-accent);
+	color: var(--hos-on-accent);
+}
+[role="alert"] {
+	color: var(--hos-danger);
+}
+
+@media (max-width: 38rem) {
+	form label,
+	form button {
+		flex: 1 1 100%;
+	}
+}

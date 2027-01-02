@@ -98,3 +98,181 @@ test("calendar search follows the active day, week and month without saving the 
 		"all",
 	);
 });
+
+test("calendar combines individual feeds and categories even when two linked calendars share an owner", async ({
+	page,
+}) => {
+	// Arrange
+	const first = "10000000-0000-4000-8000-000000000001";
+	const second = "10000000-0000-4000-8000-000000000002";
+	await page.route("**/api/v1/calendar/feeds", (route) =>
+		route.fulfill({
+			json: [first, second].map((id) => ({
+				id,
+				provider: "Google",
+				owner: "Family",
+				stale: false,
+			})),
+		}),
+	);
+	const event = {
+		person: "Family",
+		time: null,
+		occurrence: "2028-02-29",
+		readOnly: true,
+	};
+	await page.route("**/api/v1/calendar/agenda?*", (route) =>
+		route.fulfill({
+			json: [
+				{
+					...event,
+					id: "a",
+					name: "Rehearsal",
+					calendarId: first,
+					categories: ["Music", "School"],
+				},
+				{
+					...event,
+					id: "b",
+					name: "Recital",
+					calendarId: second,
+					categories: ["Music"],
+				},
+				{
+					...event,
+					id: "c",
+					name: "Study",
+					calendarId: first,
+					categories: ["School"],
+				},
+				{ ...event, id: "d", name: "Errands", readOnly: false, categories: [] },
+			],
+		}),
+	);
+	await page.goto("/#calendar");
+	const view = page.getByRole("region", { name: "Family calendar" });
+	const source = view.getByRole("combobox", { name: "Calendar source" });
+	const category = view.getByRole("combobox", {
+		name: "Category",
+		exact: true,
+	});
+
+	// Act
+	await expect(source, "Each linked feed has a distinct choice").toBeVisible({
+		timeout: 3000,
+	});
+	await source.selectOption(first);
+	await category.selectOption({ label: "Music" });
+
+	// Assert
+	await expect(
+		view.locator(".entry"),
+		"Only the matching event from this feed remains",
+	).toHaveCount(1);
+	await expect(
+		view.getByText("Rehearsal", { exact: true }),
+		"Secondary imported categories are searchable",
+	).toBeVisible();
+	await source.selectOption(second);
+	await expect(
+		view.getByText("Recital", { exact: true }),
+		"The second source can be selected independently",
+	).toBeVisible();
+	await source.selectOption("local");
+	await expect(source, "Local filtering stays selected").toHaveValue("local");
+	await category.selectOption({ label: "Uncategorized" });
+	await expect(
+		view.getByText("Errands", { exact: true }),
+		"Older local events without categories remain visible",
+	).toBeVisible();
+	await view.getByRole("button", { name: "Clear filters" }).click();
+	await expect(
+		view.locator(".entry"),
+		"Reset includes every source",
+	).toHaveCount(4);
+});
+
+test("calendar category survives an event save and page reload", async ({
+	page,
+}) => {
+	// Arrange
+	await page.goto("/#calendar");
+	const calendar = page.getByRole("region", { name: "Family calendar" });
+	await calendar
+		.getByRole("button", { name: "New event", exact: true })
+		.click();
+	const dialog = page.getByRole("dialog");
+	const title = "Sample club planning";
+	await dialog.getByLabel("Event name").fill(title);
+
+	// Act
+	await dialog.getByLabel("Category", { exact: true }).fill("School");
+	await dialog.getByRole("button", { name: "Save", exact: true }).click();
+	await expect(dialog, "Saving closes the form").toBeHidden();
+	await page.reload();
+	await calendar
+		.getByLabel("Category", { exact: true })
+		.selectOption({ label: "School" });
+
+	// Assert
+	await calendar.getByText(title, { exact: true }).click();
+	await expect(
+		dialog.getByLabel("Category", { exact: true }),
+		"Reopening retains the category",
+	).toHaveValue("School");
+});
+
+test("Google sharing links stay on the display and a corrected iCal link can connect", async ({
+	page,
+}) => {
+	// Arrange
+	const submitted: string[] = [];
+	await page.setViewportSize({ width: 375, height: 810 });
+	await page.route("**/api/v1/capabilities", (route) =>
+		route.fulfill({ json: { profile: "Local", calendar: true, owners: [] } }),
+	);
+	await page.route("**/api/v1/calendar/feeds", async (route) => {
+		const request = route.request();
+		if (request.method() === "GET") return route.fulfill({ json: [] });
+		submitted.push(request.postDataJSON().url);
+		return route.fulfill({ status: 201, json: {} });
+	});
+	await page.goto("/#calendar");
+	const calendar = page.getByRole("region", { name: "Family calendar" });
+	await calendar.getByText("Calendar subscriptions", { exact: true }).click();
+	const link = calendar.getByLabel("Private calendar link", { exact: true });
+	const button = calendar.getByRole("button", {
+		name: "Link calendar",
+		exact: true,
+	});
+
+	// Act
+	await link.fill(
+		"https://calendar.google.com/calendar/u/0?cid=synthetic-invite",
+	);
+	await button.click();
+
+	// Assert
+	await expect(
+		calendar.getByRole("alert").filter({ hasText: "sharing link" }),
+		"Explain why the invitation fails",
+	).toBeVisible();
+	expect(submitted, "A sharing link never reaches the API").toHaveLength(0);
+	await expect(link, "Focus returns to the private field").toBeFocused();
+	await expect(
+		calendar.getByText(/Copy the Secret address/),
+		"The form shows where to get the subscription",
+	).toBeVisible();
+	const example =
+		"https://calendar.google.com/calendar/ical/demo/private-example/basic.ics";
+	await link.fill(example);
+	await button.click();
+	await expect(link, "A successful link clears the private field").toHaveValue(
+		"",
+	);
+	expect(submitted, "Only the subscription is submitted").toEqual([example]);
+	await expect(
+		calendar.getByText("Calendar connected", { exact: false }),
+		"Success is announced",
+	).toBeVisible();
+});
